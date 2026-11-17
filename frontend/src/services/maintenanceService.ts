@@ -6,6 +6,7 @@ import {
   MaintenanceRequest,
   MaintenanceCompleteRequest,
   MaintenanceWorkOrder,
+  MaintenanceCostSummary,
 } from '../types/maintenance';
 
 export const maintenanceService = {
@@ -46,6 +47,11 @@ export const maintenanceService = {
       method: 'POST',
       body: JSON.stringify(request || {}),
     });
+  },
+
+  getCostSummaries: (departmentId?: number): Promise<MaintenanceCostSummary[]> => {
+    const q = departmentId ? `?departmentId=${departmentId}` : '';
+    return apiRequest<MaintenanceCostSummary[]>(`/api/reports/maintenance-cost${q}`);
   },
 };
 

@@ -45,6 +45,10 @@ public class MaintenanceService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bakım kaydı bulunamadı (ID: " + id + ")."));
     }
 
+    public List<MaintenanceCostSummary> findCostSummaries(Long departmentId) {
+        return maintenanceRepository.findCostSummaries(departmentId);
+    }
+
     @Transactional
     public MaintenanceRecord createMaintenance(MaintenanceRequest req, String actorName) {
         if (req == null || req.assetId() == null) {

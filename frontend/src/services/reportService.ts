@@ -5,6 +5,7 @@ import {
   Form13ReportItem,
   DisposalReportItem,
 } from '../types/report';
+import { MaintenanceCostSummary } from '../types/maintenance';
 
 export const reportService = {
   getDepreciationReport: (): Promise<DepreciationReportItem[]> => {
@@ -20,7 +21,12 @@ export const reportService = {
     return apiRequest<DisposalReportItem[]>(API_ENDPOINTS.REPORTS_DISPOSAL);
   },
 
-  getExportUrl: (type: 'form13' | 'depreciation' | 'disposal', departmentId?: number): string => {
+  getMaintenanceCostReport: (departmentId?: number): Promise<MaintenanceCostSummary[]> => {
+    const q = departmentId ? `?departmentId=${departmentId}` : '';
+    return apiRequest<MaintenanceCostSummary[]>(`/api/reports/maintenance-cost${q}`);
+  },
+
+  getExportUrl: (type: 'form13' | 'depreciation' | 'disposal' | 'maintenance_cost', departmentId?: number): string => {
     const params = new URLSearchParams();
     params.set('type', type);
     if (departmentId) params.set('departmentId', String(departmentId));

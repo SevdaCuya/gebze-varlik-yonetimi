@@ -167,7 +167,7 @@ public class SecurityConfig {
                     "/api/procurement",
                     "/api/audits", "/api/audits/*/scans", "/api/audits/*/reconciliation", "/api/audits/*/report",
                     "/api/documents",
-                    "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality",
+                    "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality", "/api/reports/maintenance-cost",
                     "/api/alerts"
                 ).hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/transactions").hasAnyRole("ADMIN", "DEPT_MANAGER")

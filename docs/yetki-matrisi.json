@@ -1955,5 +1955,24 @@
     "csrfRequired": false,
     "auditLogged": false,
     "description": "Kurumsal veri kalitesi analizi"
+  },
+  {
+    "id": 104,
+    "httpMethod": "GET",
+    "path": "/api/reports/maintenance-cost",
+    "controller": "EnterpriseController",
+    "methodName": "getMaintenanceCostReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Bakım maliyet birikimi ve hurda adayları (%50+ eşik) raporu",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Cihaz bazlı kümülatif bakım maliyeti ve hurda adaylığı analizi"
   }
 ]

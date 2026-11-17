@@ -12,13 +12,24 @@ import {
   Clock,
   Wrench,
   Pencil,
+  AlertTriangle,
 } from 'lucide-react';
+
+function getDaysDiff(dateStr?: string | null): number | null {
+  if (!dateStr) return null;
+  const target = new Date(dateStr);
+  if (isNaN(target.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = target.getTime() - today.getTime();
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
 
 export const FleetView: React.FC = () => {
   const { canWrite } = useAuth();
   const [globalFilter, setGlobalFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'GOREVDE' | 'GARAJDA' | 'BAKIMDA'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'GOREVDE' | 'GARAJDA' | 'BAKIMDA' | 'EXPIRING'>('ALL');
 
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,7 +56,13 @@ export const FleetView: React.FC = () => {
       return st === 'BAKIMDA' || st === 'ARIZALI';
     }).length;
     const totalKm = vehicles.reduce((sum, v) => sum + (v.currentKm || 0), 0);
-    return { total, active, garage, inService, totalKm };
+    const expiringSoon = vehicles.filter((v) => {
+      const insp = getDaysDiff(v.inspectionDate);
+      const kasko = getDaysDiff(v.kaskoDate);
+      return (insp != null && insp <= 30) || (kasko != null && kasko <= 30);
+    }).length;
+
+    return { total, active, garage, inService, totalKm, expiringSoon };
   }, [vehicles]);
 
   // Unique vehicle types
@@ -58,7 +75,14 @@ export const FleetView: React.FC = () => {
     return vehicles.filter((item) => {
       if (typeFilter && item.vehicleType !== typeFilter) return false;
       const normalized = normalizeFleetStatus(item.status);
-      if (statusFilter !== 'ALL' && normalized !== statusFilter) return false;
+      if (statusFilter === 'EXPIRING') {
+        const insp = getDaysDiff(item.inspectionDate);
+        const kasko = getDaysDiff(item.kaskoDate);
+        const isExp = (insp != null && insp <= 30) || (kasko != null && kasko <= 30);
+        if (!isExp) return false;
+      } else if (statusFilter !== 'ALL' && normalized !== statusFilter) {
+        return false;
+      }
 
       if (!globalFilter) return true;
       const q = globalFilter.toLowerCase();
@@ -98,7 +122,7 @@ export const FleetView: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
           <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Filo</div>
           <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total} Araç</div>
@@ -123,6 +147,19 @@ export const FleetView: React.FC = () => {
             Bakım & Arızada
           </div>
           <div className="text-2xl font-bold text-amber-700 mt-1">{kpis.inService}</div>
+        </div>
+        <div
+          onClick={() => setStatusFilter(statusFilter === 'EXPIRING' ? 'ALL' : 'EXPIRING')}
+          className={`p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-500 shadow-xs cursor-pointer hover:bg-rose-50/40 transition-colors ${
+            statusFilter === 'EXPIRING' ? 'ring-2 ring-rose-500' : ''
+          }`}
+          title="Filtrelemek için tıklayın"
+        >
+          <div className="text-xs font-semibold text-rose-600 uppercase tracking-wider flex items-center gap-1">
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+            Muayene / Kasko Uyarı
+          </div>
+          <div className="text-2xl font-bold text-rose-700 mt-1">{kpis.expiringSoon} Araç</div>
         </div>
       </div>
 
@@ -191,6 +228,15 @@ export const FleetView: React.FC = () => {
             }`}
           >
             Bakımda
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('EXPIRING')}
+            className={`flex-1 py-1 rounded-md font-medium transition-colors ${
+              statusFilter === 'EXPIRING' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Uyarılar
           </button>
         </div>
       </div>
@@ -275,9 +321,35 @@ export const FleetView: React.FC = () => {
                           {FLEET_STATUS_LABELS[normStatus] || v.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-500 text-[11px] font-mono">
-                        <div>Muayene: {v.inspectionDate || '—'}</div>
-                        <div>Kasko: {v.kaskoDate || '—'}</div>
+                      <td className="px-4 py-3 text-[11px] font-mono space-y-1">
+                        <div>
+                          <span className="text-slate-400">Muayene: </span>
+                          {(() => {
+                            const diff = getDaysDiff(v.inspectionDate);
+                            if (diff == null) return <span className="text-slate-400">—</span>;
+                            if (diff <= 0) {
+                              return <span className="inline-flex items-center px-1.5 py-0.5 rounded font-bold bg-rose-100 text-rose-800">Geçti!</span>;
+                            }
+                            if (diff <= 30) {
+                              return <span className="inline-flex items-center px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800">{diff}g kaldı</span>;
+                            }
+                            return <span className="text-slate-700">{v.inspectionDate}</span>;
+                          })()}
+                        </div>
+                        <div>
+                          <span className="text-slate-400">Kasko: </span>
+                          {(() => {
+                            const diff = getDaysDiff(v.kaskoDate);
+                            if (diff == null) return <span className="text-slate-400">—</span>;
+                            if (diff <= 0) {
+                              return <span className="inline-flex items-center px-1.5 py-0.5 rounded font-bold bg-rose-100 text-rose-800">Bitti!</span>;
+                            }
+                            if (diff <= 30) {
+                              return <span className="inline-flex items-center px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800">{diff}g kaldı</span>;
+                            }
+                            return <span className="text-slate-700">{v.kaskoDate}</span>;
+                          })()}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right">
                         {canWrite && (

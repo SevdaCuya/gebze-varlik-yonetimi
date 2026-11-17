@@ -62,3 +62,20 @@ export interface MaintenanceWorkOrder {
   printedAt: string;
 }
 
+export interface MaintenanceCostSummary {
+  assetId: number;
+  assetCode: string;
+  assetName: string;
+  brandModel?: string | null;
+  categoryName?: string | null;
+  departmentName?: string | null;
+  estimatedValue: number;
+  totalMaintenanceCost: number;
+  maintenanceCount: number;
+  costToValueRatio: number;
+  isScrapCandidate: boolean;
+  lifecycleStatus: string;
+  lastMaintenanceDate?: string | null;
+}
+
+

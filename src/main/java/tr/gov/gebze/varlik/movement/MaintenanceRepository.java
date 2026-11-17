@@ -181,6 +181,61 @@ public class MaintenanceRepository {
                 .update();
     }
 
+    public List<MaintenanceCostSummary> findCostSummaries(Long departmentId) {
+        StringBuilder sql = new StringBuilder("""
+            SELECT a.id, a.code, a.name, a.brand_model, a.estimated_value, a.lifecycle_status,
+                   c.name AS category_name, d.name AS department_name,
+                   COUNT(m.id) AS maintenance_count,
+                   NVL(SUM(m.cost), 0) AS total_maintenance_cost,
+                   TO_CHAR(MAX(m.started_at), 'YYYY-MM-DD HH24:MI') AS last_maintenance_date
+            FROM assets a
+            LEFT JOIN asset_categories c ON a.category_id = c.id
+            LEFT JOIN departments d ON a.department_id = d.id
+            JOIN asset_maintenances m ON a.id = m.asset_id
+            WHERE a.is_deleted = 0
+        """);
+
+        sql.append(" AND ").append(tenantQueryScope.getAssetFilterClause("a"));
+
+        List<Object> params = new ArrayList<>();
+        if (departmentId != null) {
+            sql.append(" AND a.department_id = ?");
+            params.add(departmentId);
+        }
+
+        sql.append(" GROUP BY a.id, a.code, a.name, a.brand_model, a.estimated_value, a.lifecycle_status, c.name, d.name");
+        sql.append(" ORDER BY total_maintenance_cost DESC");
+
+        var spec = jdbcClient.sql(sql.toString());
+        for (int i = 0; i < params.size(); i++) {
+            spec = spec.param(i + 1, params.get(i));
+        }
+
+        return spec.query((rs, rowNum) -> {
+            double estVal = rs.getObject("estimated_value") != null ? rs.getDouble("estimated_value") : 0.0;
+            double totCost = rs.getDouble("total_maintenance_cost");
+            double ratio = estVal > 0 ? (totCost / estVal) * 100.0 : 0.0;
+            String st = rs.getString("lifecycle_status");
+            boolean isScrap = ratio >= 50.0 || "ARIZALI_SERVIS_DISI".equalsIgnoreCase(st) || "KULLANIM_DISI".equalsIgnoreCase(st);
+
+            return new MaintenanceCostSummary(
+                    rs.getLong("id"),
+                    rs.getString("code"),
+                    rs.getString("name"),
+                    rs.getString("brand_model"),
+                    rs.getString("category_name"),
+                    rs.getString("department_name"),
+                    estVal,
+                    totCost,
+                    rs.getLong("maintenance_count"),
+                    Math.round(ratio * 10.0) / 10.0,
+                    isScrap,
+                    st != null ? st : "AKTIF",
+                    rs.getString("last_maintenance_date")
+            );
+        }).list();
+    }
+
     private MaintenanceRecord mapRecord(ResultSet rs, int rowNum) throws SQLException {
         return new MaintenanceRecord(
                 rs.getLong("id"),

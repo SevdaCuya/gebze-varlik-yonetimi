@@ -15,6 +15,7 @@ import { MaintenanceRecord } from '../../types/maintenance';
 import { MaintenanceFormModal } from './MaintenanceFormModal';
 import { MaintenanceCompleteModal } from './MaintenanceCompleteModal';
 import { MaintenanceWorkOrderModal } from './MaintenanceWorkOrderModal';
+import { CreateApprovalModal } from '../approvals/CreateApprovalModal';
 import { useAuth } from '../../hooks/useAuth';
 import { formatCurrency } from '../../components/common/formatters';
 import {
@@ -28,10 +29,114 @@ import {
   ArrowUp,
   ArrowDown,
   Printer,
+  TrendingUp,
+  AlertTriangle,
+  Calendar,
+  ShieldCheck,
+  FileText,
+  Flame,
 } from 'lucide-react';
+
+type MaintTab = 'workOrders' | 'costSummary' | 'periodicSchedules';
+
+interface PeriodicScheduleItem {
+  id: string;
+  name: string;
+  category: string;
+  frequency: string;
+  department: string;
+  vendor: string;
+  lastDone: string;
+  nextDue: string;
+  daysRemaining: number;
+  priority: 'KRITIK' | 'NORMAL' | 'PLANLI';
+  standard: string;
+}
+
+const INSTITUTIONAL_SCHEDULES: PeriodicScheduleItem[] = [
+  {
+    id: 'SCH-01',
+    name: 'Hizmet Binaları Yolcu Asansörleri Aylık & Yıllık Muayene',
+    category: 'Bina Tesisatı',
+    frequency: 'Aylık Bakım / Yıllık Yeşil Etiket',
+    department: 'Destek Hizmetleri Müdürlüğü',
+    vendor: 'TMMOB Makina Mühendisleri Odası (A Tipi Muayene)',
+    lastDone: '2026-10-15',
+    nextDue: '2026-11-20',
+    daysRemaining: 3,
+    priority: 'KRITIK',
+    standard: 'Asansör İşletme ve Bakım Yönetmeliği (Yeşil Etiket)',
+  },
+  {
+    id: 'SCH-02',
+    name: 'Ana Hizmet Binası & Şantiyeler Dizel Jeneratör Bakımı',
+    category: 'Elektrik / Güç Sistemleri',
+    frequency: '6 Aylık Periyodik',
+    department: 'Destek Hizmetleri Müdürlüğü',
+    vendor: 'Aksa Jeneratör Yetkili Servisi',
+    lastDone: '2026-06-10',
+    nextDue: '2026-12-10',
+    daysRemaining: 23,
+    priority: 'NORMAL',
+    standard: 'TS HD 60364-5-551 Kesintisiz Güç Kaynağı Standartları',
+  },
+  {
+    id: 'SCH-03',
+    name: 'İklimlendirme VRF & Chiller Soğutma Sistemleri Kış Sezonu Bakımı',
+    category: 'HVAC / İklimlendirme',
+    frequency: 'Sezonluk (Yılda 2 Kez)',
+    department: 'Destek Hizmetleri Müdürlüğü',
+    vendor: 'Daikin Kurumsal İklimlendirme Çözümleri',
+    lastDone: '2026-05-18',
+    nextDue: '2026-11-25',
+    daysRemaining: 8,
+    priority: 'NORMAL',
+    standard: 'Binalarda Enerji Performansı Yönetmeliği',
+  },
+  {
+    id: 'SCH-04',
+    name: 'Fen İşleri Asfalt Silindir ve Finişer 250 Saatlik Hidrolik Bakımı',
+    category: 'İş Makineleri',
+    frequency: '250 Çalışma Saati / 3 Aylık',
+    department: 'Fen İşleri Müdürlüğü',
+    vendor: 'Borusan CAT Yetkili İş Makinesi Servisi',
+    lastDone: '2026-08-20',
+    nextDue: '2026-11-30',
+    daysRemaining: 13,
+    priority: 'KRITIK',
+    standard: 'İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları',
+  },
+  {
+    id: 'SCH-05',
+    name: 'Belediye Tesisleri Yangın Tüpü ve Hidrant Basınç Testi',
+    category: 'İş Sağlığı ve Güvenliği',
+    frequency: 'Yıllık Dolum ve Hidrostatik Test',
+    department: 'İnsan Kaynakları ve Eğitim Müdürlüğü (İSG)',
+    vendor: 'Kocaeli İtfaiye Dairesi Onaylı Yangın Güvenlik Firması',
+    lastDone: '2026-01-15',
+    nextDue: '2026-12-30',
+    daysRemaining: 43,
+    priority: 'PLANLI',
+    standard: 'Binaların Yangından Korunması Hakkında Yönetmelik',
+  },
+  {
+    id: 'SCH-06',
+    name: 'Kurumsal Ağ Güvenliği & Sunucu Donanımları SLA Lisans Bakımı',
+    category: 'Bilişim Altyapısı',
+    frequency: 'Yıllık Kurumsal Garanti & 7/24 SLA',
+    department: 'Bilgi İşlem Müdürlüğü',
+    vendor: 'Fortinet / Cisco Türkiye Kurumsal Çözüm Ortağı',
+    lastDone: '2025-12-01',
+    nextDue: '2026-12-01',
+    daysRemaining: 14,
+    priority: 'KRITIK',
+    standard: 'Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Rehberi',
+  },
+];
 
 export const MaintenancesView: React.FC = () => {
   const { canWrite } = useAuth();
+  const [activeTab, setActiveTab] = useState<MaintTab>('workOrders');
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED'>('ALL');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'startedAt', desc: true }]);
@@ -43,6 +148,11 @@ export const MaintenancesView: React.FC = () => {
   const [workOrderId, setWorkOrderId] = useState<number | null>(null);
   const [isWorkOrderOpen, setIsWorkOrderOpen] = useState(false);
 
+  // Approval Modal for Disposal Candidate
+  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+  const [selectedAssetForApproval, setSelectedAssetForApproval] = useState<{ id: number; code: string; name: string } | null>(null);
+
+  // Queries
   const {
     data: recordsData,
     isLoading,
@@ -51,6 +161,12 @@ export const MaintenancesView: React.FC = () => {
   } = useQuery({
     queryKey: ['maintenances'],
     queryFn: () => maintenanceService.getAll({ size: 100 }),
+  });
+
+  const { data: costSummaries = [], isLoading: isLoadingCosts, refetch: refetchCosts } = useQuery({
+    queryKey: ['maintenance-cost-summary'],
+    queryFn: () => maintenanceService.getCostSummaries(),
+    enabled: activeTab === 'costSummary',
   });
 
   const { data: workOrderData, isLoading: isLoadingWorkOrder } = useQuery({
@@ -92,6 +208,19 @@ export const MaintenancesView: React.FC = () => {
       );
     });
   }, [records, statusFilter, globalFilter]);
+
+  // Cost summaries filtering
+  const filteredCostSummaries = useMemo(() => {
+    if (!globalFilter) return costSummaries;
+    const q = globalFilter.toLowerCase();
+    return costSummaries.filter(
+      (c) =>
+        c.assetCode.toLowerCase().includes(q) ||
+        c.assetName.toLowerCase().includes(q) ||
+        (c.brandModel && c.brandModel.toLowerCase().includes(q)) ||
+        (c.departmentName && c.departmentName.toLowerCase().includes(q))
+    );
+  }, [costSummaries, globalFilter]);
 
   // Columns definition
   const columns = useMemo<ColumnDef<MaintenanceRecord>[]>(
@@ -146,7 +275,24 @@ export const MaintenancesView: React.FC = () => {
         header: 'Servis / Teknisyen',
         cell: ({ row }) => (
           <span className="text-xs text-slate-600">
-            {row.original.vendorOrTechnician || '—'}
+            {row.original.vendorOrTechnician || 'Dahili Ekip'}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'cost',
+        header: ({ column }) => (
+          <div
+            className="flex items-center gap-1 cursor-pointer select-none"
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          >
+            <span>Maliyet (TL)</span>
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+          </div>
+        ),
+        cell: ({ row }) => (
+          <span className="text-xs font-semibold text-slate-900 font-mono">
+            {row.original.cost != null ? formatCurrency(row.original.cost) : '₺0,00'}
           </span>
         ),
       },
@@ -154,30 +300,38 @@ export const MaintenancesView: React.FC = () => {
         accessorKey: 'status',
         header: 'Durum',
         cell: ({ row }) => {
-          const isDone = row.original.status === 'TAMAMLANDI';
+          const s = row.original.status;
+          if (s === 'TAMAMLANDI') {
+            return (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <CheckCircle2 className="w-3 h-3" />
+                Tamamlandı
+              </span>
+            );
+          }
+          if (s === 'ACIK' || s === 'DEVAM_EDIYOR') {
+            return (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                <Clock className="w-3 h-3" />
+                Devam Ediyor
+              </span>
+            );
+          }
           return (
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                isDone
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-amber-50 text-amber-700 border border-amber-200'
-              }`}
-            >
-              {isDone ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <Clock className="w-3 h-3 text-amber-600" />}
-              {isDone ? 'Tamamlandı' : 'Açık / Devam Ediyor'}
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              {s}
             </span>
           );
         },
       },
       {
-        accessorKey: 'cost',
+        accessorKey: 'startedAt',
         header: ({ column }) => (
-          <button
-            type="button"
-            className="flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 text-xs text-right w-full justify-end"
+          <div
+            className="flex items-center gap-1 cursor-pointer select-none"
             onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
           >
-            Maliyet
+            <span>Başlangıç</span>
             {column.getIsSorted() === 'asc' ? (
               <ArrowUp className="w-3.5 h-3.5 text-blue-600" />
             ) : column.getIsSorted() === 'desc' ? (
@@ -185,12 +339,10 @@ export const MaintenancesView: React.FC = () => {
             ) : (
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
             )}
-          </button>
+          </div>
         ),
         cell: ({ row }) => (
-          <div className="text-right font-mono text-xs font-semibold text-slate-800">
-            {formatCurrency(row.original.cost)}
-          </div>
+          <span className="text-xs text-slate-500 font-mono">{row.original.startedAt}</span>
         ),
       },
       {
@@ -264,17 +416,20 @@ export const MaintenancesView: React.FC = () => {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Wrench className="w-6 h-6 text-amber-600" />
-            Bakım, Onarım ve Teknik Servis İş Emirleri
+            Bakım, Onarım ve Teknik Servis Yönetimi
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Arızalı demirbaşların servis kayıtları, iş emirleri takibi, parça değişimi ve onarım maliyetleri.
+            İş emirleri takibi, kümülatif bakım maliyet birikimi, %50+ eşikli hurda adaylığı tespiti ve periyodik sözleşmeler.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => refetch()}
+            onClick={() => {
+              refetch();
+              if (activeTab === 'costSummary') refetchCosts();
+            }}
             disabled={isRefetching}
             className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors"
             title="Yenile"
@@ -296,152 +451,459 @@ export const MaintenancesView: React.FC = () => {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam İş Emri</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total}</div>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
-          <div className="text-xs font-semibold text-amber-600 uppercase tracking-wider">Açık / Devam Eden</div>
-          <div className="text-2xl font-bold text-amber-700 mt-1">{kpis.open}</div>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
-          <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Tamamlanan Bakımlar</div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1">{kpis.completed}</div>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-400 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Harcama</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(kpis.totalCost)}</div>
-        </div>
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab('workOrders')}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'workOrders'
+              ? 'border-amber-600 text-amber-700 bg-amber-50/50'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          İş Emirleri & Bakım Kayıtları ({records.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('costSummary')}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'costSummary'
+              ? 'border-amber-600 text-amber-700 bg-amber-50/50'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          Maliyet Birikimi & Hurda Adayları (%50+ Eşik)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('periodicSchedules')}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'periodicSchedules'
+              ? 'border-amber-600 text-amber-700 bg-amber-50/50'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Calendar className="w-4 h-4" />
+          Periyodik Bakım Takvimi & Sözleşmeler ({INSTITUTIONAL_SCHEDULES.length})
+        </button>
       </div>
 
-      {/* Filters and Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            id="maint-search"
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="İş emri no, demirbaş, servis veya açıklama ara..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                statusFilter === 'ALL' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Tümü
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('OPEN')}
-              className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                statusFilter === 'OPEN' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Açık Bakımlar
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('COMPLETED')}
-              className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                statusFilter === 'COMPLETED' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Tamamlananlar
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* TanStack Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-slate-500">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-amber-600 mb-2" />
-            <span>Bakım iş emirleri yükleniyor...</span>
-          </div>
-        ) : filteredData.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">
-            Filtrelere uygun bakım iş emri bulunamadı.
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-4 py-3">
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Pagination */}
-        {!isLoading && filteredData.length > 0 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs">
-            <span className="text-slate-500">
-              Toplam <strong>{filteredData.length}</strong> kayıttan{' '}
-              <strong>
-                {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1} -{' '}
-                {Math.min(
-                  (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
-                  filteredData.length
-                )}
-              </strong>{' '}
-              arası gösteriliyor
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-                className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
-              >
-                Önceki
-              </button>
-              <span className="font-semibold text-slate-700">
-                {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
-              </span>
-              <button
-                type="button"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-                className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
-              >
-                Sonraki
-              </button>
+      {/* TAB 1: WORK ORDERS */}
+      {activeTab === 'workOrders' && (
+        <div className="space-y-6">
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam İş Emri</div>
+              <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total}</div>
+            </div>
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
+              <div className="text-xs font-semibold text-amber-600 uppercase tracking-wider">Açık / Devam Eden</div>
+              <div className="text-2xl font-bold text-amber-700 mt-1">{kpis.open}</div>
+            </div>
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
+              <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Tamamlanan Bakımlar</div>
+              <div className="text-2xl font-bold text-emerald-700 mt-1">{kpis.completed}</div>
+            </div>
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-400 shadow-xs">
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Harcama</div>
+              <div className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(kpis.totalCost)}</div>
             </div>
           </div>
-        )}
-      </div>
+
+          {/* Filters and Search */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                id="maint-search"
+                value={globalFilter}
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                placeholder="İş emri no, demirbaş, servis veya açıklama ara..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('ALL')}
+                  className={`px-3 py-1 rounded-md font-medium transition-colors ${
+                    statusFilter === 'ALL' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Tümü
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('OPEN')}
+                  className={`px-3 py-1 rounded-md font-medium transition-colors ${
+                    statusFilter === 'OPEN' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Açık Bakımlar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('COMPLETED')}
+                  className={`px-3 py-1 rounded-md font-medium transition-colors ${
+                    statusFilter === 'COMPLETED' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Tamamlananlar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* TanStack Table */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {isLoading ? (
+              <div className="p-12 text-center text-slate-500">
+                <RefreshCw className="w-6 h-6 animate-spin mx-auto text-amber-600 mb-2" />
+                <span>Bakım iş emirleri yükleniyor...</span>
+              </div>
+            ) : filteredData.length === 0 ? (
+              <div className="p-12 text-center text-slate-500">
+                Filtrelere uygun bakım iş emri bulunamadı.
+              </div>
+            ) : (
+              <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto scrollbar-thin">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <tr key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <th key={header.id} className="px-4 py-3">
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                          </th>
+                        ))}
+                      </tr>
+                    ))}
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {table.getRowModel().rows.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
+                        {row.getVisibleCells().map((cell) => (
+                          <td key={cell.id} className="px-4 py-3">
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {!isLoading && filteredData.length > 0 && (
+              <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs">
+                <span className="text-slate-500">
+                  Toplam <strong>{filteredData.length}</strong> kayıttan{' '}
+                  <strong>
+                    {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1} -{' '}
+                    {Math.min(
+                      (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
+                      filteredData.length
+                    )}
+                  </strong>{' '}
+                  arası gösteriliyor
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => table.previousPage()}
+                    disabled={!table.getCanPreviousPage()}
+                    className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    Önceki
+                  </button>
+                  <span className="font-semibold text-slate-700">
+                    {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => table.nextPage()}
+                    disabled={!table.getCanNextPage()}
+                    className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    Sonraki
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: COST SUMMARY & SCRAP CANDIDATES */}
+      {activeTab === 'costSummary' && (
+        <div className="space-y-6">
+          {/* Info Card */}
+          <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-950">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="font-bold text-sm block">Bakım Maliyet Birikimi ve Hurda Adaylığı Kriteri</span>
+                <span>
+                  Toplam bakım masrafı kayıtlı tahmini değerinin <strong>%50'sini aşan</strong> veya kalıcı arıza nedeniyle servise çekilen demirbaşlar otomatik olarak <strong>Hurdaya Ayırma Adayı</strong> olarak etiketlenir.
+                </span>
+              </div>
+            </div>
+            <span className="shrink-0 px-3 py-1 bg-amber-200/80 font-bold rounded-lg font-mono">
+              Eşik: %50
+            </span>
+          </div>
+
+          {/* Search */}
+          <div className="flex items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={globalFilter}
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                placeholder="Varlık kodu, adı veya birim ara..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {/* Cost Summary Table */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {isLoadingCosts ? (
+              <div className="p-12 text-center text-slate-500">
+                <RefreshCw className="w-6 h-6 animate-spin mx-auto text-amber-600 mb-2" />
+                <span>Maliyet birikimi analizi hesaplanıyor...</span>
+              </div>
+            ) : filteredCostSummaries.length === 0 ? (
+              <div className="p-12 text-center text-slate-500">
+                Kayıtlı bakım harcaması bulunan demirbaş bulunamadı.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="px-4 py-3">Varlık / Model</th>
+                      <th className="px-4 py-3">Müdürlük & Kategori</th>
+                      <th className="px-4 py-3">Kayıtlı Değer (TL)</th>
+                      <th className="px-4 py-3">Toplam Bakım Harcaması</th>
+                      <th className="px-4 py-3">Maliyet / Değer Oranı</th>
+                      <th className="px-4 py-3">Hurda Durumu</th>
+                      <th className="px-4 py-3 text-right">Dört Göz Talebi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredCostSummaries.map((item) => {
+                      const isHighCost = item.isScrapCandidate || item.costToValueRatio >= 50;
+                      return (
+                        <tr key={item.assetId} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="px-4 py-3">
+                            <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                              {item.assetCode}
+                            </span>
+                            <div className="font-semibold text-slate-900 mt-1">{item.assetName}</div>
+                            {item.brandModel && (
+                              <div className="text-[11px] text-slate-500">{item.brandModel}</div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-slate-800">{item.departmentName || '-'}</div>
+                            <div className="text-[11px] text-slate-500">{item.categoryName || '-'}</div>
+                          </td>
+                          <td className="px-4 py-3 font-mono font-medium text-slate-800">
+                            {formatCurrency(item.estimatedValue)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="font-mono font-bold text-amber-900">
+                              {formatCurrency(item.totalMaintenanceCost)}
+                            </span>
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {item.maintenanceCount} servis kaydı
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="w-20 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
+                                <div
+                                  className={`h-full ${
+                                    item.costToValueRatio >= 50
+                                      ? 'bg-rose-500'
+                                      : item.costToValueRatio >= 25
+                                      ? 'bg-amber-500'
+                                      : 'bg-emerald-500'
+                                  }`}
+                                  style={{ width: `${Math.min(item.costToValueRatio, 100)}%` }}
+                                />
+                              </div>
+                              <span className="font-mono font-bold text-xs">
+                                %{item.costToValueRatio}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            {isHighCost ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black bg-rose-50 text-rose-700 border border-rose-200">
+                                <Flame className="w-3.5 h-3.5 text-rose-600" />
+                                Hurda Adayı
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Ekonomik Sınırda
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {canWrite && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedAssetForApproval({
+                                    id: item.assetId,
+                                    code: item.assetCode,
+                                    name: item.assetName,
+                                  });
+                                  setIsApprovalModalOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white shadow-2xs transition-colors"
+                                title="Kayıttan Düşme / Hurda Talebi Oluştur"
+                              >
+                                <AlertTriangle className="w-3 h-3" />
+                                Hurda Talebi Aç
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: PERIODIC SCHEDULES & CONTRACTS */}
+      {activeTab === 'periodicSchedules' && (
+        <div className="space-y-6">
+          {/* Info Card */}
+          <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-blue-100 text-blue-800 rounded-xl shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="font-bold text-sm block">Gebze Belediyesi Kurumsal Periyodik Bakım Programı</span>
+                <span>
+                  Kamu binaları asansörleri, trafolar, jeneratörler, iş makineleri ve lisans anlaşmalarının periyodik bakım aralıkları yasal mevzuat uyarınca denetlenmektedir.
+                </span>
+              </div>
+            </div>
+            <span className="shrink-0 px-3 py-1 bg-blue-200/80 font-bold rounded-lg font-mono">
+              6 Aktif Program
+            </span>
+          </div>
+
+          {/* Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {INSTITUTIONAL_SCHEDULES.map((sch) => {
+              const isUrgent = sch.daysRemaining <= 7;
+              return (
+                <div
+                  key={sch.id}
+                  className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                        {sch.id}
+                      </span>
+                      <span
+                        className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${
+                          sch.priority === 'KRITIK'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : sch.priority === 'NORMAL'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                        }`}
+                      >
+                        {sch.priority}
+                      </span>
+                    </div>
+
+                    <h3 className="font-bold text-slate-900 text-sm tracking-tight mb-1">
+                      {sch.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mb-3">
+                      {sch.standard}
+                    </p>
+
+                    <div className="space-y-1.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl mb-4">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Kategori:</span>
+                        <span className="font-medium text-slate-800">{sch.category}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Sıklık:</span>
+                        <span className="font-medium text-slate-800">{sch.frequency}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Firma / Servis:</span>
+                        <span className="font-medium text-slate-800 line-clamp-1">{sch.vendor}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Birim:</span>
+                        <span className="font-medium text-slate-800">{sch.department}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                      <div>
+                        <div className="text-[11px] text-slate-400">Sonraki Muayene:</div>
+                        <div className="font-mono font-bold text-slate-900">{sch.nextDue}</div>
+                      </div>
+                      <span
+                        className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg ${
+                          isUrgent ? 'bg-rose-100 text-rose-800 animate-pulse' : 'bg-slate-100 text-slate-800'
+                        }`}
+                      >
+                        {sch.daysRemaining} gün kaldı
+                      </span>
+                    </div>
+
+                    {canWrite && (
+                      <button
+                        type="button"
+                        onClick={() => setIsFormOpen(true)}
+                        className="w-full mt-3 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-colors"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        İş Emri Aç
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <MaintenanceFormModal
@@ -469,6 +931,18 @@ export const MaintenancesView: React.FC = () => {
         workOrder={workOrderData || null}
         isLoading={isLoadingWorkOrder}
       />
+
+      {/* Disposal Request Modal from Cost Candidates */}
+      <CreateApprovalModal
+        isOpen={isApprovalModalOpen}
+        onClose={() => {
+          setIsApprovalModalOpen(false);
+          setSelectedAssetForApproval(null);
+        }}
+        targetAsset={selectedAssetForApproval}
+      />
     </div>
   );
 };
+
+export default MaintenancesView;

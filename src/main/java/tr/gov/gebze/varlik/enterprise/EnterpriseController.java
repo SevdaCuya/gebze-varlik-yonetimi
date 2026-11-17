@@ -25,6 +25,8 @@ import tr.gov.gebze.varlik.common.AuthService;
 import tr.gov.gebze.varlik.common.CursorResponse;
 import tr.gov.gebze.varlik.common.PageResponse;
 import tr.gov.gebze.varlik.common.UserSession;
+import tr.gov.gebze.varlik.movement.MaintenanceCostSummary;
+import tr.gov.gebze.varlik.movement.MaintenanceService;
 import tr.gov.gebze.varlik.security.SecurityAuditService;
 import tr.gov.gebze.varlik.security.TenantQueryScope;
 
@@ -36,12 +38,14 @@ public class EnterpriseController {
     private final AuthService authService;
     private final TenantQueryScope tenantQueryScope;
     private final SecurityAuditService auditService;
+    private final MaintenanceService maintenanceService;
 
-    public EnterpriseController(EnterpriseService enterpriseService, AuthService authService, TenantQueryScope tenantQueryScope, SecurityAuditService auditService) {
+    public EnterpriseController(EnterpriseService enterpriseService, AuthService authService, TenantQueryScope tenantQueryScope, SecurityAuditService auditService, MaintenanceService maintenanceService) {
         this.enterpriseService = enterpriseService;
         this.authService = authService;
         this.tenantQueryScope = tenantQueryScope;
         this.auditService = auditService;
+        this.maintenanceService = maintenanceService;
     }
 
     // 1. DEPO & STOK
@@ -369,6 +373,15 @@ public class EnterpriseController {
         return enterpriseService.getDataQualityReport(departmentId);
     }
 
+    @GetMapping("/reports/maintenance-cost")
+    public List<MaintenanceCostSummary> getMaintenanceCostReport(@RequestParam(required = false) Long departmentId) {
+        tenantQueryScope.enforceStaffModuleRestriction("reports/maintenance-cost");
+        if (tenantQueryScope.isDeptManager()) {
+            departmentId = tenantQueryScope.getDepartmentId();
+        }
+        return maintenanceService.findCostSummaries(departmentId);
+    }
+
     @GetMapping("/reports/export")
     public void exportReport(
             HttpServletRequest request,
@@ -426,6 +439,23 @@ public class EnterpriseController {
                         item.acquisitionDate(),
                         item.disposalDate(),
                         sanitizeCsvField(item.disposalReason())));
+            }
+        } else if ("maintenance_cost".equalsIgnoreCase(type)) {
+            response.setHeader("Content-Disposition", "attachment; filename=\"Bakim_Maliyet_Birikimi_ve_Hurda_Adaylari.csv\"");
+            writer.println("Varlık Kodu;Demirbaş Adı;Model;Kategori;Müdürlük;Tahmini Bedel (TL);Toplam Bakım Masrafı (TL);Bakım Sayısı;Maliyet/Değer Oranı (%);Hurda Adayı;Son Bakım Tarihi");
+            for (MaintenanceCostSummary item : maintenanceService.findCostSummaries(departmentId)) {
+                writer.println(String.format("%s;\"%s\";\"%s\";\"%s\";\"%s\";%.2f;%.2f;%d;%.1f;%s;%s",
+                        sanitizeCsvField(item.assetCode()),
+                        sanitizeCsvField(item.assetName()),
+                        sanitizeCsvField(item.brandModel()),
+                        sanitizeCsvField(item.categoryName()),
+                        sanitizeCsvField(item.departmentName()),
+                        item.estimatedValue(),
+                        item.totalMaintenanceCost(),
+                        item.maintenanceCount(),
+                        item.costToValueRatio(),
+                        Boolean.TRUE.equals(item.isScrapCandidate()) ? "EVET" : "HAYIR",
+                        sanitizeCsvField(item.lastMaintenanceDate())));
             }
         } else {
             response.setHeader("Content-Disposition", "attachment; filename=\"Amortisman_ve_Defter_Degeri_Raporu.csv\"");
