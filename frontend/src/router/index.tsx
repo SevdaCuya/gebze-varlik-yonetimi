@@ -34,6 +34,7 @@ const FleetView = lazy(() => import('../views/fleet/FleetView').then((m) => ({ d
 const ProcurementView = lazy(() => import('../views/procurement/ProcurementView').then((m) => ({ default: m.ProcurementView })));
 const CountingView = lazy(() => import('../views/counting/CountingView').then((m) => ({ default: m.CountingView })));
 const ApprovalsView = lazy(() => import('../views/approvals/ApprovalsView').then((m) => ({ default: m.ApprovalsView })));
+const RealEstatesView = lazy(() => import('../views/realestate/RealEstatesView').then((m) => ({ default: m.RealEstatesView })));
 const AuditLogsView = lazy(() => import('../views/audit/AuditLogsView').then((m) => ({ default: m.AuditLogsView })));
 const UsersView = lazy(() => import('../views/users/UsersView').then((m) => ({ default: m.UsersView })));
 const SettingsView = lazy(() => import('../views/settings/SettingsView').then((m) => ({ default: m.SettingsView })));
@@ -209,6 +210,15 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <QRCodesView />
+          </Suspense>
+        ),
+      },
+      // 8.1. Real Estates (Taşınmaz Yönetimi)
+      {
+        path: PATHS.REAL_ESTATES.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <RealEstatesView />
           </Suspense>
         ),
       },

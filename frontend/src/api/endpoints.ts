@@ -43,6 +43,7 @@ export const API_ENDPOINTS = {
   REPORTS_EXPORT: '/api/reports/export',
   REPORTS_DATA_QUALITY: '/api/reports/data-quality',
   AUDIT_LOGS: '/api/audit-logs',
+  REAL_ESTATES: '/api/real-estates',
 
   // System
   USERS: '/api/users',

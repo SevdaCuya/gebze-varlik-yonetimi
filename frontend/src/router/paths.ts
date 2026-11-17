@@ -16,6 +16,7 @@ export const PATHS = {
   COUNTING: '/counting',
   APPROVALS: '/approvals',
   QRCODES: '/qrcodes',
+  REAL_ESTATES: '/real-estates',
   DOCUMENTS: '/documents',
   REPORTS: '/reports',
   AUDIT: '/audit',

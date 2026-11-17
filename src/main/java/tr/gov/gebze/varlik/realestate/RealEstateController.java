@@ -1,0 +1,83 @@
+package tr.gov.gebze.varlik.realestate;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import tr.gov.gebze.varlik.common.AuthService;
+import tr.gov.gebze.varlik.common.PageResponse;
+import tr.gov.gebze.varlik.common.UserSession;
+
+@RestController
+@RequestMapping("/api/real-estates")
+public class RealEstateController {
+
+    private final RealEstateService realEstateService;
+    private final AuthService authService;
+
+    public RealEstateController(RealEstateService realEstateService, AuthService authService) {
+        this.realEstateService = realEstateService;
+        this.authService = authService;
+    }
+
+    @GetMapping
+    public PageResponse<RealEstate> listRealEstates(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) String propertyType,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Integer isLeased,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        String searchQuery = (query != null && !query.isBlank()) ? query : q;
+        return realEstateService.findPage(searchQuery, propertyType, departmentId, isLeased, sort, page, size);
+    }
+
+    @GetMapping("/{id}")
+    public RealEstate getRealEstate(@PathVariable Long id) {
+        return realEstateService.findById(id);
+    }
+
+    @PostMapping
+    public RealEstate createRealEstate(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @RequestBody RealEstateRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        return realEstateService.createRealEstate(request, session.fullName(), clientIp);
+    }
+
+    @PutMapping("/{id}")
+    public RealEstate updateRealEstate(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @PathVariable Long id,
+            @RequestBody RealEstateRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        return realEstateService.updateRealEstate(id, request, session.fullName(), clientIp);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteRealEstate(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @PathVariable Long id,
+            HttpServletRequest httpRequest
+    ) {
+        UserSession session = authService.requireDeleteAccess(token);
+        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        realEstateService.deleteRealEstate(id, session.fullName(), clientIp);
+    }
+}

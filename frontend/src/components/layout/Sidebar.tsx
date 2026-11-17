@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Network,
+  Building,
   Building2,
   Landmark,
   Users,
@@ -67,6 +68,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: '🏛️ KURUMSAL YAPI',
       items: [
         { name: 'Binalar & Odalar', path: PATHS.LOCATIONS, icon: <Building2 className="w-4 h-4" /> },
+        { name: 'Taşınmaz Yönetimi (Tapu/2886)', path: PATHS.REAL_ESTATES, icon: <Building className="w-4 h-4" /> },
         { name: 'Müdürlükler', path: PATHS.DEPARTMENTS, icon: <Landmark className="w-4 h-4" /> },
         { name: 'Personel Yönetimi', path: PATHS.PERSONNEL, icon: <Users className="w-4 h-4" /> },
       ],
