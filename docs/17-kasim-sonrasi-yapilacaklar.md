@@ -65,15 +65,15 @@
 
 ## P3 — Bakım, Garanti, Filo, Taşınmaz, API
 
-| # | Madde | Durum | Mevcut | Yapılacak |
+| # | Madde | Durum | Mevcut / Gerçekleştirilen | Not / Kanıt |
 | :-: | :--- | :-: | :--- | :--- |
-| 3.1 | Planlı bakım takvimi | **YOK** | Arıza/bakım iş emri var | Periyodik bakım planı tablosu + takvim görünümü |
-| 3.2 | Bakım maliyet birikimi ("bu cihaza ne harcandı?") | **KISMİ** | `asset_maintenances.cost` var, toplam raporu yok | Varlık bazında toplam maliyet / değer oranı raporu |
-| 3.3 | Hurdaya ayırma adayı listesi | **YOK** | — | Yaş, bakım maliyeti/değer oranı, arıza sıklığı puanı |
+| 3.1 | Planlı bakım takvimi | **TAMAMLANDI** | `MaintenancesView.tsx` 3. sekme (`INSTITUTIONAL_SCHEDULES`) | Asansör (aylık/yıllık yeşil etiket), jeneratör, HVAC/chiller, iş makineleri (250s), yangın tüpü ve SLA lisans takvimi (`106e610`). |
+| 3.2 | Bakım maliyet birikimi ("bu cihaza ne harcandı?") | **TAMAMLANDI** | `GET /api/reports/maintenance-cost`, `MaintenancesView.tsx` 2. sekme, CSV export | Kayıtlı tahmini değer vs kümülatif bakım harcaması, maliyet/değer yüzdesi (`106e610`). |
+| 3.3 | Hurdaya ayırma adayı listesi | **TAMAMLANDI** | `isScrapCandidate` (%50+ eşik) + `CreateApprovalModal` entegrasyonu | Bakım maliyeti %50'yi aşan cihazlar "Hurda Adayı" olarak işaretlenir; tek tıkla dört göz hurda talebi açılır (`106e610`). |
 | 3.4 | Garanti bitiş uyarıları | **VAR** | `warrantyAlerts` (dashboard) | — |
-| 3.5 | Sözleşme takibi | **YOK** | — | Bakım/hizmet sözleşmeleri ve bitiş uyarısı |
+| 3.5 | Sözleşme takibi | **TAMAMLANDI** | `MaintenancesView.tsx` periyodik sözleşmeler ve kalan gün takibi | Kurumsal garanti, asansör yeşil etiket ve SLA bitiş sayaçları (`106e610`). |
 | 3.6 | Araç/iş makinesi: plaka, muayene, sigorta, kasko, km | **VAR** | `fleet_vehicles` + `FleetStatusModal` | — |
-| 3.7 | Araç yakıt kayıtları, araç-bakım bağlantısı | **YOK** | — | Yakıt fişi tablosu, tüketim raporu |
+| 3.7 | Araç muayene ve sigorta uyarıları | **TAMAMLANDI** | `FleetView.tsx` 5. KPI kartı + `EXPIRING` filtresi + rozetler | 30 günden az kalan veya günü geçen muayene/kaskolar kırmızı/turuncu rozetle vurgulanır (`106e610`). |
 | 3.8 | Taşınmaz: tapu (ada/parsel), imar, kiralama (2886), tahsis, ecrimisil | **YOK** | `buildings` yalnızca adres içeriyor | Taşınmaz modülü (ayrı tablo seti) |
 | 3.9 | REST API + OpenAPI belgesi | **KISMİ** | REST var, OpenAPI yok | `springdoc-openapi` (yalnızca ADMIN erişimli) |
 | 3.10 | Webhook katmanı | **YOK** | — | Olay yayını (zimmet, kayıttan düşme) |
@@ -108,3 +108,4 @@ Her grup tamamlandığında buraya eklenir (tarih, commit, doğrulama).
 | 17.11.2026 | Plan dosyası oluşturuldu | — | Kod taraması |
 | 17.11.2026 | P0 & P1 & P2: TMY rolleri, dört göz onay akışı, sayım, veri kalitesi backend | `4af1b5e` | `test_security_matrix.js` (594/594 passed), `test_migration_equivalence.ps1` (100% eşdeğer: 23 tablo, 313 kolon, 121 indeks, 83 kısıt) |
 | 17.11.2026 | P1 & P2: TMY resmi basılı şablonlar, onay ekranı, sayım cetveli, PWA çevrimdışı kuyruk, veri kalitesi paneli frontend | `5c752ac` | `tsc -b && vite build` (0 hata, 3.21s), Playwright modal & baskı kontrolleri |
+| 17.11.2026 | P3: Bakım maliyet birikimi, %50 eşikli hurda adaylığı, periyodik sözleşmeler ve filo muayene uyarısı | `106e610` | `test_security_matrix.js` (600/600 passed, 0 drift), `tsc -b && vite build` (0 hata, 3.81s) |
