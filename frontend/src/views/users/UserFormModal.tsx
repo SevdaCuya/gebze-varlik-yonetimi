@@ -29,6 +29,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('STAFF');
+  const [tmyRole, setTmyRole] = useState<string>('');
   const [departmentId, setDepartmentId] = useState<number | ''>('');
   const [personnelId, setPersonnelId] = useState<number | ''>('');
   const [password, setPassword] = useState('');
@@ -62,6 +63,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
       setFullName(userToEdit.fullName);
       setEmail(userToEdit.email);
       setRole(userToEdit.role);
+      setTmyRole(userToEdit.tmyRole || '');
       setDepartmentId(userToEdit.departmentId || '');
       setPersonnelId(userToEdit.personnelId || '');
       setIsActive(userToEdit.isActive);
@@ -71,6 +73,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
       setFullName('');
       setEmail('');
       setRole('STAFF');
+      setTmyRole('');
       setDepartmentId('');
       setPersonnelId('');
       setIsActive(true);
@@ -104,6 +107,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
           fullName,
           email,
           role,
+          tmyRole: tmyRole || null,
           departmentId: departmentId ? Number(departmentId) : null,
           personnelId: personnelId ? Number(personnelId) : null,
           isActive,
@@ -117,6 +121,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
           fullName,
           email,
           role,
+          tmyRole: tmyRole || null,
           departmentId: departmentId ? Number(departmentId) : null,
           personnelId: personnelId ? Number(personnelId) : null,
           password: password || undefined,
@@ -251,6 +256,24 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
               <option value="STAFF">Saha / Taşınır Personeli (STAFF)</option>
               <option value="AUDITOR">İç Denetçi / Müfettiş (AUDITOR)</option>
               <option value="VIEWER">Görüntüleyici (VIEWER)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              TMY Mevzuat Görevi (Mali Rol)
+            </label>
+            <select
+              id="user-tmy-role-select"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              value={tmyRole}
+              onChange={(e) => setTmyRole(e.target.value)}
+            >
+              <option value="">Tanımsız / Standart</option>
+              <option value="HARCAMA_YETKILISI">Harcama Yetkilisi (Birim Amiri)</option>
+              <option value="GERCEKLESTIRME_GOREVLISI">Gerçekleştirme Görevlisi</option>
+              <option value="TASINIR_KAYIT_YETKILISI">Taşınır Kayıt Yetkilisi (TKY)</option>
+              <option value="TASINIR_KONTROL_YETKILISI">Taşınır Kontrol Yetkilisi (TKoY)</option>
             </select>
           </div>
         </div>

@@ -35,11 +35,13 @@ export const API_ENDPOINTS = {
   FLEET: '/api/fleet',
   PROCUREMENT: '/api/procurement',
   AUDITS: '/api/audits',
+  APPROVALS: '/api/approvals',
   DOCUMENTS: '/api/documents',
   REPORTS_DEPRECIATION: '/api/reports/depreciation',
   REPORTS_FORM13: '/api/reports/form13',
   REPORTS_DISPOSAL: '/api/reports/disposal',
   REPORTS_EXPORT: '/api/reports/export',
+  REPORTS_DATA_QUALITY: '/api/reports/data-quality',
   AUDIT_LOGS: '/api/audit-logs',
 
   // System

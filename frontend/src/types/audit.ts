@@ -76,3 +76,77 @@ export interface SystemAuditLog {
   newValueJson?: string | null;
 }
 
+export interface AuditFullReport {
+  auditId: number;
+  auditCode: string;
+  title: string;
+  status: string;
+  statusLabel: string;
+  departmentName?: string;
+  roomNumber?: string;
+  roomName?: string;
+  leadAuditor: string;
+  startedAt?: string;
+  completedAt?: string;
+  totalExpected: number;
+  totalScanned: number;
+  totalMatched: number;
+  totalDifferentLocation: number;
+  totalMissing: number;
+  totalExcess: number;
+  completionRate: number;
+  disclaimer: string;
+  scans: Array<{
+    id: number;
+    assetCode: string;
+    assetName: string;
+    scannedLocation: string;
+    expectedLocation?: string;
+    matchStatus: string;
+    scanSource: string;
+    scannedBy: string;
+    scannedAt: string;
+  }>;
+  missingAssets: Array<{
+    assetId: number;
+    assetCode: string;
+    assetName: string;
+    barcode?: string;
+    expectedLocation: string;
+    assignedPersonnel?: string;
+  }>;
+  excessAssets: Array<{
+    assetCode: string;
+    assetName: string;
+    scannedLocation: string;
+    scanSource: string;
+    scannedBy: string;
+    scannedAt: string;
+  }>;
+  committee: Array<{
+    role: string;
+    title: string;
+    name: string;
+  }>;
+}
+
+export interface DataQualityReport {
+  totalAssets: number;
+  healthScore: number;
+  missingSerialNumberCount: number;
+  missingBarcodeCount: number;
+  missingBrandModelCount: number;
+  missingRoomCount: number;
+  unassignedActiveAssetsCount: number;
+  zeroCostAssetsCount: number;
+  issues: Array<{
+    assetId: number;
+    assetCode: string;
+    assetName: string;
+    departmentName: string;
+    categoryName: string;
+    missingFields: string[];
+    riskLevel: 'HIGH' | 'MEDIUM' | 'LOW';
+  }>;
+}
+

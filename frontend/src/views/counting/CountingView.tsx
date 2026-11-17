@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { enterpriseService } from '../../services/enterpriseService';
 import { CountingScanModal } from './CountingScanModal';
+import { AuditReportModal } from './AuditReportModal';
 import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../context/ToastContext';
 import {
   ClipboardCheck,
   Search,
@@ -11,14 +13,33 @@ import {
   AlertTriangle,
   XCircle,
   ScanLine,
+  Printer,
+  Lock,
 } from 'lucide-react';
 
 export const CountingView: React.FC = () => {
   const { canWrite } = useAuth();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const [scanFilter, setScanFilter] = useState('');
   const [isScanModalOpen, setIsScanModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'SCANS' | 'RECONCILIATION'>('SCANS');
+
+  // Complete Audit Mutation
+  const completeMutation = useMutation({
+    mutationFn: (id: number) => enterpriseService.completeAudit(id),
+    onSuccess: () => {
+      showToast('Sayım seansı başarıyla tamamlandı ve kilitlendi.', 'success');
+      queryClient.invalidateQueries({ queryKey: ['audits'] });
+      queryClient.invalidateQueries({ queryKey: ['audit-recon'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (err: any) => {
+      showToast(err?.message || 'Sayım tamamlanırken hata oluştu.', 'error');
+    },
+  });
 
   // Audits Query
   const {
@@ -99,7 +120,7 @@ export const CountingView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleRefresh}
@@ -110,7 +131,34 @@ export const CountingView: React.FC = () => {
             <RefreshCw className={`w-4 h-4 ${isRefetchingAudits ? 'animate-spin' : ''}`} />
           </button>
 
-          {canWrite && activeAudit && (
+          {activeAudit && (
+            <button
+              type="button"
+              onClick={() => setIsReportModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-xs transition-colors"
+            >
+              <Printer className="w-4 h-4 text-emerald-600" />
+              Sayım Cetveli (A4)
+            </button>
+          )}
+
+          {canWrite && activeAudit && activeAudit.status !== 'TAMAMLANDI' && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Bu sayım seansını tamamlayıp kilitlemek istediğinize emin misiniz?')) {
+                  completeMutation.mutate(activeAudit.id);
+                }
+              }}
+              disabled={completeMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl shadow-xs transition-colors"
+            >
+              <Lock className="w-4 h-4" />
+              Sayımı Tamamla & Kilitle
+            </button>
+          )}
+
+          {canWrite && activeAudit && activeAudit.status !== 'TAMAMLANDI' && (
             <button
               type="button"
               id="btn-open-audit-scan"
@@ -404,6 +452,13 @@ export const CountingView: React.FC = () => {
         isOpen={isScanModalOpen}
         onClose={() => setIsScanModalOpen(false)}
         onSuccess={handleRefresh}
+      />
+
+      {/* A4 Printable Report Modal */}
+      <AuditReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        auditId={activeAudit?.id || null}
       />
     </div>
   );

@@ -9,9 +9,11 @@ import {
   Trash2,
   Building,
   CheckCircle2,
+  ShieldCheck,
 } from 'lucide-react';
 import { reportService } from '../../services/reportService';
 import { hierarchyService } from '../../services/hierarchyService';
+import { enterpriseService } from '../../services/enterpriseService';
 import { useToast } from '../../hooks/useToast';
 import { StatCard } from '../../components/common/StatCard';
 import { Card } from '../../components/common/Card';
@@ -25,7 +27,7 @@ import {
 } from '../../types/report';
 import { Department } from '../../types/hierarchy';
 
-type ActiveTab = 'depreciation' | 'form13' | 'disposal';
+type ActiveTab = 'depreciation' | 'form13' | 'disposal' | 'dataQuality';
 
 export const ReportsView: React.FC = () => {
   const { showToast } = useToast();
@@ -58,6 +60,13 @@ export const ReportsView: React.FC = () => {
     queryKey: ['report-disposal'],
     queryFn: reportService.getDisposalReport,
     enabled: activeTab === 'disposal',
+  });
+
+  // 5. Veri Kalitesi Raporu
+  const { data: qualityReport, isLoading: isQualityLoading } = useQuery({
+    queryKey: ['report-data-quality'],
+    queryFn: enterpriseService.getDataQualityReport,
+    enabled: activeTab === 'dataQuality',
   });
 
   // Filtrelemeler
@@ -230,6 +239,19 @@ export const ReportsView: React.FC = () => {
         >
           <Trash2 className="w-4 h-4" />
           Hurda, Terkin ve Zayiat Cetveli
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('dataQuality')}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'dataQuality'
+              ? 'border-gebze-navy text-gebze-navy bg-blue-50/50'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          Veri Kalitesi & Sayıştay Denetim Uygunluğu
         </button>
       </div>
 
@@ -549,6 +571,114 @@ export const ReportsView: React.FC = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* 4. Veri Kalitesi & Sayıştay Denetim Uygunluğu Sekmesi */}
+      {activeTab === 'dataQuality' && (
+        <div className="space-y-6">
+          {/* Kalite Skor ve Risk Kartları */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Veri Sağlık Skoru</div>
+              <div className="text-2xl font-black text-emerald-600 mt-1">
+                %{qualityReport?.healthScore || 100}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Toplam {qualityReport?.totalAssets || 0} demirbaş</div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Seri No Eksik</div>
+              <div className="text-2xl font-black text-amber-600 mt-1">
+                {qualityReport?.missingSerialNumberCount || 0}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Fabrika seri numarası boş</div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Barkod Eksik</div>
+              <div className="text-2xl font-black text-amber-600 mt-1">
+                {qualityReport?.missingBarcodeCount || 0}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Fiziksel etiket tanımlanmamış</div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Konumu Tanımsız</div>
+              <div className="text-2xl font-black text-rose-600 mt-1">
+                {qualityReport?.missingRoomCount || 0}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Oda eşleştirmesi eksik</div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Zimmetsiz Aktif</div>
+              <div className="text-2xl font-black text-blue-600 mt-1">
+                {qualityReport?.unassignedActiveAssetsCount || 0}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Kullanımda ama zimmetsiz</div>
+            </div>
+          </div>
+
+          {/* Eksiklikler ve Aksiyon Tablosu */}
+          <Card
+            title={`İyileştirme Gerektiren Demirbaşlar (${qualityReport?.issues?.length || 0})`}
+            subtitle="Sayıştay denetimi öncesi tamamlanması gereken sicil ve künye eksiklikleri listesi"
+          >
+            <div className="overflow-x-auto max-h-[calc(100vh-360px)] overflow-y-auto scrollbar-thin">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0">
+                  <tr>
+                    <th className="py-2.5 px-3">Varlık Kodu</th>
+                    <th className="py-2.5 px-3">Demirbaş Adı</th>
+                    <th className="py-2.5 px-3">Harcama Birimi</th>
+                    <th className="py-2.5 px-3">Kategori</th>
+                    <th className="py-2.5 px-3">Eksik Alanlar</th>
+                    <th className="py-2.5 px-3 text-center">Risk Seviyesi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {isQualityLoading ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-400">Veri kalitesi taranıyor...</td>
+                    </tr>
+                  ) : (!qualityReport?.issues || qualityReport.issues.length === 0) ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-emerald-600 font-semibold">
+                        Tebrikler! Kurumsal envanterde eksik veya kusurlu veri kaydı tespit edilmedi (%100 Tamlık).
+                      </td>
+                    </tr>
+                  ) : (
+                    qualityReport.issues.map((iss) => (
+                      <tr key={iss.assetId} className="hover:bg-slate-50/70">
+                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900">{iss.assetCode}</td>
+                        <td className="py-2.5 px-3 font-medium text-slate-800">{iss.assetName}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{iss.departmentName}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{iss.categoryName}</td>
+                        <td className="py-2.5 px-3">
+                          <div className="flex flex-wrap gap-1">
+                            {iss.missingFields.map((f, i) => (
+                              <span key={i} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                {f}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            iss.riskLevel === 'HIGH' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {iss.riskLevel === 'HIGH' ? 'YÜKSEK' : 'ORTA'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Disclaimer */}
+            <div className="mt-4 p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-[11px] text-amber-900">
+              <strong>Yasal Uyarı / Şerh:</strong> Taşınır Mal Yönetmeliği uyarınca düzenlenmiş veri kalitesi denetim raporu taslağıdır. Bilgiler Taşınır Kayıt Yetkilisi onayına tabidir.
             </div>
           </Card>
         </div>

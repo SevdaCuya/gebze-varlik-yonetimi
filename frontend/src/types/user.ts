@@ -5,6 +5,8 @@ export interface UserResponse {
   email: string;
   role: string;
   roleLabel: string;
+  tmyRole?: string | null;
+  tmyRoleLabel?: string | null;
   departmentId?: number | null;
   departmentName?: string | null;
   personnelId?: number | null;
@@ -23,6 +25,7 @@ export interface UserCreateRequest {
   fullName: string;
   email: string;
   role: string;
+  tmyRole?: string | null;
   departmentId?: number | null;
   personnelId?: number | null;
   password?: string;
@@ -32,6 +35,7 @@ export interface UserUpdateRequest {
   fullName: string;
   email: string;
   role: string;
+  tmyRole?: string | null;
   departmentId?: number | null;
   personnelId?: number | null;
   isActive: boolean;

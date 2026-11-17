@@ -12,6 +12,9 @@ import {
   Coins,
   AlertTriangle,
   ArrowRight,
+  ShieldAlert,
+  ClipboardCheck,
+  TrendingDown,
 } from 'lucide-react';
 import { dashboardService } from '../../services/dashboardService';
 import { hierarchyService } from '../../services/hierarchyService';
@@ -175,6 +178,63 @@ export const DashboardView: React.FC = () => {
           color="emerald"
           icon={<Coins className="w-6 h-6" />}
         />
+      </div>
+
+      {/* TMY & Denetim Kritik Durum Bildirim Şeridi */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div
+          onClick={() => navigate('/approvals')}
+          className="cursor-pointer p-3.5 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/90 rounded-2xl flex items-center justify-between transition-colors shadow-2xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-amber-950">Dört Göz Onay Bekleyen</div>
+              <div className="text-[11px] text-amber-800">Hurda, terkin ve devir talepleri</div>
+            </div>
+          </div>
+          <span className="text-base font-black text-amber-950 px-2.5 py-0.5 rounded-lg bg-amber-200/70 font-mono">
+            {dashboard.pendingApprovalsCount || 0}
+          </span>
+        </div>
+
+        <div
+          onClick={() => navigate('/counting')}
+          className="cursor-pointer p-3.5 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/90 rounded-2xl flex items-center justify-between transition-colors shadow-2xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
+              <ClipboardCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-emerald-950">Sayım Mutabakat Oranı</div>
+              <div className="text-[11px] text-emerald-800">Fiziksel barkod / QR doğrulama</div>
+            </div>
+          </div>
+          <span className="text-base font-black text-emerald-950 px-2.5 py-0.5 rounded-lg bg-emerald-200/70 font-mono">
+            %{dashboard.auditComplianceRate || 100}
+          </span>
+        </div>
+
+        <div
+          onClick={() => navigate('/reports')}
+          className="cursor-pointer p-3.5 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/90 rounded-2xl flex items-center justify-between transition-colors shadow-2xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-blue-100 text-blue-700 rounded-xl">
+              <TrendingDown className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-blue-950">Ekonomik Ömrünü Tamamlayan</div>
+              <div className="text-[11px] text-blue-800">5+ yılı aşan kayıtlı demirbaş</div>
+            </div>
+          </div>
+          <span className="text-base font-black text-blue-950 px-2.5 py-0.5 rounded-lg bg-blue-200/70 font-mono">
+            {dashboard.agingAssetsCount || 0}
+          </span>
+        </div>
       </div>
 
       {/* YÖNETİCİ ANALİTİK PANELİ: Yaşam Döngüsü & Yıllık Trend */}

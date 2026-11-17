@@ -33,6 +33,7 @@ const StockView = lazy(() => import('../views/stock/StockView').then((m) => ({ d
 const FleetView = lazy(() => import('../views/fleet/FleetView').then((m) => ({ default: m.FleetView })));
 const ProcurementView = lazy(() => import('../views/procurement/ProcurementView').then((m) => ({ default: m.ProcurementView })));
 const CountingView = lazy(() => import('../views/counting/CountingView').then((m) => ({ default: m.CountingView })));
+const ApprovalsView = lazy(() => import('../views/approvals/ApprovalsView').then((m) => ({ default: m.ApprovalsView })));
 const AuditLogsView = lazy(() => import('../views/audit/AuditLogsView').then((m) => ({ default: m.AuditLogsView })));
 const UsersView = lazy(() => import('../views/users/UsersView').then((m) => ({ default: m.UsersView })));
 const SettingsView = lazy(() => import('../views/settings/SettingsView').then((m) => ({ default: m.SettingsView })));
@@ -191,6 +192,15 @@ export const router = createBrowserRouter([
               <CountingView />
             </Suspense>
           </ProtectedRoute>
+        ),
+      },
+      // Approvals (Dört Göz Onay)
+      {
+        path: PATHS.APPROVALS.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ApprovalsView />
+          </Suspense>
         ),
       },
       // 8. QR Codes

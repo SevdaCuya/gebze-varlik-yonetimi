@@ -7,6 +7,7 @@ import {
   TransferRequest,
   TransitionRequest,
   AssetDetailResponse,
+  AssetDossier,
 } from '../types/asset';
 
 export interface AssetQueryParams {
@@ -93,6 +94,10 @@ export const assetService = {
       `${API_ENDPOINTS.ASSETS}/${id}`,
       { method: 'DELETE' }
     );
+  },
+
+  getAssetDossier: (id: number): Promise<AssetDossier> => {
+    return apiRequest<AssetDossier>(`${API_ENDPOINTS.ASSETS}/${id}/dossier`);
   },
 
   getExportUrl: (params?: AssetQueryParams, format = 'csv'): string => {

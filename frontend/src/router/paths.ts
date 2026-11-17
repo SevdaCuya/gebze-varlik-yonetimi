@@ -14,6 +14,7 @@ export const PATHS = {
   FLEET: '/fleet',
   PROCUREMENT: '/procurement',
   COUNTING: '/counting',
+  APPROVALS: '/approvals',
   QRCODES: '/qrcodes',
   DOCUMENTS: '/documents',
   REPORTS: '/reports',

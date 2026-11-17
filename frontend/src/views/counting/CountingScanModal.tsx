@@ -15,6 +15,9 @@ import {
   XCircle,
   MapPin,
   Clock,
+  RefreshCw,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 
 interface CountingScanModalProps {
@@ -71,7 +74,35 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
   const { showToast } = useToast();
   const [assetCode, setAssetCode] = useState('');
   const [scannedLocation, setScannedLocation] = useState('');
+  const [scanMethod, setScanMethod] = useState<'BARCODE' | 'QR_CODE' | 'RFID' | 'MANUAL'>('BARCODE');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [offlineQueue, setOfflineQueue] = useState<Array<{
+    auditId: number;
+    assetCode: string;
+    scannedLocation: string;
+    scanSource: string;
+    scannedAt: string;
+  }>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('gebze_offline_audit_scans') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  // Online / Offline listener
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Gelişmiş Saha Modları
   const [activeTab, setActiveTab] = useState<'MANUAL' | 'CAMERA'>('MANUAL');
@@ -195,16 +226,76 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
     }
   }, [isOpen]);
 
+  // Çevrimdışı Kuyruğu Senkronize Etme Fonksiyonu
+  const syncOfflineQueue = async () => {
+    if (offlineQueue.length === 0) {
+      showToast('Senkronize edilecek çevrimdışı okutma bulunmuyor.', 'info');
+      return;
+    }
+    setIsSyncing(true);
+    let successCount = 0;
+    const remaining: typeof offlineQueue = [];
+
+    for (const item of offlineQueue) {
+      try {
+        await enterpriseService.recordAuditScan(item.auditId, {
+          assetCode: item.assetCode,
+          scannedLocation: item.scannedLocation,
+          scanSource: item.scanSource,
+        });
+        successCount++;
+      } catch {
+        remaining.push(item);
+      }
+    }
+
+    try {
+      localStorage.setItem('gebze_offline_audit_scans', JSON.stringify(remaining));
+    } catch {}
+    setOfflineQueue(remaining);
+    setIsSyncing(false);
+
+    if (successCount > 0) {
+      showToast(`${successCount} adet çevrimdışı sayım kaydı başarıyla sunucuya iletildi.`, 'success');
+      onSuccess();
+    }
+    if (remaining.length > 0) {
+      showToast(`${remaining.length} adet kayıt iletilemedi, kuyrukta bekletiliyor.`, 'warning');
+    }
+  };
+
   // Sayım Kaydı Gönderme Fonksiyonu
   const executeScan = async (codeToScan: string, locationToScan: string) => {
     if (!auditId || !codeToScan.trim()) return;
     const cleanCode = codeToScan.trim().toUpperCase();
+    const source = activeTab === 'CAMERA' ? 'CAMERA' : scanMethod;
+
+    // Eğer çevrimdışıysa doğrudan yerel kuyruğa yaz
+    if (!isOnline) {
+      const offlineItem = {
+        auditId,
+        assetCode: cleanCode,
+        scannedLocation: locationToScan.trim() || 'Saha / Çevrimdışı',
+        scanSource: source,
+        scannedAt: new Date().toISOString(),
+      };
+      const updatedQueue = [...offlineQueue, offlineItem];
+      try {
+        localStorage.setItem('gebze_offline_audit_scans', JSON.stringify(updatedQueue));
+      } catch {}
+      setOfflineQueue(updatedQueue);
+      if (soundEnabled) playAudioFeedback('SUCCESS');
+      showToast(`${cleanCode} çevrimdışı kuyruğa kaydedildi (${updatedQueue.length} adet bekliyor).`, 'info');
+      setAssetCode('');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const result = await enterpriseService.recordAuditScan(auditId, {
         assetCode: cleanCode,
         scannedLocation: locationToScan.trim(),
+        scanSource: source,
       });
 
       // Sesli geri bildirim
@@ -230,9 +321,29 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
         }
       }
     } catch (err: unknown) {
-      if (soundEnabled) playAudioFeedback('ERROR');
-      const msg = err instanceof Error ? err.message : 'Sayım kaydı yapılamadı.';
-      showToast(msg, 'warning');
+      // Ağ hatası durumunda otomatik çevrimdışı kuyruğa al
+      const isNetworkError = err instanceof TypeError || (err instanceof Error && err.message.includes('fetch'));
+      if (isNetworkError) {
+        const offlineItem = {
+          auditId,
+          assetCode: cleanCode,
+          scannedLocation: locationToScan.trim() || 'Saha / Çevrimdışı',
+          scanSource: source,
+          scannedAt: new Date().toISOString(),
+        };
+        const updatedQueue = [...offlineQueue, offlineItem];
+        try {
+          localStorage.setItem('gebze_offline_audit_scans', JSON.stringify(updatedQueue));
+        } catch {}
+        setOfflineQueue(updatedQueue);
+        if (soundEnabled) playAudioFeedback('SUCCESS');
+        showToast(`Bağlantı koptu. ${cleanCode} çevrimdışı kuyruğa alındı (${updatedQueue.length} adet).`, 'warning');
+        setAssetCode('');
+      } else {
+        if (soundEnabled) playAudioFeedback('ERROR');
+        const msg = err instanceof Error ? err.message : 'Sayım kaydı yapılamadı.';
+        showToast(msg, 'warning');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -257,6 +368,37 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
       maxWidth="2xl"
     >
       <div className="space-y-4">
+        {/* PWA / Çevrimdışı Kuyruk Durumu */}
+        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div className="flex items-center gap-2">
+            {isOnline ? (
+              <span className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                <Wifi className="w-3.5 h-3.5" /> Çevrimiçi (Canlı Senkron)
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-amber-700 font-semibold">
+                <WifiOff className="w-3.5 h-3.5" /> Çevrimdışı (PWA Yerel Kayıt Aktif)
+              </span>
+            )}
+            {offlineQueue.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-[11px]">
+                {offlineQueue.length} adet bekleyen okutma
+              </span>
+            )}
+          </div>
+          {offlineQueue.length > 0 && (
+            <button
+              type="button"
+              onClick={syncOfflineQueue}
+              disabled={isSyncing || !isOnline}
+              className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center gap-1 shadow-xs transition-colors text-[11px]"
+            >
+              <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+              {isSyncing ? 'İletiliyor...' : 'Kuyruğu Sunucuya İlet'}
+            </button>
+          )}
+        </div>
+
         {/* Kontrol Şeridi: Modlar ve Ses */}
         <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
           <div className="flex items-center gap-1.5">
@@ -293,6 +435,18 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
                 {isCameraFlagEnabled ? 'Aktif' : 'Bayrak Kapalı'}
               </span>
             </button>
+            {activeTab === 'MANUAL' && (
+              <select
+                value={scanMethod}
+                onChange={(e) => setScanMethod(e.target.value as any)}
+                className="px-2 py-1 text-[11px] border border-slate-300 rounded-md bg-white font-medium text-slate-700"
+              >
+                <option value="BARCODE">Barkod (El Terminali)</option>
+                <option value="QR_CODE">QR Kod</option>
+                <option value="RFID">RFID Okuyucu</option>
+                <option value="MANUAL">Manuel Giriş</option>
+              </select>
+            )}
           </div>
 
           <div className="flex items-center gap-3">

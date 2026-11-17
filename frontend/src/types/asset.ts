@@ -100,3 +100,51 @@ export const LIFECYCLE_STATUS_LABELS: Record<string, string> = {
   SATILDI: 'Satıldı',
   ZAYIAT_CALINMA: 'Zayiat / Çalınma',
 };
+
+export interface AssetDossier {
+  asset: Asset;
+  assignments: Array<{
+    id: number;
+    personnelId?: number;
+    personnelName: string;
+    personnelTc?: string;
+    startDate: string;
+    endDate?: string;
+    status: string;
+    returnNote?: string;
+    note?: string;
+  }>;
+  maintenances: Array<{
+    id: number;
+    maintenanceType: string;
+    description: string;
+    cost: number;
+    startDate: string;
+    completionDate?: string;
+    resolutionNotes?: string;
+  }>;
+  movements: Array<{
+    id: number;
+    movementType: string;
+    fromLocation?: string;
+    toLocation?: string;
+    movedAt: string;
+    notes?: string;
+  }>;
+  depreciation: {
+    acquisitionDate: string;
+    usefulLifeYears: number;
+    annualRatePercent: number;
+    accumulatedDepreciation: number;
+    netBookValue: number;
+  };
+  dataQualityChecklist: {
+    hasSerialNumber: boolean;
+    hasBarcode: boolean;
+    hasBrandModel: boolean;
+    hasLocation: boolean;
+    hasActiveAssignment: boolean;
+    isComplete: boolean;
+  };
+  disclaimer: string;
+}

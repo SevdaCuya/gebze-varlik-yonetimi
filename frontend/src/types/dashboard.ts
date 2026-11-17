@@ -78,6 +78,9 @@ export interface DashboardSummary {
   maintenanceCount: number;
   inactiveCount: number;
   totalEstimatedValue: number;
+  agingAssetsCount?: number;
+  pendingApprovalsCount?: number;
+  auditComplianceRate?: number;
 
   byCategory: CategoryDistributionRow[];
   byStatus: Record<string, number>;

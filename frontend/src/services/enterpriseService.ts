@@ -3,7 +3,15 @@ import { API_ENDPOINTS } from '../api/endpoints';
 import { PageResponse, CursorResponse, PageParams } from '../types/api';
 import { FleetVehicle, FleetStatusUpdateRequest } from '../types/fleet';
 import { ProcurementOrder } from '../types/procurement';
-import { InventoryAudit, AuditScan, AuditScanResult, AuditReconciliationSummary, SystemAuditLog } from '../types/audit';
+import {
+  InventoryAudit,
+  AuditScan,
+  AuditScanResult,
+  AuditReconciliationSummary,
+  SystemAuditLog,
+  AuditFullReport,
+  DataQualityReport,
+} from '../types/audit';
 import { SystemSetting } from '../types/settings';
 
 export const enterpriseService = {
@@ -53,6 +61,28 @@ export const enterpriseService = {
     return apiRequest<InventoryAudit[]>(API_ENDPOINTS.AUDITS);
   },
 
+  createAudit: (payload: {
+    title: string;
+    scopeDescription?: string;
+    departmentId?: number;
+    roomId?: number;
+  }): Promise<InventoryAudit> => {
+    return apiRequest<InventoryAudit>(API_ENDPOINTS.AUDITS, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  completeAudit: (auditId: number): Promise<{ status: string; message: string }> => {
+    return apiRequest<{ status: string; message: string }>(`${API_ENDPOINTS.AUDITS}/${auditId}/complete`, {
+      method: 'POST',
+    });
+  },
+
+  getAuditReport: (auditId: number): Promise<AuditFullReport> => {
+    return apiRequest<AuditFullReport>(`${API_ENDPOINTS.AUDITS}/${auditId}/report`);
+  },
+
   getAuditScans: (auditId: number): Promise<AuditScan[]> => {
     return apiRequest<AuditScan[]>(`${API_ENDPOINTS.AUDITS}/${auditId}/scans`);
   },
@@ -63,12 +93,16 @@ export const enterpriseService = {
 
   recordAuditScan: (
     auditId: number,
-    payload: { assetCode: string; scannedLocation: string }
+    payload: { assetCode: string; scannedLocation: string; scanSource?: string }
   ): Promise<AuditScanResult> => {
     return apiRequest<AuditScanResult>(`${API_ENDPOINTS.AUDITS}/${auditId}/scan`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  getDataQualityReport: (): Promise<DataQualityReport> => {
+    return apiRequest<DataQualityReport>(API_ENDPOINTS.REPORTS_DATA_QUALITY);
   },
 
   // System Audit Logs (Keyset)

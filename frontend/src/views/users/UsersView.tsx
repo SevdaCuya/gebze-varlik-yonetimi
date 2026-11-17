@@ -127,9 +127,10 @@ export const UsersView: React.FC = () => {
       },
       {
         accessorKey: 'role',
-        header: 'Rol',
+        header: 'Rol & TMY Görevi',
         cell: ({ row }) => {
           const r = row.original.role;
+          const tmy = row.original.tmyRole;
           let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
           if (r === 'ADMIN') badgeClass = 'bg-rose-50 text-rose-700 border-rose-200 font-bold';
           else if (r === 'DEPT_MANAGER') badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
@@ -137,9 +138,16 @@ export const UsersView: React.FC = () => {
           else if (r === 'AUDITOR') badgeClass = 'bg-purple-50 text-purple-700 border-purple-200';
 
           return (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}`}>
-              {row.original.roleLabel || r}
-            </span>
+            <div className="flex flex-col gap-1">
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${badgeClass} w-fit`}>
+                {row.original.roleLabel || r}
+              </span>
+              {tmy && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/80 w-fit">
+                  {row.original.tmyRoleLabel || tmy}
+                </span>
+              )}
+            </div>
           );
         },
       },

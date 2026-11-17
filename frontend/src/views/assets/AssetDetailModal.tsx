@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from '../../components/common/Modal';
 import { StatusBadge } from '../../components/common/Badge';
@@ -7,6 +7,9 @@ import { formatCurrency, formatDateTime } from '../../components/common/formatte
 import { assetService } from '../../services/assetService';
 import { Asset, LIFECYCLE_STATUS_LABELS } from '../../types/asset';
 import { useAuth } from '../../hooks/useAuth';
+import { AssetInwardTifModal } from './AssetInwardTifModal';
+import { AssetDossierModal } from './AssetDossierModal';
+import { CreateApprovalModal } from '../approvals/CreateApprovalModal';
 import {
   Building2,
   Calendar,
@@ -21,6 +24,9 @@ import {
   Tag,
   User,
   Wrench,
+  Printer,
+  ShieldAlert,
+  FileCheck2,
 } from 'lucide-react';
 
 interface AssetDetailModalProps {
@@ -41,6 +47,9 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
   onOpenEdit,
 }) => {
   const { canWrite } = useAuth();
+  const [isInwardTifOpen, setIsInwardTifOpen] = useState(false);
+  const [isDossierOpen, setIsDossierOpen] = useState(false);
+  const [isApprovalOpen, setIsApprovalOpen] = useState(false);
 
   const { data: detail, isLoading, error } = useQuery({
     queryKey: ['asset-detail', assetId],
@@ -75,6 +84,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
   const steps = getStepperStatus();
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -197,6 +207,27 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
                 className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm transition-colors"
               >
                 <Pencil className="w-3.5 h-3.5 mr-1 text-slate-500" /> Düzenle
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsInwardTifOpen(true)}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 shadow-sm transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 mr-1 text-emerald-600" /> TİF Fişi (A4)
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsDossierOpen(true)}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 shadow-sm transition-colors"
+              >
+                <FileCheck2 className="w-3.5 h-3.5 mr-1 text-blue-600" /> Tam Dosya (Sayıştay)
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsApprovalOpen(true)}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 shadow-sm transition-colors"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 mr-1 text-amber-600" /> Düşme / Onay Talebi
               </button>
             </div>
           )}
@@ -373,5 +404,23 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
         </div>
       )}
     </Modal>
+
+    {/* Printable Modals */}
+    <AssetInwardTifModal
+      isOpen={isInwardTifOpen}
+      onClose={() => setIsInwardTifOpen(false)}
+      asset={asset || null}
+    />
+    <AssetDossierModal
+      isOpen={isDossierOpen}
+      onClose={() => setIsDossierOpen(false)}
+      assetId={asset?.id || null}
+    />
+    <CreateApprovalModal
+      isOpen={isApprovalOpen}
+      onClose={() => setIsApprovalOpen(false)}
+      targetAsset={asset ? { id: asset.id, code: asset.code, name: asset.name } : null}
+    />
+    </>
   );
 };
