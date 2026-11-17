@@ -71,7 +71,10 @@ public class AssignmentRepository {
                    aa.assigned_by,
                    TO_CHAR(aa.assigned_at, 'YYYY-MM-DD HH24:MI') AS assigned_at_str,
                    TO_CHAR(aa.returned_at, 'YYYY-MM-DD HH24:MI') AS returned_at_str,
-                   aa.return_note, aa.note
+                   aa.return_note, aa.note,
+                   aa.acceptance_status,
+                   TO_CHAR(aa.accepted_at, 'YYYY-MM-DD HH24:MI') AS accepted_at_str,
+                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash
             FROM asset_assignments aa
             JOIN assets a ON aa.asset_id = a.id
         """ + where + " ORDER BY " + orderBy + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
@@ -100,7 +103,10 @@ public class AssignmentRepository {
                    aa.assigned_by,
                    TO_CHAR(aa.assigned_at, 'YYYY-MM-DD HH24:MI') AS assigned_at_str,
                    TO_CHAR(aa.returned_at, 'YYYY-MM-DD HH24:MI') AS returned_at_str,
-                   aa.return_note, aa.note
+                   aa.return_note, aa.note,
+                   aa.acceptance_status,
+                   TO_CHAR(aa.accepted_at, 'YYYY-MM-DD HH24:MI') AS accepted_at_str,
+                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash
             FROM asset_assignments aa
             JOIN assets a ON aa.asset_id = a.id
             WHERE a.is_deleted = 0
@@ -138,7 +144,10 @@ public class AssignmentRepository {
                    aa.assigned_by,
                    TO_CHAR(aa.assigned_at, 'YYYY-MM-DD HH24:MI') AS assigned_at_str,
                    TO_CHAR(aa.returned_at, 'YYYY-MM-DD HH24:MI') AS returned_at_str,
-                   aa.return_note, aa.note
+                   aa.return_note, aa.note,
+                   aa.acceptance_status,
+                   TO_CHAR(aa.accepted_at, 'YYYY-MM-DD HH24:MI') AS accepted_at_str,
+                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash
             FROM asset_assignments aa
             JOIN assets a ON aa.asset_id = a.id
             WHERE aa.id = :id
@@ -150,9 +159,9 @@ public class AssignmentRepository {
         String sql = """
             INSERT INTO asset_assignments (
                 document_no, asset_id, personnel_id, assignee_name, assignee_title, unit_name, location_info,
-                status, assigned_by, assigned_at, note
+                status, assigned_by, assigned_at, note, acceptance_status
             ) VALUES (
-                :docNo, :assetId, :personnelId, :name, :title, :unit, :loc, :status, :assignedBy, CURRENT_TIMESTAMP, :note
+                :docNo, :assetId, :personnelId, :name, :title, :unit, :loc, :status, :assignedBy, CURRENT_TIMESTAMP, :note, :accStatus
             )
         """;
         jdbcClient.sql(sql)
@@ -166,6 +175,7 @@ public class AssignmentRepository {
                 .param("status", a.status() == null ? "AKTIF" : a.status())
                 .param("assignedBy", a.assignedBy())
                 .param("note", a.note())
+                .param("accStatus", a.acceptanceStatus() == null ? "ONAY_BEKLIYOR" : a.acceptanceStatus())
                 .update();
     }
 
@@ -178,6 +188,25 @@ public class AssignmentRepository {
             WHERE id = :id
         """;
         jdbcClient.sql(sql).param("note", returnNote).param("id", id).update();
+    }
+
+    public void updateAcceptance(Long id, String status, String clientIp, String notes, String hash) {
+        String sql = """
+            UPDATE asset_assignments SET
+                acceptance_status = :status,
+                accepted_at = CURRENT_TIMESTAMP,
+                accepted_ip = :ip,
+                acceptance_notes = :notes,
+                digital_signature_hash = :hash
+            WHERE id = :id
+        """;
+        jdbcClient.sql(sql)
+                .param("status", status)
+                .param("ip", clientIp)
+                .param("notes", notes)
+                .param("hash", hash)
+                .param("id", id)
+                .update();
     }
 
     private AssetAssignment mapAssignment(ResultSet rs, int rowNum) throws SQLException {
@@ -197,7 +226,12 @@ public class AssignmentRepository {
                 rs.getString("assigned_at_str"),
                 rs.getString("returned_at_str"),
                 rs.getString("return_note"),
-                rs.getString("note")
+                rs.getString("note"),
+                rs.getString("acceptance_status") != null ? rs.getString("acceptance_status") : "ONAY_BEKLIYOR",
+                rs.getString("accepted_at_str"),
+                rs.getString("accepted_ip"),
+                rs.getString("acceptance_notes"),
+                rs.getString("digital_signature_hash")
         );
     }
 }

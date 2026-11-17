@@ -174,12 +174,20 @@ public class SecurityAuditService {
     }
 
     public void logAction(String actionType, String entityType, String entityId, String username, String fullName, String clientIp, String description) {
+        logAction(actionType, entityType, entityId, username, fullName, clientIp, description, null, null);
+    }
+
+    public void logAction(String actionType, String entityType, Long entityId, String actorName, String clientIp, String description) {
+        logAction(actionType, entityType, entityId != null ? String.valueOf(entityId) : "-", actorName, actorName, clientIp, description, null, null);
+    }
+
+    public void logAction(String actionType, String entityType, String entityId, String username, String fullName, String clientIp, String description, String oldValueJson, String newValueJson) {
         try {
             jdbcClient.sql("""
                 INSERT INTO system_audit_logs (
                     action_type, entity_type, entity_id, actor_username, actor_name,
-                    ip_address, description, created_at
-                ) VALUES (:actionType, :entityType, :entityId, :username, :fullName, :clientIp, :description, CURRENT_TIMESTAMP)
+                    ip_address, description, old_value_json, new_value_json, created_at
+                ) VALUES (:actionType, :entityType, :entityId, :username, :fullName, :clientIp, :description, :oldValueJson, :newValueJson, CURRENT_TIMESTAMP)
             """)
             .param("actionType", actionType)
             .param("entityType", entityType)
@@ -188,6 +196,8 @@ public class SecurityAuditService {
             .param("fullName", fullName != null ? fullName : "Sistem")
             .param("clientIp", clientIp != null ? clientIp : "127.0.0.1")
             .param("description", description)
+            .param("oldValueJson", oldValueJson)
+            .param("newValueJson", newValueJson)
             .update();
         } catch (Exception ex) {
             logger.error("Genel audit logu kaydedilemedi: {}", ex.getMessage());

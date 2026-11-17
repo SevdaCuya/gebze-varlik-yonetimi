@@ -15,6 +15,11 @@ export interface AssetAssignment {
   returnedAt?: string | null;
   returnNote?: string | null;
   note?: string | null;
+  acceptanceStatus?: 'ONAY_BEKLIYOR' | 'TESLIM_ALINDI' | 'REDDEDILDI' | string;
+  acceptedAt?: string | null;
+  acceptedIp?: string | null;
+  acceptanceNotes?: string | null;
+  digitalSignatureHash?: string | null;
 }
 
 export interface AssignmentRequest {

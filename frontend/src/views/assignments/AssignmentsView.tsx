@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   useReactTable,
   getCoreRowModel,
@@ -16,6 +16,7 @@ import { AssignmentFormModal } from './AssignmentFormModal';
 import { AssignmentReturnModal } from './AssignmentReturnModal';
 import { AssignmentSlipModal } from './AssignmentSlipModal';
 import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../hooks/useToast';
 import {
   FileCheck,
   Search,
@@ -28,10 +29,14 @@ import {
   ArrowUp,
   ArrowDown,
   UserCheck,
+  Check,
+  AlertCircle,
 } from 'lucide-react';
 
 export const AssignmentsView: React.FC = () => {
   const { canWrite } = useAuth();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'AKTIF' | 'IADE_EDILDI'>('ALL');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'assignedAt', desc: true }]);
@@ -41,6 +46,17 @@ export const AssignmentsView: React.FC = () => {
   const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [selectedAssignmentForReturn, setSelectedAssignmentForReturn] = useState<AssetAssignment | null>(null);
   const [selectedAssignmentForSlip, setSelectedAssignmentForSlip] = useState<AssetAssignment | null>(null);
+
+  const acceptMutation = useMutation({
+    mutationFn: (id: number) => assignmentService.acceptAssignment(id),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ['assignments'] });
+      showToast(`${updated.documentNo} nolu zimmet teslim tutanağı dijital imza hash'iyle onaylandı.`, 'success');
+    },
+    onError: (err: any) => {
+      showToast(err?.message || 'Zimmet onaylama işlemi başarısız oldu.', 'error');
+    },
+  });
 
   const {
     data: assignmentsData,
@@ -146,6 +162,50 @@ export const AssignmentsView: React.FC = () => {
         },
       },
       {
+        accessorKey: 'acceptanceStatus',
+        header: 'Teslim Onayı',
+        cell: ({ row }) => {
+          const acc = row.original.acceptanceStatus || 'ONAY_BEKLIYOR';
+          if (acc === 'TESLIM_ALINDI') {
+            return (
+              <div className="flex flex-col gap-0.5">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  Teslim Alındı
+                </span>
+                {row.original.acceptedAt && (
+                  <span className="text-[10px] text-slate-500 font-mono">
+                    {row.original.acceptedAt}
+                  </span>
+                )}
+                {row.original.digitalSignatureHash && (
+                  <span
+                    className="text-[9px] text-slate-400 font-mono truncate max-w-[110px]"
+                    title={`Dijital İmza Hash: ${row.original.digitalSignatureHash}`}
+                  >
+                    #{row.original.digitalSignatureHash.substring(0, 10)}...
+                  </span>
+                )}
+              </div>
+            );
+          }
+          if (acc === 'REDDEDILDI') {
+            return (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <AlertCircle className="w-3 h-3 text-rose-500" />
+                Reddedildi
+              </span>
+            );
+          }
+          return (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <Clock className="w-3 h-3 text-amber-500" />
+              Onay Bekliyor
+            </span>
+          );
+        },
+      },
+      {
         accessorKey: 'assignedAt',
         header: ({ column }) => (
           <button
@@ -186,6 +246,18 @@ export const AssignmentsView: React.FC = () => {
                 <FileCheck className="w-3.5 h-3.5 text-blue-600" />
                 Fiş
               </button>
+              {canWrite && isAktif && item.acceptanceStatus !== 'TESLIM_ALINDI' && (
+                <button
+                  type="button"
+                  disabled={acceptMutation.isPending}
+                  onClick={() => acceptMutation.mutate(item.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg transition-colors"
+                  title="Dijital Zimmet Teslim Alma Tutanağını Onayla"
+                >
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  Teslim Al
+                </button>
+              )}
               {canWrite && isAktif ? (
                 <button
                   type="button"

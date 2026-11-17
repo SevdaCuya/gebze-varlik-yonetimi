@@ -1,5 +1,6 @@
 package tr.gov.gebze.varlik.assignment;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -67,6 +68,30 @@ public class AssignmentController {
         AssetAssignment assignment = assignmentService.findById(id);
         tenantQueryScope.validateAssetWriteAccess(assignment.assetId(), null);
         return assignmentService.returnAssignment(id, request, session.fullName());
+    }
+
+    @PostMapping("/{id}/accept")
+    public AssetAssignment acceptAssignment(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @PathVariable Long id,
+            @RequestBody(required = false) AssignmentAcceptRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        UserSession session = authService.requireSession(token);
+        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        return assignmentService.acceptAssignment(id, request, session.fullName(), clientIp);
+    }
+
+    @PostMapping("/{id}/reject")
+    public AssetAssignment rejectAssignment(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @PathVariable Long id,
+            @RequestBody(required = false) AssignmentRejectRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        UserSession session = authService.requireSession(token);
+        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        return assignmentService.rejectAssignment(id, request, session.fullName(), clientIp);
     }
 }
 

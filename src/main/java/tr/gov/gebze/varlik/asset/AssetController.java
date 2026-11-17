@@ -1,9 +1,12 @@
 package tr.gov.gebze.varlik.asset;
 
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,6 +43,7 @@ public class AssetController {
     private final TenantQueryScope tenantQueryScope;
     private final AssetLifecycleService assetLifecycleService;
     private final SecurityAuditService securityAuditService;
+    private final ObjectMapper objectMapper;
 
     public AssetController(
             AssetService assetService,
@@ -49,7 +53,8 @@ public class AssetController {
             AuthService authService,
             TenantQueryScope tenantQueryScope,
             AssetLifecycleService assetLifecycleService,
-            SecurityAuditService securityAuditService
+            SecurityAuditService securityAuditService,
+            ObjectMapper objectMapper
     ) {
         this.assetService = assetService;
         this.movementService = movementService;
@@ -59,6 +64,7 @@ public class AssetController {
         this.tenantQueryScope = tenantQueryScope;
         this.assetLifecycleService = assetLifecycleService;
         this.securityAuditService = securityAuditService;
+        this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -208,7 +214,50 @@ public class AssetController {
                 session.fullName(),
                 "Varlık kimlik/konum bilgileri güncellendi."
         );
+
+        Map<String, Object> oldDiff = new LinkedHashMap<>();
+        Map<String, Object> newDiff = new LinkedHashMap<>();
+        checkDiff("name", before.name(), updated.name(), oldDiff, newDiff);
+        checkDiff("brandModel", before.brandModel(), updated.brandModel(), oldDiff, newDiff);
+        checkDiff("serialNumber", before.serialNumber(), updated.serialNumber(), oldDiff, newDiff);
+        checkDiff("category", before.category(), updated.category(), oldDiff, newDiff);
+        checkDiff("unit", before.unit(), updated.unit(), oldDiff, newDiff);
+        checkDiff("location", before.location(), updated.location(), oldDiff, newDiff);
+        checkDiff("condition", before.condition(), updated.condition(), oldDiff, newDiff);
+        checkDiff("estimatedValue", before.estimatedValue(), updated.estimatedValue(), oldDiff, newDiff);
+        checkDiff("status", before.status(), updated.status(), oldDiff, newDiff);
+        checkDiff("supplier", before.supplier(), updated.supplier(), oldDiff, newDiff);
+        checkDiff("notes", before.notes(), updated.notes(), oldDiff, newDiff);
+
+        if (!oldDiff.isEmpty()) {
+            String oldJson = null;
+            String newJson = null;
+            try {
+                oldJson = objectMapper.writeValueAsString(oldDiff);
+                newJson = objectMapper.writeValueAsString(newDiff);
+            } catch (Exception ignored) {}
+
+            securityAuditService.logAction(
+                    "VARLIK_GUNCELLENDI",
+                    "ASSET",
+                    String.valueOf(id),
+                    session.username(),
+                    session.fullName(),
+                    SecurityAuditService.resolveCurrentClientIp(),
+                    String.format("'%s' kodlu demirbaş güncellendi (%d alan değişti).", updated.code(), oldDiff.size()),
+                    oldJson,
+                    newJson
+            );
+        }
+
         return updated;
+    }
+
+    private void checkDiff(String field, Object oldVal, Object newVal, Map<String, Object> oldDiff, Map<String, Object> newDiff) {
+        if (!Objects.equals(oldVal, newVal)) {
+            oldDiff.put(field, oldVal != null ? oldVal : "");
+            newDiff.put(field, newVal != null ? newVal : "");
+        }
     }
 
     public record TransferRequest(

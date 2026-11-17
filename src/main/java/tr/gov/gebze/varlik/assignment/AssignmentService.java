@@ -1,6 +1,10 @@
 package tr.gov.gebze.varlik.assignment;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.context.annotation.Lazy;
@@ -16,6 +20,7 @@ import tr.gov.gebze.varlik.lifecycle.AssetLifecycleStatus;
 import tr.gov.gebze.varlik.movement.MovementService;
 import tr.gov.gebze.varlik.personnel.Personnel;
 import tr.gov.gebze.varlik.personnel.PersonnelRepository;
+import tr.gov.gebze.varlik.security.SecurityAuditService;
 import tr.gov.gebze.varlik.security.TenantQueryScope;
 
 @Service
@@ -27,6 +32,7 @@ public class AssignmentService {
     private final AssetLifecycleService assetLifecycleService;
     private final PersonnelRepository personnelRepository;
     private final TenantQueryScope tenantQueryScope;
+    private final SecurityAuditService securityAuditService;
 
     public AssignmentService(
             AssignmentRepository assignmentRepository,
@@ -34,7 +40,8 @@ public class AssignmentService {
             MovementService movementService,
             AssetLifecycleService assetLifecycleService,
             PersonnelRepository personnelRepository,
-            TenantQueryScope tenantQueryScope
+            TenantQueryScope tenantQueryScope,
+            SecurityAuditService securityAuditService
     ) {
         this.assignmentRepository = assignmentRepository;
         this.assetService = assetService;
@@ -42,6 +49,7 @@ public class AssignmentService {
         this.assetLifecycleService = assetLifecycleService;
         this.personnelRepository = personnelRepository;
         this.tenantQueryScope = tenantQueryScope;
+        this.securityAuditService = securityAuditService;
     }
 
     public PageResponse<AssetAssignment> findPage(Long assetId, Long personnelId, String status, String q, String sort, int page, int size) {
@@ -234,5 +242,71 @@ public class AssignmentService {
         );
 
         return findById(assignmentId);
+    }
+
+    @Transactional
+    public AssetAssignment acceptAssignment(Long assignmentId, AssignmentAcceptRequest req, String actorName, String clientIp) {
+        AssetAssignment assignment = findById(assignmentId);
+        if (!"AKTIF".equalsIgnoreCase(assignment.status())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Yalnızca aktif zimmetler teslim alınabilir.");
+        }
+        if ("TESLIM_ALINDI".equalsIgnoreCase(assignment.acceptanceStatus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Bu zimmet kaydı zaten teslim alınmış.");
+        }
+
+        String notes = (req != null && req.notes() != null && !req.notes().isBlank())
+                ? req.notes().trim()
+                : "Zimmetli taşınır/demirbaş fiziken sağlam olarak teslim alındı.";
+
+        String payload = assignmentId + ":" + assignment.documentNo() + ":" + actorName + ":" + System.currentTimeMillis() + ":" + clientIp;
+        String hash = computeSha256(payload);
+
+        assignmentRepository.updateAcceptance(assignmentId, "TESLIM_ALINDI", clientIp, notes, hash);
+
+        securityAuditService.logAction(
+                "ZIMMET_DIJITAL_ONAY",
+                "AssetAssignment",
+                assignmentId,
+                actorName,
+                clientIp,
+                "Personel (" + actorName + ") dijital zimmet teslim tutanağını onayladı. Belge: " + assignment.documentNo() + ", Hash: " + hash
+        );
+
+        return findById(assignmentId);
+    }
+
+    @Transactional
+    public AssetAssignment rejectAssignment(Long assignmentId, AssignmentRejectRequest req, String actorName, String clientIp) {
+        AssetAssignment assignment = findById(assignmentId);
+        if (!"AKTIF".equalsIgnoreCase(assignment.status())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Yalnızca aktif durumdaki zimmet kaydı reddedilebilir.");
+        }
+
+        String reason = (req != null && req.reason() != null && !req.reason().isBlank())
+                ? req.reason().trim()
+                : "Personel tarafından gerekçe belirtilmeden reddedildi.";
+
+        assignmentRepository.updateAcceptance(assignmentId, "REDDEDILDI", clientIp, reason, null);
+
+        securityAuditService.logAction(
+                "ZIMMET_DIJITAL_RED",
+                "AssetAssignment",
+                assignmentId,
+                actorName,
+                clientIp,
+                "Personel (" + actorName + ") zimmet teslimini reddetti. Belge: " + assignment.documentNo() + ", Sebep: " + reason
+        );
+
+        return findById(assignmentId);
+    }
+
+    private String computeSha256(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] encoded = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(encoded);
+        } catch (NoSuchAlgorithmException e) {
+            return Integer.toHexString(input.hashCode());
+        }
     }
 }

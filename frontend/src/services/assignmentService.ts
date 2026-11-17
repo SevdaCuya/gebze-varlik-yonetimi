@@ -38,5 +38,19 @@ export const assignmentService = {
       body: JSON.stringify(request || { returnNote: 'Depo yetkilisi tarafından teslim alındı.' }),
     });
   },
+
+  acceptAssignment: (id: number, notes?: string): Promise<AssetAssignment> => {
+    return apiRequest<AssetAssignment>(`${API_ENDPOINTS.ASSIGNMENTS}/${id}/accept`, {
+      method: 'POST',
+      body: JSON.stringify({ notes: notes || 'Zimmetli demirbaş fiziken sağlam olarak teslim alındı.' }),
+    });
+  },
+
+  rejectAssignment: (id: number, reason: string): Promise<AssetAssignment> => {
+    return apiRequest<AssetAssignment>(`${API_ENDPOINTS.ASSIGNMENTS}/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
 };
 
