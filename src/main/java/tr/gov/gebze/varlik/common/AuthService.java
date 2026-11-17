@@ -143,6 +143,15 @@ public class AuthService {
             default -> "Kullanıcı";
         };
 
+        String tmyRole = userDetails.getTmyRole();
+        String tmyRoleLabel = switch (tmyRole != null ? tmyRole.toUpperCase(java.util.Locale.ROOT) : "") {
+            case "HARCAMA_YETKILISI" -> "Harcama Yetkilisi";
+            case "GERCEKLESTIRME_GOREVLISI" -> "Gerçekleştirme Görevlisi";
+            case "TASINIR_KAYIT_YETKILISI" -> "Taşınır Kayıt Yetkilisi";
+            case "TASINIR_KONTROL_YETKILISI" -> "Taşınır Kontrol Yetkilisi";
+            default -> "Atanmamış";
+        };
+
         String unit = "Belediye Geneli";
         if (userDetails.getDepartmentId() != null) {
             unit = "Müdürlük #" + userDetails.getDepartmentId();
@@ -153,6 +162,8 @@ public class AuthService {
                 userDetails.getFullName(),
                 role,
                 roleLabel,
+                tmyRole,
+                tmyRoleLabel,
                 unit,
                 canWrite,
                 canDelete,

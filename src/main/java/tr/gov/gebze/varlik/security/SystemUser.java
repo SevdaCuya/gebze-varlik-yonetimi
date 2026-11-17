@@ -11,6 +11,7 @@ public class SystemUser {
     private String role;
     private Long departmentId;
     private Long personnelId;
+    private String tmyRole;
     private boolean mustChangePassword;
     private boolean isActive;
     private int failedAttempts;
@@ -58,6 +59,9 @@ public class SystemUser {
 
     public Long getPersonnelId() { return personnelId; }
     public void setPersonnelId(Long personnelId) { this.personnelId = personnelId; }
+
+    public String getTmyRole() { return tmyRole; }
+    public void setTmyRole(String tmyRole) { this.tmyRole = tmyRole; }
 
     public boolean isMustChangePassword() { return mustChangePassword; }
     public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }

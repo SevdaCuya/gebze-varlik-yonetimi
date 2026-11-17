@@ -216,6 +216,11 @@ public class AssetService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Varlık kaydı bulunamadı (ID: " + id + ")."));
     }
 
+    public AssetDossier getAssetDossier(Long id) {
+        return assetRepository.getAssetDossier(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Varlık dosyası bulunamadı (ID: " + id + ")."));
+    }
+
     public Optional<Asset> findByCodeOrBarcodeOrSerial(String term) {
         if (isBlank(term)) {
             return Optional.empty();

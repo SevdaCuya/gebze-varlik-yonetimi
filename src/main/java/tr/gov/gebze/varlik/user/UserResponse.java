@@ -10,6 +10,8 @@ public record UserResponse(
         String email,
         String role,
         String roleLabel,
+        String tmyRole,
+        String tmyRoleLabel,
         Long departmentId,
         String departmentName,
         Long personnelId,
@@ -23,4 +25,3 @@ public record UserResponse(
         String temporaryPassword
 ) {
 }
-

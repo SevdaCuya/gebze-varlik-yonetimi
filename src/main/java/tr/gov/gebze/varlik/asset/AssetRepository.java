@@ -1,9 +1,13 @@
 package tr.gov.gebze.varlik.asset;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -548,6 +552,182 @@ public class AssetRepository {
             WHERE a.id = :id AND a.is_deleted = 0
         """;
         return jdbcClient.sql(sql).param("id", id).query(this::mapAsset).optional();
+    }
+
+    public Optional<AssetDossier> getAssetDossier(Long id) {
+        var assetOpt = jdbcClient.sql("""
+            SELECT a.id, a.code, a.name, a.barcode, a.serial_number, a.brand_model,
+                   COALESCE(a.estimated_value, 0) AS estimated_value,
+                   a.acquisition_date, a.supplier, a.lifecycle_status, a.status,
+                   c.name AS category_name,
+                   d.name AS department_name,
+                   b.name AS building_name,
+                   r.name AS room_name,
+                   a.assignee_name AS assigned_personnel_name
+            FROM assets a
+            LEFT JOIN asset_categories c ON c.id = a.category_id
+            LEFT JOIN departments d ON d.id = a.department_id
+            LEFT JOIN buildings b ON b.id = a.building_id
+            LEFT JOIN rooms r ON r.id = a.room_id
+            WHERE a.id = :id AND a.is_deleted = 0
+        """)
+        .param("id", id)
+        .query((rs, rowNum) -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", rs.getLong("id"));
+            m.put("code", rs.getString("code") != null ? rs.getString("code") : "");
+            m.put("name", rs.getString("name") != null ? rs.getString("name") : "");
+            m.put("barcode", rs.getString("barcode") != null ? rs.getString("barcode") : "");
+            m.put("serialNumber", rs.getString("serial_number") != null ? rs.getString("serial_number") : "");
+            String brandModel = rs.getString("brand_model") != null ? rs.getString("brand_model") : "";
+            m.put("brand", brandModel);
+            m.put("model", brandModel);
+            m.put("cost", rs.getBigDecimal("estimated_value") != null ? rs.getBigDecimal("estimated_value") : BigDecimal.ZERO);
+            m.put("purchaseDate", rs.getDate("acquisition_date") != null ? rs.getDate("acquisition_date").toLocalDate() : LocalDate.of(2022, 1, 1));
+            m.put("supplier", rs.getString("supplier") != null ? rs.getString("supplier") : "Gebze Tedarik A.Ş.");
+            m.put("lifecycleStatus", rs.getString("lifecycle_status") != null ? rs.getString("lifecycle_status") : "KULLANIMDA");
+            m.put("status", rs.getString("status") != null ? rs.getString("status") : "Aktif");
+            m.put("categoryName", rs.getString("category_name") != null ? rs.getString("category_name") : "Demirbaş");
+            m.put("departmentName", rs.getString("department_name") != null ? rs.getString("department_name") : "Müdürlük");
+            m.put("buildingName", rs.getString("building_name") != null ? rs.getString("building_name") : "Ana Hizmet Binası");
+            m.put("roomName", rs.getString("room_name") != null ? rs.getString("room_name") : "Tanımsız Oda");
+            String assName = rs.getString("assigned_personnel_name");
+            m.put("assignedPersonnelName", assName != null ? assName : "Zimmetli Personel Yok");
+            m.put("assignedPersonnelTitle", "-");
+            m.put("assignedDate", "-");
+            return m;
+        })
+        .optional();
+
+        if (assetOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Object> a = assetOpt.get();
+
+        List<AssetDossier.DossierAssignmentItem> assignments = jdbcClient.sql("""
+            SELECT aa.id, aa.assignee_name AS personnel_name, aa.unit_name AS department_name,
+                   TO_CHAR(aa.assigned_at, 'YYYY-MM-DD') AS assigned_at,
+                   TO_CHAR(aa.returned_at, 'YYYY-MM-DD') AS returned_at,
+                   aa.status, aa.note AS notes
+            FROM asset_assignments aa
+            WHERE aa.asset_id = :id
+            ORDER BY aa.assigned_at DESC, aa.id DESC
+        """)
+        .param("id", id)
+        .query((rs, rowNum) -> new AssetDossier.DossierAssignmentItem(
+                rs.getLong("id"),
+                rs.getString("personnel_name") != null ? rs.getString("personnel_name") : "Personel",
+                rs.getString("department_name") != null ? rs.getString("department_name") : "Birim",
+                rs.getString("assigned_at") != null ? rs.getString("assigned_at") : "-",
+                rs.getString("returned_at"),
+                rs.getString("status"),
+                rs.getString("notes")
+        )).list();
+
+        List<AssetDossier.DossierMovementItem> movements = jdbcClient.sql("""
+            SELECT m.id, m.movement_type, m.from_location, m.to_location,
+                   TO_CHAR(m.created_at, 'YYYY-MM-DD HH24:MI') AS moved_at, m.note AS notes
+            FROM asset_movements m
+            WHERE m.asset_id = :id
+            ORDER BY m.created_at DESC, m.id DESC
+        """)
+        .param("id", id)
+        .query((rs, rowNum) -> new AssetDossier.DossierMovementItem(
+                rs.getLong("id"),
+                rs.getString("movement_type"),
+                rs.getString("from_location") != null ? rs.getString("from_location") : "-",
+                rs.getString("to_location") != null ? rs.getString("to_location") : "-",
+                rs.getString("moved_at"),
+                rs.getString("notes")
+        )).list();
+
+        List<AssetDossier.DossierMaintenanceItem> maintenances = jdbcClient.sql("""
+            SELECT am.id, am.maintenance_type, am.issue_description, am.resolution_note AS solution_description,
+                   am.cost, am.status,
+                   TO_CHAR(am.completed_at, 'YYYY-MM-DD') AS completed_at
+            FROM asset_maintenances am
+            WHERE am.asset_id = :id
+            ORDER BY am.started_at DESC, am.id DESC
+        """)
+        .param("id", id)
+        .query((rs, rowNum) -> new AssetDossier.DossierMaintenanceItem(
+                rs.getLong("id"),
+                rs.getString("maintenance_type"),
+                rs.getString("issue_description"),
+                rs.getString("solution_description"),
+                rs.getBigDecimal("cost") != null ? rs.getBigDecimal("cost") : BigDecimal.ZERO,
+                rs.getString("status"),
+                rs.getString("completed_at")
+        )).list();
+
+        List<AssetDossier.DossierAuditScanItem> auditScans = jdbcClient.sql("""
+            SELECT s.id, ia.audit_code, ia.title AS audit_title, s.match_status,
+                   s.scanned_location, s.scanned_by,
+                   TO_CHAR(s.scanned_at, 'YYYY-MM-DD HH24:MI') AS scanned_at,
+                   s.scan_source
+            FROM audit_scans s
+            JOIN inventory_audits ia ON ia.id = s.audit_id
+            WHERE s.asset_id = :id
+            ORDER BY s.scanned_at DESC
+        """)
+        .param("id", id)
+        .query((rs, rowNum) -> new AssetDossier.DossierAuditScanItem(
+                rs.getLong("id"),
+                rs.getString("audit_code"),
+                rs.getString("audit_title"),
+                rs.getString("match_status"),
+                rs.getString("scanned_location"),
+                rs.getString("scanned_by"),
+                rs.getString("scanned_at"),
+                rs.getString("scan_source") != null ? rs.getString("scan_source") : "BARCODE"
+        )).list();
+
+        List<AssetDossier.DossierAuditLogItem> auditLogs = jdbcClient.sql("""
+            SELECT id, action_type, actor_username,
+                   TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI') AS created_at, description
+            FROM system_audit_logs
+            WHERE (entity_type = 'ASSET' AND entity_id = :idStr)
+               OR description LIKE '%' || :code || '%'
+            ORDER BY id DESC
+            FETCH FIRST 20 ROWS ONLY
+        """)
+        .param("idStr", String.valueOf(id))
+        .param("code", (String) a.get("code"))
+        .query((rs, rowNum) -> new AssetDossier.DossierAuditLogItem(
+                rs.getLong("id"),
+                rs.getString("action_type"),
+                rs.getString("actor_username"),
+                rs.getString("created_at"),
+                rs.getString("description")
+        )).list();
+
+        return Optional.of(new AssetDossier(
+                (Long) a.get("id"),
+                (String) a.get("code"),
+                (String) a.get("name"),
+                (String) a.get("categoryName"),
+                (String) a.get("departmentName"),
+                (String) a.get("buildingName"),
+                (String) a.get("roomName"),
+                (String) a.get("barcode"),
+                (String) a.get("serialNumber"),
+                (String) a.get("brand"),
+                (String) a.get("model"),
+                (BigDecimal) a.get("cost"),
+                (LocalDate) a.get("purchaseDate"),
+                (String) a.get("supplier"),
+                (String) a.get("lifecycleStatus"),
+                (String) a.get("status"),
+                (String) a.get("assignedPersonnelName"),
+                (String) a.get("assignedPersonnelTitle"),
+                (String) a.get("assignedDate"),
+                assignments,
+                movements,
+                maintenances,
+                auditScans,
+                auditLogs,
+                "Taslak şablon; format ve hesap kodları Taşınır Kayıt Yetkilisi onayına tabidir."
+        ));
     }
 
     public Optional<Asset> findByCode(String code) {

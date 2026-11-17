@@ -165,20 +165,25 @@ public class SecurityConfig {
                     "/api/stock", "/api/stock/transactions",
                     "/api/fleet",
                     "/api/procurement",
-                    "/api/audits", "/api/audits/*/scans", "/api/audits/*/reconciliation",
+                    "/api/audits", "/api/audits/*/scans", "/api/audits/*/reconciliation", "/api/audits/*/report",
                     "/api/documents",
-                    "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13",
+                    "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality",
                     "/api/alerts"
                 ).hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/transactions").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/fleet/*/status").hasAnyRole("ADMIN", "DEPT_MANAGER")
-                .requestMatchers(HttpMethod.POST, "/api/audits/*/scan").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/audits", "/api/audits/*/scan", "/api/audits/*/complete").hasAnyRole("ADMIN", "DEPT_MANAGER")
+
+                // 5.7.1. Dört Göz Onay Mekanizması (/api/approvals/**)
+                .requestMatchers(HttpMethod.GET, "/api/approvals", "/api/approvals/*", "/api/approvals/*/disposal-report").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.POST, "/api/approvals").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/approvals/*/decide").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.8. Varlıklar (Assets)
                 .requestMatchers(HttpMethod.GET, "/api/assets/export").hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.GET, "/api/assets/export-template").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/assets/import/validate", "/api/assets/import/commit").hasAnyRole("ADMIN", "DEPT_MANAGER")
-                .requestMatchers(HttpMethod.GET, "/api/assets", "/api/assets/*", "/api/assets/*/transitions", "/api/assets/lookup").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.GET, "/api/assets", "/api/assets/*", "/api/assets/*/transitions", "/api/assets/lookup", "/api/assets/*/dossier").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.DELETE, "/api/assets/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/assets", "/api/assets/*/transfer", "/api/assets/*/transition").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.PUT, "/api/assets/*").hasAnyRole("ADMIN", "DEPT_MANAGER")

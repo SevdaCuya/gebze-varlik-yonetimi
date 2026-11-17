@@ -20,6 +20,9 @@ public class UserService {
     private static final Set<String> ALLOWED_ROLES = Set.of(
             "ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER"
     );
+    private static final Set<String> ALLOWED_TMY_ROLES = Set.of(
+            "HARCAMA_YETKILISI", "GERCEKLESTIRME_GOREVLISI", "TASINIR_KAYIT_YETKILISI", "TASINIR_KONTROL_YETKILISI"
+    );
 
     private final JdbcClient jdbcClient;
     private final PasswordEncoder passwordEncoder;
@@ -31,7 +34,7 @@ public class UserService {
 
     public List<UserResponse> listUsers(String role, Long departmentId, Boolean isActive) {
         StringBuilder sql = new StringBuilder("""
-            SELECT u.id, u.username, u.full_name, u.email, u.role,
+            SELECT u.id, u.username, u.full_name, u.email, u.role, u.tmy_role,
                    u.department_id, d.name AS department_name,
                    u.personnel_id, p.full_name AS personnel_name,
                    u.must_change_password, u.is_active,
@@ -75,7 +78,7 @@ public class UserService {
         }
 
         return jdbcClient.sql("""
-            SELECT u.id, u.username, u.full_name, u.email, u.role,
+            SELECT u.id, u.username, u.full_name, u.email, u.role, u.tmy_role,
                    u.department_id, d.name AS department_name,
                    u.personnel_id, p.full_name AS personnel_name,
                    u.must_change_password, u.is_active,
@@ -129,6 +132,11 @@ public class UserService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz kullanıcı rolü. Kabul edilen roller: " + ALLOWED_ROLES);
         }
 
+        String tmyRole = req.tmyRole() != null && !req.tmyRole().isBlank() ? req.tmyRole().trim().toUpperCase(Locale.ROOT) : null;
+        if (tmyRole != null && !ALLOWED_TMY_ROLES.contains(tmyRole)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz TMY mali rolü. Kabul edilen roller: " + ALLOWED_TMY_ROLES);
+        }
+
         // Rol ve ilişki doğrulama
         ValidatedRoleDetails roleDetails = validateRoleAndRelations(role, req.departmentId(), req.personnelId());
 
@@ -149,11 +157,11 @@ public class UserService {
 
         jdbcClient.sql("""
             INSERT INTO system_users (
-                username, password_hash, full_name, email, role,
+                username, password_hash, full_name, email, role, tmy_role,
                 department_id, personnel_id, must_change_password, is_active,
                 failed_attempts, locked_until
             ) VALUES (
-                :username, :hash, :fullName, :email, :role,
+                :username, :hash, :fullName, :email, :role, :tmyRole,
                 :deptId, :personnelId, :mustChange, 1,
                 0, NULL
             )
@@ -163,6 +171,7 @@ public class UserService {
         .param("fullName", fullName)
         .param("email", email)
         .param("role", role)
+        .param("tmyRole", tmyRole)
         .param("deptId", roleDetails.departmentId())
         .param("personnelId", roleDetails.personnelId())
         .param("mustChange", mustChangePassword)
@@ -174,8 +183,8 @@ public class UserService {
                 .single();
 
         // Audit Log
-        String newJson = String.format("{\"username\":\"%s\",\"fullName\":\"%s\",\"role\":\"%s\",\"deptId\":%s,\"persId\":%s}",
-                username, fullName, role, roleDetails.departmentId(), roleDetails.personnelId());
+        String newJson = String.format("{\"username\":\"%s\",\"fullName\":\"%s\",\"role\":\"%s\",\"tmyRole\":\"%s\",\"deptId\":%s,\"persId\":%s}",
+                username, fullName, role, tmyRole, roleDetails.departmentId(), roleDetails.personnelId());
         logAudit("USER_CREATE", String.valueOf(newId), currentAdminUsername, clientIp,
                 "Yeni kullanıcı oluşturuldu: " + username + " (" + role + ")", null, newJson);
 
@@ -183,7 +192,8 @@ public class UserService {
         if (generatedTempPass != null) {
             return new UserResponse(
                     created.id(), created.username(), created.fullName(), created.email(),
-                    created.role(), created.roleLabel(), created.departmentId(), created.departmentName(),
+                    created.role(), created.roleLabel(), created.tmyRole(), created.tmyRoleLabel(),
+                    created.departmentId(), created.departmentName(),
                     created.personnelId(), created.personnelName(), created.mustChangePassword(),
                     created.isActive(), created.failedAttempts(), created.isLocked(), created.lockedUntil(),
                     created.createdAt(), generatedTempPass
@@ -229,6 +239,11 @@ public class UserService {
             }
         }
 
+        String newTmyRole = req.tmyRole() != null ? (req.tmyRole().isBlank() ? null : req.tmyRole().trim().toUpperCase(Locale.ROOT)) : existing.tmyRole();
+        if (newTmyRole != null && !ALLOWED_TMY_ROLES.contains(newTmyRole)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz TMY mali rolü. Kabul edilen roller: " + ALLOWED_TMY_ROLES);
+        }
+
         // 3. Rol ve İlişki Doğrulama
         Long reqDeptId = req.departmentId() != null ? req.departmentId() : existing.departmentId();
         Long reqPersId = req.personnelId() != null ? req.personnelId() : existing.personnelId();
@@ -239,6 +254,7 @@ public class UserService {
             SET full_name = :fullName,
                 email = :email,
                 role = :role,
+                tmy_role = :tmyRole,
                 department_id = :deptId,
                 personnel_id = :personnelId,
                 is_active = :isActive
@@ -247,16 +263,17 @@ public class UserService {
         .param("fullName", newFullName)
         .param("email", newEmail)
         .param("role", newRole)
+        .param("tmyRole", newTmyRole)
         .param("deptId", roleDetails.departmentId())
         .param("personnelId", roleDetails.personnelId())
         .param("isActive", newIsActive ? 1 : 0)
         .param("id", id)
         .update();
 
-        String oldJson = String.format("{\"fullName\":\"%s\",\"role\":\"%s\",\"deptId\":%s,\"persId\":%s,\"isActive\":%b}",
-                existing.fullName(), existing.role(), existing.departmentId(), existing.personnelId(), existing.isActive());
-        String newJson = String.format("{\"fullName\":\"%s\",\"role\":\"%s\",\"deptId\":%s,\"persId\":%s,\"isActive\":%b}",
-                newFullName, newRole, roleDetails.departmentId(), roleDetails.personnelId(), newIsActive);
+        String oldJson = String.format("{\"fullName\":\"%s\",\"role\":\"%s\",\"tmyRole\":\"%s\",\"deptId\":%s,\"persId\":%s,\"isActive\":%b}",
+                existing.fullName(), existing.role(), existing.tmyRole(), existing.departmentId(), existing.personnelId(), existing.isActive());
+        String newJson = String.format("{\"fullName\":\"%s\",\"role\":\"%s\",\"tmyRole\":\"%s\",\"deptId\":%s,\"persId\":%s,\"isActive\":%b}",
+                newFullName, newRole, newTmyRole, roleDetails.departmentId(), roleDetails.personnelId(), newIsActive);
 
         logAudit("USER_UPDATE", String.valueOf(id), currentAdminUsername, clientIp,
                 "Kullanıcı güncellendi: " + existing.username(), oldJson, newJson);
@@ -436,6 +453,15 @@ public class UserService {
             createdAt = rs.getObject("created_at", OffsetDateTime.class);
         } catch (Exception ignored) {}
 
+        String tmyRole = rs.getString("tmy_role");
+        String tmyRoleLabel = switch (tmyRole != null ? tmyRole.toUpperCase(Locale.ROOT) : "") {
+            case "HARCAMA_YETKILISI" -> "Harcama Yetkilisi";
+            case "GERCEKLESTIRME_GOREVLISI" -> "Gerçekleştirme Görevlisi";
+            case "TASINIR_KAYIT_YETKILISI" -> "Taşınır Kayıt Yetkilisi";
+            case "TASINIR_KONTROL_YETKILISI" -> "Taşınır Kontrol Yetkilisi";
+            default -> "Atanmamış";
+        };
+
         String roleLabel = switch (role != null ? role.toUpperCase(Locale.ROOT) : "") {
             case "ADMIN" -> "Sistem Yöneticisi";
             case "DEPT_MANAGER" -> "Müdürlük Yöneticisi";
@@ -447,6 +473,7 @@ public class UserService {
 
         return new UserResponse(
                 id, username, fullName, email, role, roleLabel,
+                tmyRole, tmyRoleLabel,
                 deptId, deptName, persId, persName,
                 mustChangePassword, isActive, failedAttempts, isLocked, lockedUntil, createdAt, null
         );

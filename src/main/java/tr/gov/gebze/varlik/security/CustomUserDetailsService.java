@@ -24,7 +24,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         }
 
         Optional<SystemUser> userOpt = jdbcClient.sql("""
-            SELECT id, username, password_hash, full_name, email, role,
+            SELECT id, username, password_hash, full_name, email, role, tmy_role,
                    department_id, personnel_id, must_change_password, is_active,
                    failed_attempts, locked_until, created_at
             FROM system_users
@@ -39,6 +39,7 @@ public class CustomUserDetailsService implements UserDetailsService {
             u.setFullName(rs.getString("full_name"));
             u.setEmail(rs.getString("email"));
             u.setRole(rs.getString("role"));
+            u.setTmyRole(rs.getString("tmy_role"));
             
             long deptId = rs.getLong("department_id");
             u.setDepartmentId(rs.wasNull() ? null : deptId);

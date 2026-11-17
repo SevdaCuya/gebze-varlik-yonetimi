@@ -45,6 +45,10 @@ public class SystemUserDetails implements UserDetails {
         return systemUser.getPersonnelId();
     }
 
+    public String getTmyRole() {
+        return systemUser.getTmyRole();
+    }
+
     public boolean isMustChangePassword() {
         return systemUser.isMustChangePassword();
     }

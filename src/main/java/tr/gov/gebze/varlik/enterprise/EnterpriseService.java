@@ -100,10 +100,35 @@ public class EnterpriseService {
     }
 
     @Transactional
+    public InventoryAudit createAudit(CreateAuditRequest req, String leadAuditor) {
+        InventoryAudit audit = repository.createAudit(req, leadAuditor);
+        repository.logAction("SAYIM_KAMPANYASI_BASLATILDI", "AUDIT", String.valueOf(audit.id()), leadAuditor, leadAuditor, SecurityAuditService.resolveCurrentClientIp(),
+                "Yeni sayım kampanyası oluşturuldu: " + audit.auditCode() + " - " + audit.title());
+        return audit;
+    }
+
+    @Transactional
+    public InventoryAudit completeAudit(Long auditId, String actor) {
+        InventoryAudit audit = repository.completeAudit(auditId);
+        repository.logAction("SAYIM_TAMAMLANDI", "AUDIT", String.valueOf(auditId), actor, actor, SecurityAuditService.resolveCurrentClientIp(),
+                "Sayım tamamlandı ve kilitlendi: " + audit.auditCode() + ". Okunan: " + audit.totalScanned() + ", Eksik: " + audit.totalMissing());
+        return audit;
+    }
+
+    public AuditFullReport getAuditReport(Long auditId) {
+        return repository.getAuditReport(auditId);
+    }
+
+    @Transactional
     public AuditScanResult recordAuditScan(Long auditId, String assetCode, String scannedLoc, String scannedBy) {
-        AuditScanResult result = repository.recordAuditScan(auditId, assetCode, scannedLoc, scannedBy);
+        return recordAuditScan(auditId, assetCode, scannedLoc, scannedBy, "BARCODE");
+    }
+
+    @Transactional
+    public AuditScanResult recordAuditScan(Long auditId, String assetCode, String scannedLoc, String scannedBy, String scanSource) {
+        AuditScanResult result = repository.recordAuditScan(auditId, assetCode, scannedLoc, scannedBy, scanSource);
         repository.logAction("SAYIM_TARA", "AUDIT", String.valueOf(auditId), scannedBy, scannedBy, SecurityAuditService.resolveCurrentClientIp(),
-                assetCode + " nolu varlık okutuldu (" + result.matchStatus() + "). Konum: " + scannedLoc);
+                assetCode + " nolu varlık okutuldu (" + result.matchStatus() + ", Kaynak: " + scanSource + "). Konum: " + scannedLoc);
         return result;
     }
 
@@ -155,6 +180,10 @@ public class EnterpriseService {
 
     public List<DepreciationReportItem> calculateDepreciation() {
         return repository.calculateDepreciation();
+    }
+
+    public DataQualityReport getDataQualityReport(Long departmentId) {
+        return repository.getDataQualityReport(departmentId);
     }
 
     public List<Form13ReportItem> generateForm13Report(Long departmentId) {

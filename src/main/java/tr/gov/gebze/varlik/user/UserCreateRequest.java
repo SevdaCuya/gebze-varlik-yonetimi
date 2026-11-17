@@ -5,9 +5,9 @@ public record UserCreateRequest(
         String fullName,
         String email,
         String role,
+        String tmyRole,
         Long departmentId,
         Long personnelId,
         String password
 ) {
 }
-

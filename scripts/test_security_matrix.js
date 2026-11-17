@@ -248,9 +248,9 @@ async function runSecurityTests() {
     }
 
     // 3. Matris Yetki Testleri (5 Rol + Anonim)
-    console.log('\n===============================================================');
-    console.log('ADIM 3: 5 Rol + Anonim Matris Testleri (92 Uç Nokta)');
-    console.log('===============================================================');
+    console.log(`\n===============================================================`);
+    console.log(`ADIM 3: 5 Rol + Anonim Matris Testleri (${matrix.length} Uç Nokta)`);
+    console.log(`===============================================================`);
 
     let totalChecks = 0;
     let passedChecks = 0;
@@ -297,13 +297,18 @@ async function runSecurityTests() {
             else if (rawPath.includes('/assignments')) idVal = '102'; // Fen isleri zimmeti ID 102
             else if (rawPath.includes('/rooms')) idVal = '11'; // Fen isleri odasi ID 11
             else if (rawPath.includes('/assets')) idVal = tmpDeptAssetId; // Gecici Fen Isleri varligi
+            else if (rawPath.includes('/approvals') && rawPath.includes('/decide')) idVal = '999999';
+            else if (rawPath.includes('/approvals')) idVal = '1';
             else idVal = '4';
         } else if (role === 'STAFF') {
             if (rawPath.includes('/personnel')) idVal = '22'; // Saha personeli kendi kaydi ID 22
             else if (rawPath.includes('/assets')) idVal = tmpDeptAssetId;
+            else if (rawPath.includes('/approvals')) idVal = '1';
             else idVal = '1';
         } else {
             if (rawPath.includes('/assets')) idVal = tmpAssetId; // Gecici Admin varligi
+            else if (rawPath.includes('/approvals') && rawPath.includes('/decide')) idVal = '999999';
+            else if (rawPath.includes('/approvals')) idVal = '1';
             else idVal = '1';
         }
         return rawPath
@@ -351,6 +356,10 @@ async function runSecurityTests() {
         if (p.includes('/return')) return { returnNote: 'Test iadesi' };
         if (p.includes('/status') && p.includes('fleet')) return { status: 'GOREVDE', currentKm: 50000 };
         if (p.includes('/scan')) return { assetCode: 'DEMO-VRK-004', scannedLocation: 'Saha' };
+        if (p === '/api/approvals') return { requestType: 'HURDAYA_AYIRMA', targetType: 'ASSET', targetId: assetId, justification: 'Yetki testi hurdaya ayırma' };
+        if (p.includes('/decide')) return { approve: false, reason: 'Yetki testi red gerekcesi' };
+        if (p === '/api/audits') return { title: 'Test Sayim Kampanyasi', scopeDescription: 'Test Alani', departmentId: deptId };
+        if (p.includes('/complete') && p.includes('audits')) return {};
         if (p.includes('/complete')) return { resolutionNotes: 'Tamamlandi', cost: 100 };
         if (p.startsWith('/api/personnel')) return {
             registrationNumber: 'TEST-PER-SEC',
@@ -462,7 +471,7 @@ async function runSecurityTests() {
         });
         throw new Error(`Yetki matrisi testinde ${failedChecks.length} adet uyumsuzluk bulundu!`);
     } else {
-        console.log('BASARILI: Tum 92 uc nokta, 5 rol ve anonim icin yetki matrisi ile %100 uyumlu calisiyor!');
+        console.log(`BASARILI: Tum ${matrix.length} uc nokta, 5 rol ve anonim icin yetki matrisi ile %100 uyumlu calisiyor!`);
     }
 
     // 4. CSRF Korumasi Testi

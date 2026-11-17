@@ -1765,5 +1765,195 @@
     "csrfRequired": true,
     "auditLogged": true,
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
+  },
+  {
+    "id": 94,
+    "httpMethod": "GET",
+    "path": "/api/approvals",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "listRequests",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Tüm roller onay taleplerini listeleyebilir",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Dört göz onay talepleri listesi"
+  },
+  {
+    "id": 95,
+    "httpMethod": "GET",
+    "path": "/api/approvals/{id}",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "getRequestById",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Tüm roller onay talebi detayını görüntüleyebilir",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Dört göz onay talebi detayı"
+  },
+  {
+    "id": 96,
+    "httpMethod": "GET",
+    "path": "/api/approvals/{id}/disposal-report",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "getDisposalReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Kayıttan düşme teklif ve onay tutanağı çıktısı",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kayıttan düşme teklif ve onay tutanağı raporu"
+  },
+  {
+    "id": 97,
+    "httpMethod": "POST",
+    "path": "/api/approvals",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "createRequest",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/DEPT_MANAGER onay talebi oluşturabilir",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Yeni onay talebi oluşturma"
+  },
+  {
+    "id": 98,
+    "httpMethod": "POST",
+    "path": "/api/approvals/{id}/decide",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "decideRequest",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN veya DEPT_MANAGER karar verebilir; Dört göz kuralı zorunludur",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Onay talebine karar verme (Onayla / Reddet)"
+  },
+  {
+    "id": 99,
+    "httpMethod": "GET",
+    "path": "/api/assets/{id}/dossier",
+    "controller": "AssetController",
+    "methodName": "getAssetDossier",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Varlık tam geçmiş dosyası (Sayıştay / İç Denetim)",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Varlık tam yaşam döngüsü dosyası"
+  },
+  {
+    "id": 100,
+    "httpMethod": "POST",
+    "path": "/api/audits",
+    "controller": "EnterpriseController",
+    "methodName": "createAudit",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN ve DEPT_MANAGER sayım kampanyası başlatabilir",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Yeni sayım kampanyası başlatma"
+  },
+  {
+    "id": 101,
+    "httpMethod": "POST",
+    "path": "/api/audits/{id}/complete",
+    "controller": "EnterpriseController",
+    "methodName": "completeAudit",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN ve DEPT_MANAGER sayımı tamamlayıp kilitleyebilir",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Sayım kampanyasını tamamlama ve kilitleme"
+  },
+  {
+    "id": 102,
+    "httpMethod": "GET",
+    "path": "/api/audits/{id}/report",
+    "controller": "EnterpriseController",
+    "methodName": "getAuditReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sayım tutanağı ve döküm cetveli detay raporu",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Sayım tutanağı ve döküm cetveli raporu"
+  },
+  {
+    "id": 103,
+    "httpMethod": "GET",
+    "path": "/api/reports/data-quality",
+    "controller": "EnterpriseController",
+    "methodName": "getDataQualityReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Veri kalitesi ve tutarlılık raporu",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kurumsal veri kalitesi analizi"
   }
 ]

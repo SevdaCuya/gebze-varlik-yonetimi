@@ -161,6 +161,12 @@ public class AssetController {
         return buildAssetDetailResponse(asset);
     }
 
+    @GetMapping("/{id}/dossier")
+    public AssetDossier getAssetDossier(@PathVariable Long id) {
+        tenantQueryScope.validateAssetReadAccess(id);
+        return assetService.getAssetDossier(id);
+    }
+
     private Map<String, Object> buildAssetDetailResponse(Asset asset) {
         return Map.of(
                 "asset", asset,

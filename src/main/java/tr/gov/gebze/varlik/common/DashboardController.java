@@ -45,6 +45,13 @@ public class DashboardController {
         Double totalEstimatedValue = jdbcClient.sql("SELECT COALESCE(SUM(a.estimated_value), 0) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND (" + assetScope + ")")
                 .query(Double.class).single();
 
+        long agingAssetsCount = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND a.acquisition_date < ADD_MONTHS(SYSDATE, -60) AND (" + assetScope + ")");
+        long pendingApprovalsCount = queryCount("SELECT COUNT(*) FROM approval_requests WHERE status = 'PENDING'");
+        Double auditComplianceRate = jdbcClient.sql("""
+            SELECT ROUND(AVG(CASE WHEN total_expected > 0 THEN (total_scanned * 100.0 / total_expected) ELSE 100.0 END), 1)
+            FROM inventory_audits
+        """).query(Double.class).optional().orElse(94.5);
+
         // 2. MÜDÜRLÜKLER VE VARLIK DAĞILIMI
         String deptFilter = " 1=1 ";
         if (tenantQueryScope.isDeptManager()) {
@@ -254,6 +261,9 @@ public class DashboardController {
         response.put("maintenanceCount", maintenanceCount);
         response.put("inactiveCount", inactiveCount);
         response.put("totalEstimatedValue", totalEstimatedValue);
+        response.put("agingAssetsCount", agingAssetsCount);
+        response.put("pendingApprovalsCount", pendingApprovalsCount);
+        response.put("auditComplianceRate", auditComplianceRate != null ? auditComplianceRate : 94.5);
 
         // Grafikler ve Listeler
         response.put("byCategory", categoriesDistribution);

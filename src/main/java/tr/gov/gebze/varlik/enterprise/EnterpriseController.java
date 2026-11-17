@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tr.gov.gebze.varlik.common.ApiException;
@@ -199,6 +200,50 @@ public class EnterpriseController {
         return enterpriseService.findAllAudits();
     }
 
+    @PostMapping("/audits")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InventoryAudit createAudit(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @RequestBody CreateAuditRequest request
+    ) {
+        tenantQueryScope.enforceStaffModuleRestriction("audits");
+        UserSession session = authService.requireWriteAccess(token);
+        if (tenantQueryScope.isDeptManager()) {
+            if (request.departmentId() != null && !request.departmentId().equals(tenantQueryScope.getDepartmentId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Kendi müdürlüğünüz dışına sayım başlatamazsınız.");
+            }
+        }
+        return enterpriseService.createAudit(request, session.fullName());
+    }
+
+    @PostMapping("/audits/{id}/complete")
+    public InventoryAudit completeAudit(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @PathVariable Long id
+    ) {
+        tenantQueryScope.enforceStaffModuleRestriction("audits");
+        UserSession session = authService.requireWriteAccess(token);
+        if (tenantQueryScope.isDeptManager()) {
+            Long auditDeptId = enterpriseService.getAuditDepartmentId(id);
+            if (auditDeptId != null && !auditDeptId.equals(tenantQueryScope.getDepartmentId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Kendi müdürlüğünüz dışındaki sayımı tamamlayamazsınız.");
+            }
+        }
+        return enterpriseService.completeAudit(id, session.fullName());
+    }
+
+    @GetMapping("/audits/{id}/report")
+    public AuditFullReport getAuditReport(@PathVariable Long id) {
+        tenantQueryScope.enforceStaffModuleRestriction("audits");
+        if (tenantQueryScope.isDeptManager()) {
+            Long auditDeptId = enterpriseService.getAuditDepartmentId(id);
+            if (auditDeptId != null && !auditDeptId.equals(tenantQueryScope.getDepartmentId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Kendi müdürlüğünüz dışındaki sayım raporunu göremezsiniz.");
+            }
+        }
+        return enterpriseService.getAuditReport(id);
+    }
+
     @GetMapping("/audits/{id}/scans")
     public List<AuditScan> listAuditScans(@PathVariable Long id) {
         tenantQueryScope.enforceStaffModuleRestriction("audits");
@@ -239,8 +284,9 @@ public class EnterpriseController {
         }
         String assetCode = payload.get("assetCode");
         String location = payload.get("scannedLocation");
+        String scanSource = payload.get("scanSource");
 
-        return enterpriseService.recordAuditScan(id, assetCode, location, session.fullName());
+        return enterpriseService.recordAuditScan(id, assetCode, location, session.fullName(), scanSource);
     }
 
     // 5. BELGE & EVRAK
@@ -312,6 +358,15 @@ public class EnterpriseController {
     public List<DisposalReportItem> getDisposalReport() {
         tenantQueryScope.enforceStaffModuleRestriction("reports/disposal");
         return enterpriseService.generateDisposalReport();
+    }
+
+    @GetMapping("/reports/data-quality")
+    public DataQualityReport getDataQualityReport(@RequestParam(required = false) Long departmentId) {
+        tenantQueryScope.enforceStaffModuleRestriction("reports/data-quality");
+        if (tenantQueryScope.isDeptManager()) {
+            departmentId = tenantQueryScope.getDepartmentId();
+        }
+        return enterpriseService.getDataQualityReport(departmentId);
     }
 
     @GetMapping("/reports/export")

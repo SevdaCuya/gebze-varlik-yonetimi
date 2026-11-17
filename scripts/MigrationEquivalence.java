@@ -172,7 +172,8 @@ public class MigrationEquivalence {
         Set<String> out = new TreeSet<>();
         for (var e : base.entrySet()) {
             String[] m = e.getValue();
-            List<String> cl = cols.getOrDefault(e.getKey(), List.of());
+            List<String> cl = new ArrayList<>(cols.getOrDefault(e.getKey(), List.of()));
+            Collections.sort(cl);
             String cond = norm(m[2]);
             if ("C".equals(m[1])) {
                 if (cond.matches("^\"?[A-Z0-9_]+\"?ISNOTNULL$")) continue; // NOT NULL -> sütun karşılaştırmasında
