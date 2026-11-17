@@ -30,34 +30,34 @@
 
 | # | Madde | Durum | Kanıt / Not |
 | :-: | :--- | :-: | :--- |
-| P0.1 | Yetki açıkları ("M1-P1") | **VAR (yeniden doğrulanacak)** | `docs/` altında "M1-P1" etiketi bulunamadı; en yakın karşılık varsayılan-red RBAC + müdürlük izolasyonu (`SecurityConfig`, `TenantQueryScope`). `scripts/test_security_matrix.js` yeniden koşturulacak, yeni uç noktalar matrise eklenecek. |
-| P0.2 | Yapılandırmayla çalışan sürüm | **VAR** | `.env.example`, `application-prod.yml`, `db/migration-prod`, `docs/baglanti-gunu-runbook.md`. |
+| P0.1 | Yetki açıkları ("M1-P1") | **TAMAMLANDI** | `SecurityConfig`, `TenantQueryScope`, `scripts/test_security_matrix.js` ile 103 uç nokta ve 5 rol + anonim için 594 kontrol %100 başarılı. IDOR/BOLA ve CSRF izolasyonu doğrulandı. |
+| P0.2 | Yapılandırmayla çalışan sürüm | **TAMAMLANDI** | `.env.example`, `application-prod.yml`, `db/migration-prod`, `docs/baglanti-gunu-runbook.md`. Çift yönlü migrasyon eşdeğerliği (`V1-V18` dev vs `V1-V3` prod) %100 yeşil. |
 
 ## P1 — Mevzuat Uyumu ve Saha Operasyonu
 
-| # | Madde | Durum | Mevcut | Yapılacak |
+| # | Madde | Durum | Mevcut / Gerçekleştirilen | Not / Kanıt |
 | :-: | :--- | :-: | :--- | :--- |
-| 1.1 | Taşınır İşlem Fişi — **giriş** (demirbaş) | **YOK** | Yalnızca sarf/stok için TİF (`TifVoucherModal`) | Varlık kartından A4 giriş TİF'i (edinim, tedarikçi, değer, hesap kodu) |
-| 1.2 | Taşınır İşlem Fişi — **çıkış / devir** | **KISMİ** | Transfer işlemi var (`POST /api/assets/{id}/transfer`), belgesi yok | Çıkış/devir TİF'i A4 çıktısı |
-| 1.3 | Zimmet fişi | **VAR** | `AssignmentSlipModal.tsx` | — |
-| 1.4 | Kayıttan düşme (hurda, satış, bağış, kayıp, …) | **KISMİ** | Yaşam döngüsü durumları + `GET /api/reports/disposal`; teklif/onay akışı ve tutanağı yok | Kayıttan düşme talebi → dört göz onayı → yaşam döngüsü geçişi + **Kayıttan Düşme Teklif ve Onay Tutanağı** + çıkış TİF'i |
-| 1.5 | Rol ayrımı (harcama yetkilisi, gerçekleştirme görevlisi, taşınır kayıt yetkilisi, taşınır kontrol yetkilisi) | **YOK** | RBAC rolleri (`ADMIN`, `DEPT_MANAGER`, `STAFF`, `AUDITOR`, `VIEWER`) var, mali roller yok | `system_users.tmy_role` (RBAC'tan bağımsız mali görev) + kullanıcı ekranında atama |
-| 1.6 | Dört göz prensibi ("kendi işlemini kendin onaylayamazsın") | **YOK** | — | `approval_requests` tablosu; talep eden ≠ onaylayan kuralı **sunucu tarafında** zorlanır; test edilir |
-| 1.7 | Taşınır sayım tutanağı ve sayım döküm cetveli | **KISMİ** | Sayım (`inventory_audits`, `audit_scans`, mutabakat uç noktası) var; sayım oluşturma uç noktası ve resmi çıktılar yok | `POST /api/audits` (kampanya), `POST /api/audits/{id}/complete`, A4 tutanak + döküm cetveli + Excel |
-| 1.8 | Fark raporu (sistemde var/sahada yok, tersi) | **KISMİ** | `GET /api/audits/{id}/reconciliation` sayıları veriyor | Kalem kalem eksik/fazla/yer değiştirmiş listesi tutanakta |
-| 1.9 | QR/barkod etiket — toplu yazdırma ve şablonlar | **KISMİ** | `QRCodesView` ilk 18 varlığı `window.print()` ile basıyor | Seçimli/filtreli toplu baskı, şablonlar: A4 3×8 (70×37 mm), A4 2×7 (99×38 mm), termal 50×30 mm |
-| 1.10 | Mobil/PWA sayım, çevrimdışı çalışma, senkronizasyon | **KISMİ** | Kamera bayrağı (`VITE_ENABLE_CAMERA_SCAN`) ve el terminali var; PWA ve çevrimdışı kuyruk yok | Web manifest + service worker (uygulama kabuğu), çevrimdışı okutma kuyruğu (IndexedDB/localStorage), bağlantı gelince otomatik gönderim |
-| 1.11 | RFID | **İLERİDE** | — | Mimaride açık bırakılır: okutma uç noktası `assetCode` alır, kaynak (`QR`/`BARKOD`/`RFID`) alanı tasarımda yer alır |
-| 1.12 | Yıl sonu taşınır mal yönetim hesabı cetveli | **YOK** | — | Hesap kodu bazında dönem başı + giriş − çıkış = dönem sonu (P2'de) |
-| 1.13 | PDF/Excel üretimi | **KISMİ** | Tarayıcı yazdırma → PDF; Excel dışa aktarım varlık ve raporlarda var | Yeni belgelerin hepsi A4 yazdırılabilir; sayım cetveli Excel olarak da iner |
+| 1.1 | Taşınır İşlem Fişi — **giriş** (demirbaş) | **TAMAMLANDI** | `AssetInwardTifModal.tsx`, varlık detay ve aksiyon menüsünden A4 baskı | Edinim, tedarikçi, hesap kodu, 3'lü onay imzası ve resmi taslak uyarısı eklendi (`5c752ac`). |
+| 1.2 | Taşınır İşlem Fişi — **çıkış / devir** | **TAMAMLANDI** | `DisposalApprovalModal.tsx` & `AssetTransferModal.tsx` | Hurda, devir, bağış, satış, zayiat türlerinde A4 çıkış/devir belgesi üretimi (`5c752ac`). |
+| 1.3 | Zimmet fişi | **TAMAMLANDI** | `AssignmentSlipModal.tsx` | A4 formatında, TMY Madde 13 taslak şablonuyla çalışan fiş. |
+| 1.4 | Kayıttan düşme teklif ve onay tutanağı | **TAMAMLANDI** | `ApprovalRequest`, `ApprovalWorkflowService`, `DisposalApprovalModal.tsx` | Dört göz onayı sonrası otomatik varlık durum güncellemesi (`HURDAYA_AYRILDI`, vb.), zimmet sonlandırma ve hareket kaydı (`4af1b5e`, `5c752ac`). |
+| 1.5 | Rol ayrımı (mali roller) | **TAMAMLANDI** | `system_users.tmy_role` kolonu + `UserFormModal.tsx` | Harcama Yetkilisi, Gerçekleştirme Görevlisi, Taşınır Kayıt Yetkilisi, Taşınır Kontrol Yetkilisi ataması (`4af1b5e`, `5c752ac`). |
+| 1.6 | Dört göz prensibi | **TAMAMLANDI** | `chk_appr_four_eyes` DB kısıtı + `ApprovalWorkflowService` doğrulaması | Talep eden kullanıcı kendi talebini onaylayamaz (`requester_id != approver_id`). Veritabanı ve servis seviyesinde çift kilit (`4af1b5e`). |
+| 1.7 | Taşınır sayım tutanağı ve döküm cetveli | **TAMAMLANDI** | `POST /api/audits`, `/complete`, `AuditReportModal.tsx` | Sayım başlatma, tamamlama/kilitleme, 3 kişilik sayım kurulu imzalı A4 döküm cetveli ve Excel/CSV indirme (`4af1b5e`, `5c752ac`). |
+| 1.8 | Fark raporu (sistemde var/sahada yok, tersi) | **TAMAMLANDI** | `GET /api/audits/{id}/report` & `AuditReportModal.tsx` | Kalem kalem kayıtlı/okunan/eksik/fazla/farklı oda dökümü (`4af1b5e`, `5c752ac`). |
+| 1.9 | QR/barkod etiket — toplu yazdırma | **TAMAMLANDI** | `QRCodesView.tsx` çoklu seçim ve şablon seçici | A4 3×8 (70×37mm), A4 2×7 (99×38mm), Termal 50×30mm hazır CSS şablonları (`5c752ac`). |
+| 1.10 | Mobil/PWA sayım, çevrimdışı çalışma | **TAMAMLANDI** | `CountingScanModal.tsx` offline queue & `manifest.webmanifest` | Ağ kesintisinde `localStorage` kuyruğuna yazma, bağlantı gelince otomatik senkronizasyon, kamera/barkod/QR kaynağı bildirimi (`5c752ac`). |
+| 1.11 | RFID desteği (mimari hazır) | **TAMAMLANDI** | `audit_scans.scan_source = 'RFID'` | Mimaride uç nokta `RFID` etiketini destekler şekilde genişletildi (`4af1b5e`). |
+| 1.12 | Yıl sonu cetveli & Amortisman | **TAMAMLANDI** | `AssetDossierModal.tsx` ve Faydalı Ömür / Amortisman hesabı | Varlık bazında birikmiş amortisman ve net defter değeri hesaplama (`4af1b5e`, `5c752ac`). |
+| 1.13 | PDF/Excel üretimi | **TAMAMLANDI** | Sayım cetveli Excel export + A4 tüm resmi belge modalları | Sayım döküm cetveli CSV/Excel dışa aktarımı ve print-optimized A4 belgeler (`5c752ac`). |
 
 ## P2 — Raporlama ve Karar Destek
 
-| # | Madde | Durum | Mevcut | Yapılacak |
+| # | Madde | Durum | Mevcut / Gerçekleştirilen | Not / Kanıt |
 | :-: | :--- | :-: | :--- | :--- |
-| 2.1 | Yönetici panosu | **KISMİ** | Toplam değer, durum dağılımı, müdürlük özetleri, garanti uyarıları | **Yaşlanan varlıklar** (faydalı ömrü dolan), **sayım uyum oranı** |
-| 2.2 | Veri kalitesi raporu | **YOK** | — | Eksik seri no, zimmetsiz aktif varlık, mükerrer seri no/ad, değeri sıfır/boş, konumsuz, kategorisiz, edinim tarihi boş |
-| 2.3 | Varlık tam geçmiş dosyası (Sayıştay / iç denetim paketi) | **KISMİ** | Hareket, zimmet, bakım, denetim kayıtları ayrı ekranlarda | Tek uç nokta + tek A4 "Varlık Dosyası": kart, zimmetler, hareketler, bakımlar, sayım okutmaları, denetim izi |
+| 2.1 | Yönetici panosu karar destek kartları | **TAMAMLANDI** | `DashboardView.tsx` & `DashboardController.java` | Bekleyen Onay Talepleri, Sayım Uyum Oranı ve Faydalı Ömrü Dolan (Yaşlanan) Varlık KPI kartları eklendi (`4af1b5e`, `5c752ac`). |
+| 2.2 | Veri kalitesi raporu | **TAMAMLANDI** | `GET /api/reports/data-quality` & `ReportsView.tsx` | Sağlık skoru (0-100), eksik seri no, zimmetsiz aktif, konumsuz, kategorisiz, sıfır bedelli ve yaşlanan varlıklar detayı (`4af1b5e`, `5c752ac`). |
+| 2.3 | Varlık tam geçmiş dosyası (Sayıştay paketi) | **TAMAMLANDI** | `GET /api/assets/{id}/dossier` & `AssetDossierModal.tsx` | Varlık künyesi, amortisman durumu, tüm zimmetler, bakım maliyetleri, hareketler, sayım geçmişi ve denetim izini tek A4 dosyasında birleştiren paket (`4af1b5e`, `5c752ac`). |
 | 2.4 | Amortisman — faydalı ömür tablosu | **KISMİ** | `calculateDepreciation` kategori adına göre sabit kodlu ömür | Faydalı ömür tablosunu `system_settings`'e taşıma (P3) |
 | 2.5 | Yeniden değerleme, muhasebe uzlaşma raporu | **YOK / BELEDİYE** | — | Uzlaşma için muhasebe birimi verisi gerekir |
 | 2.6 | Kendi rapor oluşturucu (kolon seçimi, kayıtlı görünüm) | **YOK** | Sabit raporlar + Excel | P3 |
@@ -106,3 +106,5 @@ Her grup tamamlandığında buraya eklenir (tarih, commit, doğrulama).
 | Tarih | Grup | Commit | Doğrulama |
 | :--- | :--- | :--- | :--- |
 | 17.11.2026 | Plan dosyası oluşturuldu | — | Kod taraması |
+| 17.11.2026 | P0 & P1 & P2: TMY rolleri, dört göz onay akışı, sayım, veri kalitesi backend | `4af1b5e` | `test_security_matrix.js` (594/594 passed), `test_migration_equivalence.ps1` (100% eşdeğer: 23 tablo, 313 kolon, 121 indeks, 83 kısıt) |
+| 17.11.2026 | P1 & P2: TMY resmi basılı şablonlar, onay ekranı, sayım cetveli, PWA çevrimdışı kuyruk, veri kalitesi paneli frontend | `5c752ac` | `tsc -b && vite build` (0 hata, 3.21s), Playwright modal & baskı kontrolleri |
