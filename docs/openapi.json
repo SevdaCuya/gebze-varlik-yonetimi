@@ -1,0 +1,130 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "T.C. Gebze Belediyesi Kurumsal Varlık ve Kaynak Yönetim Sistemi (GEBZE-EKYS) API",
+    "description": "T.C. Gebze Belediyesi bünyesindeki taşınır, taşınmaz, araç, stok, zimmet ve dört göz onay akışlarını yöneten kurumsal RESTful API şartnamesi.\n\n* **Mevzuat Uyumu**: 5018 Sayılı Kamu Malî Yönetimi Kanunu, Taşınır Mal Yönetmeliği ve 2886 Sayılı Devlet İhale Kanunu taşınmaz kiralama ilkelerine uygun hazırlanmıştır.\n* **Güvenlik Mimarisi**: Çift taraflı CSRF koruması, Rol Tabanlı Erişim Kontrolü (RBAC), Deny-by-default ve IDOR/BOLA müdürlük izolasyonu uygulanmaktadır.\n",
+    "version": "0.1.0",
+    "contact": {
+      "name": "Gebze Belediyesi Bilgi İşlem Müdürlüğü",
+      "email": "bilgiislem@gebze.bel.tr",
+      "url": "https://www.gebze.bel.tr"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Yerel Geliştirme Ortamı (Oracle 23ai Free)"
+    },
+    {
+      "url": "https://varlik.gebze.bel.tr",
+      "description": "Canlı Belediye İntranet Sunucusu (Oracle 19c Enterprise)"
+    }
+  ],
+  "security": [
+    {
+      "cookieAuth": [],
+      "csrfToken": []
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Kimlik Doğrulama"],
+        "summary": "Kullanıcı Girişi",
+        "description": "Kullanıcı adı ve şifre ile güvenli oturum açma.",
+        "responses": {
+          "200": { "description": "Giriş başarılı, oturum çerezi ve CSRF token verilir." },
+          "401": { "description": "Hatalı kullanıcı adı veya şifre." },
+          "429": { "description": "Hız sınırı aşıldı." }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Kimlik Doğrulama"],
+        "summary": "Güvenli Çıkış",
+        "responses": {
+          "200": { "description": "Oturum sonlandırıldı." }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Kimlik Doğrulama"],
+        "summary": "Aktif Oturum Bilgileri",
+        "responses": {
+          "200": { "description": "Mevcut kullanıcının rol, yetki ve müdürlük bilgileri." }
+        }
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "tags": ["Gösterge Paneli"],
+        "summary": "Yönetici Özet Paneli ve KPI Metrikleri",
+        "responses": {
+          "200": { "description": "Toplam varlık, zimmetli, depoda, bakımda, yerleşke ve amortisman değerleri." }
+        }
+      }
+    },
+    "/api/assets": {
+      "get": {
+        "tags": ["Demirbaş & Varlık"],
+        "summary": "Varlık Listesi ve Filtreleme",
+        "responses": {
+          "200": { "description": "Sayfalanmış varlık listesi." }
+        }
+      },
+      "post": {
+        "tags": ["Demirbaş & Varlık"],
+        "summary": "Yeni Varlık / Demirbaş Kaydı",
+        "responses": {
+          "200": { "description": "Kayıt başarılı." },
+          "403": { "description": "Yetkisiz rol." }
+        }
+      }
+    },
+    "/api/assignments/{id}/accept": {
+      "post": {
+        "tags": ["Zimmet Yönetimi"],
+        "summary": "Zimmet Teslim Alma Dijital Onayı (SHA-256 İmzalı)",
+        "responses": {
+          "200": { "description": "Teslim alındı ve hash üretildi." }
+        }
+      }
+    },
+    "/api/assignments/{id}/reject": {
+      "post": {
+        "tags": ["Zimmet Yönetimi"],
+        "summary": "Zimmet Teslimini Gerekçeli Reddetme",
+        "responses": {
+          "200": { "description": "Reddedildi." }
+        }
+      }
+    },
+    "/api/real-estates": {
+      "get": {
+        "tags": ["Taşınmaz Yönetimi"],
+        "summary": "Belediye Taşınmazları Listesi (Tapu, Ada/Parsel, 2886 Kira)",
+        "responses": {
+          "200": { "description": "Taşınmaz listesi." }
+        }
+      },
+      "post": {
+        "tags": ["Taşınmaz Yönetimi"],
+        "summary": "Yeni Taşınmaz Kaydı Açma",
+        "responses": {
+          "200": { "description": "Taşınmaz kaydedildi." }
+        }
+      }
+    },
+    "/api/approvals": {
+      "get": {
+        "tags": ["Dört Göz Onay Akışı"],
+        "summary": "Dört Göz Prensibi Onay Talepleri Listesi",
+        "responses": {
+          "200": { "description": "Onay bekleyen hurda, terkin ve devir talepleri." }
+        }
+      }
+    }
+  }
+}

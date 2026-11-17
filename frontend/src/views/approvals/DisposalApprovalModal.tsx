@@ -194,7 +194,7 @@ export const DisposalApprovalModal: React.FC<DisposalApprovalModalProps> = ({
               KAYITTAN DÜŞME TEKLİF VE ONAY TUTANAĞI ({report?.requestTypeLabel || approvalRequest.requestTypeLabel})
             </div>
             <div className="text-xs text-slate-500 mt-0.5">
-              Taşınır Mal Yönetmeliği Madde 27, 28, 30 ve 31 Kapsamında Düzenlenmiştir
+              Taslak Şablon — İlgili mevzuat uyarınca Taşınır Kayıt ve Kontrol Yetkilisi onayına tabidir
             </div>
           </div>
 

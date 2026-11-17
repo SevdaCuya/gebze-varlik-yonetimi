@@ -190,6 +190,7 @@ public class SecurityConfig {
 
                 // 5.9. Zimmet (Assignments)
                 .requestMatchers(HttpMethod.GET, "/api/assignments").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.POST, "/api/assignments/*/accept", "/api/assignments/*/reject").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/assignments", "/api/assignments/*/return").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.10. Bakım & Onarım (Maintenances)
@@ -201,7 +202,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/movements").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/movements").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
-                // 5.12. VARSAYILAN KURAL (Deny-By-Default): Eşleşmeyen tüm /api/** istekleri REDDEDİLİR!
+                // 5.12. Taşınmaz Yönetimi (Real Estates)
+                .requestMatchers(HttpMethod.GET, "/api/real-estates", "/api/real-estates/*").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.POST, "/api/real-estates").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.PUT, "/api/real-estates/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.DELETE, "/api/real-estates/*").hasRole("ADMIN")
+
+                // 5.13. VARSAYILAN KURAL (Deny-By-Default): Eşleşmeyen tüm /api/** istekleri REDDEDİLİR!
                 .requestMatchers("/api/**").denyAll()
 
                 // SPA Yönlendirmesi

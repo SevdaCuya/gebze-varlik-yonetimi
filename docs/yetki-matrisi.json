@@ -1974,5 +1974,138 @@
     "csrfRequired": false,
     "auditLogged": false,
     "description": "Cihaz bazlı kümülatif bakım maliyeti ve hurda adaylığı analizi"
+  },
+  {
+    "id": 105,
+    "httpMethod": "POST",
+    "path": "/api/assignments/{id}/accept",
+    "controller": "AssignmentController",
+    "methodName": "acceptAssignment",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN / DEPT_MANAGER: Zimmet teslim alma ve dijital tutanak onayı; STAFF/AUDITOR/VIEWER: Yasak",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Zimmet dijital teslim alma onayı ve hash üretimi"
+  },
+  {
+    "id": 106,
+    "httpMethod": "POST",
+    "path": "/api/assignments/{id}/reject",
+    "controller": "AssignmentController",
+    "methodName": "rejectAssignment",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN / DEPT_MANAGER: Zimmet teslimini reddetme; STAFF/AUDITOR/VIEWER: Yasak",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Zimmet teslimini gerekçeli reddetme"
+  },
+  {
+    "id": 107,
+    "httpMethod": "GET",
+    "path": "/api/real-estates",
+    "controller": "RealEstateController",
+    "methodName": "listRealEstates",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Taşınmaz listeleme ve filtreleme (Ada/Parsel/2886)"
+  },
+  {
+    "id": 108,
+    "httpMethod": "GET",
+    "path": "/api/real-estates/{id}",
+    "controller": "RealEstateController",
+    "methodName": "getRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Tekil taşınmaz ve tapu detayları"
+  },
+  {
+    "id": 109,
+    "httpMethod": "POST",
+    "path": "/api/real-estates",
+    "controller": "RealEstateController",
+    "methodName": "createRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Yeni belediye taşınmazı kaydı açma"
+  },
+  {
+    "id": 110,
+    "httpMethod": "PUT",
+    "path": "/api/real-estates/{id}",
+    "controller": "RealEstateController",
+    "methodName": "updateRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Taşınmaz ve kiralama/tahsis bilgileri güncelleme"
+  },
+  {
+    "id": 111,
+    "httpMethod": "DELETE",
+    "path": "/api/real-estates/{id}",
+    "controller": "RealEstateController",
+    "methodName": "deleteRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN: Sadece Sistem Yöneticisi",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Taşınmaz kaydını pasife alma / arşivleme"
   }
 ]

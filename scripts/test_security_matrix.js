@@ -299,16 +299,19 @@ async function runSecurityTests() {
             else if (rawPath.includes('/assets')) idVal = tmpDeptAssetId; // Gecici Fen Isleri varligi
             else if (rawPath.includes('/approvals') && rawPath.includes('/decide')) idVal = '999999';
             else if (rawPath.includes('/approvals')) idVal = '1';
+            else if (rawPath.includes('/real-estates')) idVal = '4'; // Fen isleri tasinmazi ID 4
             else idVal = '4';
         } else if (role === 'STAFF') {
             if (rawPath.includes('/personnel')) idVal = '22'; // Saha personeli kendi kaydi ID 22
             else if (rawPath.includes('/assets')) idVal = tmpDeptAssetId;
             else if (rawPath.includes('/approvals')) idVal = '1';
+            else if (rawPath.includes('/real-estates')) idVal = '1';
             else idVal = '1';
         } else {
             if (rawPath.includes('/assets')) idVal = tmpAssetId; // Gecici Admin varligi
             else if (rawPath.includes('/approvals') && rawPath.includes('/decide')) idVal = '999999';
             else if (rawPath.includes('/approvals')) idVal = '1';
+            else if (rawPath.includes('/real-estates')) idVal = '1';
             else idVal = '1';
         }
         return rawPath
@@ -353,6 +356,8 @@ async function runSecurityTests() {
             location: 'Şantiye',
             note: 'Yetki testi'
         };
+        if (p.includes('/accept')) return { notes: 'Yetki testi kabul' };
+        if (p.includes('/reject')) return { reason: 'Yetki testi red gerekcesi' };
         if (p.includes('/return')) return { returnNote: 'Test iadesi' };
         if (p.includes('/status') && p.includes('fleet')) return { status: 'GOREVDE', currentKm: 50000 };
         if (p.includes('/scan')) return { assetCode: 'DEMO-VRK-004', scannedLocation: 'Saha' };
@@ -376,6 +381,8 @@ async function runSecurityTests() {
         if (p === '/api/settings') return { paramKey: 'TEST_SEC_KEY', paramValue: 'VAL' };
         if (p === '/api/stock') return { itemCode: 'TEST-STK-' + Date.now(), itemName: 'Test Malzeme', category: 'Genel Sarf', warehouseName: 'Ana Ambar', currentQuantity: 10, minThreshold: 5, unit: 'Adet', unitPrice: 100.0, departmentId: deptId };
         if (p === '/api/stock/transactions') return { stockItemId: 1, txType: 'GIRIS', quantity: 1, recipientName: 'Test' };
+        if (p === '/api/real-estates') return { code: 'GBZ-TMZ-SEC-' + Date.now(), name: 'Test Binasi', propertyType: 'BINA', neighborhood: 'Sultan Orhan', blockNumber: '101', parcelNumber: '5', departmentId: deptId, areaSqm: 150 };
+        if (p.startsWith('/api/real-estates/')) return { name: 'Guncel Bina', propertyType: 'BINA', neighborhood: 'Sultan Orhan', blockNumber: '101', parcelNumber: '5', departmentId: deptId, areaSqm: 180 };
         if (p.includes('/deactivate')) return {};
         if (p.includes('/transition')) return { targetStatus: 'BAKIMDA', reason: 'Test' };
         if (p === '/api/maintenances') return { assetId: assetId, maintenanceType: 'PERIYODIK', description: 'Test', technicianName: 'Teknisyen' };

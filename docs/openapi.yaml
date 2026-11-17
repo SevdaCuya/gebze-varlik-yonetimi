@@ -1,0 +1,372 @@
+openapi: 3.0.3
+info:
+  title: T.C. Gebze Belediyesi Kurumsal Varlık ve Kaynak Yönetim Sistemi (GEBZE-EKYS) API
+  description: |
+    T.C. Gebze Belediyesi bünyesindeki taşınır, taşınmaz, araç, stok, zimmet ve dört göz onay akışlarını yöneten kurumsal RESTful API şartnamesi.
+    
+    * **Mevzuat Uyumu**: 5018 Sayılı Kamu Malî Yönetimi Kanunu, Taşınır Mal Yönetmeliği ve 2886 Sayılı Devlet İhale Kanunu taşınmaz kiralama ilkelerine uygun hazırlanmıştır.
+    * **Güvenlik Mimarisi**: Çift taraflı CSRF koruması, Rol Tabanlı Erişim Kontrolü (RBAC), Deny-by-default ve IDOR/BOLA müdürlük izolasyonu uygulanmaktadır.
+  version: 0.1.0
+  contact:
+    name: Gebze Belediyesi Bilgi İşlem Müdürlüğü
+    email: bilgiislem@gebze.bel.tr
+    url: https://www.gebze.bel.tr
+
+servers:
+  - url: http://localhost:8080
+    description: Yerel Geliştirme Ortamı (Oracle 23ai Free)
+  - url: https://varlik.gebze.bel.tr
+    description: Canlı Belediye İntranet Sunucusu (Oracle 19c Enterprise)
+
+security:
+  - cookieAuth: []
+    csrfToken: []
+
+paths:
+  /api/auth/login:
+    post:
+      tags: [Kimlik Doğrulama]
+      summary: Kullanıcı Girişi
+      description: Kullanıcı adı ve şifre ile güvenli oturum açma. Hatalı denemelerde rate-limiting uygulanır.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, example: "admin" }
+                password: { type: string, example: "Gebze2026!" }
+      responses:
+        '200':
+          description: Giriş başarılı, oturum çerezi ve CSRF token verilir.
+        '401':
+          description: Hatalı kullanıcı adı veya şifre.
+        '429':
+          description: Hız sınırı aşıldı (Kullanıcı veya IP bazlı geçici kilitleme).
+
+  /api/auth/logout:
+    post:
+      tags: [Kimlik Doğrulama]
+      summary: Güvenli Çıkış
+      responses:
+        '200':
+          description: Oturum sonlandırıldı.
+
+  /api/auth/me:
+    get:
+      tags: [Kimlik Doğrulama]
+      summary: Aktif Oturum Bilgileri
+      responses:
+        '200':
+          description: Mevcut kullanıcının rol, yetki ve müdürlük bilgileri.
+
+  /api/dashboard:
+    get:
+      tags: [Gösterge Paneli]
+      summary: Yönetici Özet Paneli ve KPI Metrikleri
+      responses:
+        '200':
+          description: Toplam varlık, zimmetli, depoda, bakımda, yerleşke ve amortisman değerleri.
+
+  /api/assets:
+    get:
+      tags: [Demirbaş & Varlık]
+      summary: Varlık Listesi ve Filtreleme
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+          description: Varlık adı, kodu veya seri numarası
+        - name: categoryId
+          in: query
+          schema: { type: integer }
+        - name: departmentId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: string, enum: [AKTIF, HURDAYA_AYRILDI, BEKLEMEDE, BAKIMDA, TERKIN_EDILDI] }
+        - name: page
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Sayfalanmış varlık listesi.
+    post:
+      tags: [Demirbaş & Varlık]
+      summary: Yeni Varlık / Demirbaş Kaydı
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetRequest'
+      responses:
+        '200':
+          description: Kayıt başarılı.
+        '403':
+          description: Yetkisiz rol veya başka müdürlüğe kayıt yetkisi yok.
+
+  /api/assets/{id}:
+    get:
+      tags: [Demirbaş & Varlık]
+      summary: Tekil Varlık Detayı
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Varlık detayları ve yaşam döngüsü.
+        '404':
+          description: Varlık bulunamadı.
+    put:
+      tags: [Demirbaş & Varlık]
+      summary: Varlık Bilgilerini Güncelle (Alan Bazlı Audit Diff Kaydıyla)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetRequest'
+      responses:
+        '200':
+          description: Güncellendi ve denetim loguna önceki/sonraki değerler yazıldı.
+    delete:
+      tags: [Demirbaş & Varlık]
+      summary: Varlık Silme (Yalnızca ADMIN)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Arşivlendi / Silindi.
+
+  /api/assignments:
+    get:
+      tags: [Zimmet Yönetimi]
+      summary: Zimmet Kayıtları Listesi
+      responses:
+        '200':
+          description: Sayfalanmış zimmet kayıtları ve teslim onay durumları.
+    post:
+      tags: [Zimmet Yönetimi]
+      summary: Personele Varlık Zimmetleme
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '200':
+          description: Zimmet fişi oluşturuldu (Durum: ONAY_BEKLIYOR).
+
+  /api/assignments/{id}/return:
+    post:
+      tags: [Zimmet Yönetimi]
+      summary: Zimmet İade Alma (Ambara Teslim)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Zimmet sonlandırıldı ve varlık depoya alındı.
+
+  /api/assignments/{id}/accept:
+    post:
+      tags: [Zimmet Yönetimi]
+      summary: Zimmet Teslim Alma Dijital Onayı (SHA-256 İmzalı)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Personel tarafından teslim alındı ve hash üretildi.
+
+  /api/assignments/{id}/reject:
+    post:
+      tags: [Zimmet Yönetimi]
+      summary: Zimmet Teslimini Gerekçeli Reddetme
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Zimmet teslimi reddedildi.
+
+  /api/real-estates:
+    get:
+      tags: [Taşınmaz Yönetimi]
+      summary: Belediye Taşınmazları Listesi (Tapu, Ada/Parsel, 2886 Kira)
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: propertyType
+          in: query
+          schema: { type: string, enum: [ARSA, BINA, DUKKAN, TESIS] }
+        - name: isLeased
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+      responses:
+        '200':
+          description: Taşınmaz listesi.
+    post:
+      tags: [Taşınmaz Yönetimi]
+      summary: Yeni Taşınmaz Kaydı Açma
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealEstateRequest'
+      responses:
+        '200':
+          description: Taşınmaz kaydedildi.
+
+  /api/real-estates/{id}:
+    get:
+      tags: [Taşınmaz Yönetimi]
+      summary: Taşınmaz Detay ve Kadastro Bilgileri
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Taşınmaz detayı.
+    put:
+      tags: [Taşınmaz Yönetimi]
+      summary: Taşınmaz ve Kira Sözleşmesi Güncelleme
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealEstateRequest'
+      responses:
+        '200':
+          description: Güncellendi.
+    delete:
+      tags: [Taşınmaz Yönetimi]
+      summary: Taşınmaz Kaydını Arşivleme / Silme (Yalnızca ADMIN)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Silindi.
+
+  /api/approvals:
+    get:
+      tags: [Dört Göz Onay Akışı]
+      summary: Dört Göz Prensibi Onay Talepleri Listesi
+      responses:
+        '200':
+          description: Onay bekleyen hurda, terkin ve devir talepleri.
+    post:
+      tags: [Dört Göz Onay Akışı]
+      summary: Yeni Onay Talebi Oluşturma (Hurda, Terkin, Devir)
+      responses:
+        '200':
+          description: Onay talebi oluşturuldu.
+
+  /api/approvals/{id}/decide:
+    post:
+      tags: [Dört Göz Onay Akışı]
+      summary: Onay / Red Kararı Verme (Talep Sahibi Kendi Talebini Onaylayamaz)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Karar uygulandı.
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+    authToken:
+      type: apiKey
+      in: header
+      name: X-Auth-Token
+
+  schemas:
+    AssetRequest:
+      type: object
+      required: [code, name, categoryId, departmentId]
+      properties:
+        code: { type: string, example: "GBZ-AST-2026-001" }
+        name: { type: string, example: "Dizüstü Bilgisayar i7 32GB" }
+        category: { type: string, example: "Bilgi İşlem Donanımları" }
+        categoryId: { type: integer, example: 1 }
+        departmentId: { type: integer, example: 1 }
+        acquisitionValue: { type: number, example: 45000.00 }
+        location: { type: string, example: "Bilgi İşlem Odası" }
+        status: { type: string, example: "AKTIF" }
+
+    AssignmentRequest:
+      type: object
+      required: [assetId, assigneeName, unit, location]
+      properties:
+        assetId: { type: integer, example: 1 }
+        personnelId: { type: integer, example: 22 }
+        assigneeName: { type: string, example: "Ahmet Yılmaz" }
+        assigneeTitle: { type: string, example: "Bilgisayar Mühendisi" }
+        unit: { type: string, example: "Bilgi İşlem Müdürlüğü" }
+        location: { type: string, example: "Sistem Odası 101" }
+        note: { type: string, example: "Geliştirme ve bakım amaçlı teslim edildi." }
+
+    RealEstateRequest:
+      type: object
+      required: [name, propertyType, neighborhood, blockNumber, parcelNumber]
+      properties:
+        code: { type: string, example: "GBZ-TMZ-001" }
+        name: { type: string, example: "Eski Çarşı 12 Nolu Belediye Dükkanı" }
+        propertyType: { type: string, enum: [ARSA, BINA, DUKKAN, TESIS], example: "DUKKAN" }
+        neighborhood: { type: string, example: "Hacı Halil Mahallesi" }
+        blockNumber: { type: string, example: "105" }
+        parcelNumber: { type: string, example: "12" }
+        areaSqm: { type: number, example: 120.00 }
+        zoningStatus: { type: string, example: "Ticari Alan" }
+        isLeased: { type: integer, enum: [0, 1], example: 1 }
+        tenantName: { type: string, example: "Marmara Kitabevi Ltd. Şti." }
+        leaseContractNo: { type: string, example: "2886-2024-K09" }
+        annualRentAmount: { type: number, example: 420000.00 }
+        estimatedValue: { type: number, example: 14500000.00 }

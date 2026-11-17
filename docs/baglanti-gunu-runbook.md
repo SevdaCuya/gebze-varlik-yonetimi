@@ -131,6 +131,16 @@ Invoke-RestMethod http://localhost:8080/api/auth/demo-users
 
 ---
 
+### Adım 4.1: Mobil PWA Kurulumu ve Telefon Kamerası ile Sayım için HTTPS Zorunluluğu
+Modern mobil tarayıcılar (iOS Safari, Android Chrome) W3C güvenlik standartları gereği WebRTC kamera akışını (`navigator.mediaDevices.getUserMedia`) ve PWA Service Worker / Web App Manifest kurulumunu **yalnızca Güvenli Bağlamlarda (HTTPS / TLS)** etkinleştirir (localhost hariç).
+
+- **Canlı Dağıtım Kuralı:** Belediye içi ağda veya dışa açık erişimde uygulamanın ters vekil sunucusu (Reverse Proxy: Nginx, IIS veya F5 BIG-IP) arkasında geçerli bir SSL/TLS sertifikası (`https://varlik.gebze.bel.tr`) ile yayınlanması **zorunludur**.
+- **HTTP Durumunda Davranış:** Sistem HTTP üzerinden açılırsa tarayıcı kamera iznini tamamen bloklar. Bu durumda:
+  1. Barkod/QR okutma için **El Terminali (Donanımsal lazer/2D okuyuculu Android terminal)** klavye emülasyonuyla doğrudan çalışır (HTTPS gerektirmez).
+  2. Saha personeli çevrimdışı sayım modunda IndexedDB yerel kuyruğunu kullanarak manuel kod veya el terminaliyle kesintisiz sayım yapabilir.
+
+---
+
 ## 3. Gerçek Verilerin Excel (`.xlsx`) İle İçe Aktarılma Rehberi (Adım 5 & 6)
 
 Sistemde hem **Personel** hem de **Envanter (Varlık)** için 2 aşamalı (**1. Doğrula (`validate`) -> 2. İçe Aktar (`commit`)**) güvenli aktarım motoru bulunur. Her iki şablon da sistem içinden tek tıkla indirilebilir ve indirdiğiniz şablondaki örnek satır doğrulamadan doğrudan geçecek şekilde ayarlanmıştır.

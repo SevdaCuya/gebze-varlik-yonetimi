@@ -3,6 +3,7 @@ import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../context/ToastContext';
 import { enterpriseService } from '../../services/enterpriseService';
 import { AuditScanResult } from '../../types/audit';
+import { offlineQueueDb, OfflineScanItem } from '../../utils/offlineQueueDb';
 import {
   QrCode,
   ScanLine,
@@ -78,19 +79,14 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
-  const [offlineQueue, setOfflineQueue] = useState<Array<{
-    auditId: number;
-    assetCode: string;
-    scannedLocation: string;
-    scanSource: string;
-    scannedAt: string;
-  }>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('gebze_offline_audit_scans') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [offlineQueue, setOfflineQueue] = useState<OfflineScanItem[]>([]);
+
+  // IndexedDB Kuyruğunu Başlat
+  useEffect(() => {
+    offlineQueueDb.getAllScans(auditId || undefined).then((scans) => {
+      setOfflineQueue(scans);
+    });
+  }, [auditId]);
 
   // Online / Offline listener
   useEffect(() => {
@@ -226,7 +222,7 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
     }
   }, [isOpen]);
 
-  // Çevrimdışı Kuyruğu Senkronize Etme Fonksiyonu
+  // Çevrimdışı Kuyruğu Senkronize Etme Fonksiyonu (IndexedDB üzerinden)
   const syncOfflineQueue = async () => {
     if (offlineQueue.length === 0) {
       showToast('Senkronize edilecek çevrimdışı okutma bulunmuyor.', 'info');
@@ -234,7 +230,6 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
     }
     setIsSyncing(true);
     let successCount = 0;
-    const remaining: typeof offlineQueue = [];
 
     for (const item of offlineQueue) {
       try {
@@ -243,15 +238,16 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
           scannedLocation: item.scannedLocation,
           scanSource: item.scanSource,
         });
+        if (item.id != null) {
+          await offlineQueueDb.removeScan(item.id);
+        }
         successCount++;
       } catch {
-        remaining.push(item);
+        // İletilemeyen kayıt IndexedDB kuyruğunda kalır
       }
     }
 
-    try {
-      localStorage.setItem('gebze_offline_audit_scans', JSON.stringify(remaining));
-    } catch {}
+    const remaining = await offlineQueueDb.getAllScans(auditId || undefined);
     setOfflineQueue(remaining);
     setIsSyncing(false);
 
@@ -270,7 +266,7 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
     const cleanCode = codeToScan.trim().toUpperCase();
     const source = activeTab === 'CAMERA' ? 'CAMERA' : scanMethod;
 
-    // Eğer çevrimdışıysa doğrudan yerel kuyruğa yaz
+    // Eğer çevrimdışıysa doğrudan IndexedDB yerel kuyruğuna yaz
     if (!isOnline) {
       const offlineItem = {
         auditId,
@@ -279,13 +275,11 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
         scanSource: source,
         scannedAt: new Date().toISOString(),
       };
-      const updatedQueue = [...offlineQueue, offlineItem];
-      try {
-        localStorage.setItem('gebze_offline_audit_scans', JSON.stringify(updatedQueue));
-      } catch {}
+      await offlineQueueDb.addScan(offlineItem);
+      const updatedQueue = await offlineQueueDb.getAllScans(auditId || undefined);
       setOfflineQueue(updatedQueue);
       if (soundEnabled) playAudioFeedback('SUCCESS');
-      showToast(`${cleanCode} çevrimdışı kuyruğa kaydedildi (${updatedQueue.length} adet bekliyor).`, 'info');
+      showToast(`${cleanCode} çevrimdışı IndexedDB kuyruğuna kaydedildi (${updatedQueue.length} adet bekliyor).`, 'info');
       setAssetCode('');
       return;
     }

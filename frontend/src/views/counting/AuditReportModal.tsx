@@ -128,7 +128,7 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
               TAŞINIR SAYIM TUTANAĞI VE SAYIM DÖKÜM CETVELİ
             </div>
             <div className="text-xs text-slate-500 mt-0.5">
-              Taşınır Mal Yönetmeliği Madde 32 ve 33 Uyarınca Düzenlenmiştir
+              Taslak Sayım Şablonu — Sayım Kurulu ve Taşınır Kayıt Yetkilisi Onayına Tabidir
             </div>
           </div>
 
