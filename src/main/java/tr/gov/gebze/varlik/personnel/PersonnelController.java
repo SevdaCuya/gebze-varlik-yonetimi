@@ -32,6 +32,11 @@ public class PersonnelController {
         this.auditService = auditService;
     }
 
+    private boolean isAdmin() {
+        var user = tenantQueryScope.getCurrentUser();
+        return user != null && "ADMIN".equalsIgnoreCase(user.getRole());
+    }
+
     @GetMapping
     public PageResponse<Personnel> getAll(
             @RequestParam(name = "departmentId", required = false) Long departmentId,
@@ -46,6 +51,7 @@ public class PersonnelController {
     ) {
         String searchQuery = (searchQueryParam != null && !searchQueryParam.isBlank()) ? searchQueryParam : q;
         String sortParam = (sortBy != null && !sortBy.isBlank()) ? sortBy : sort;
+        boolean admin = isAdmin();
 
         if (tenantQueryScope.isDeptManager()) {
             departmentId = tenantQueryScope.getDepartmentId();
@@ -62,12 +68,20 @@ public class PersonnelController {
                 return PageResponse.of(List.of(), 0, 0, size);
             }
         }
-        return service.findPage(departmentId, roomId, searchQuery, isActive, sortParam, page, size);
+        PageResponse<Personnel> result = service.findPage(departmentId, roomId, searchQuery, isActive, sortParam, page, size);
+        if (!admin) {
+            List<Personnel> maskedList = result.content().stream()
+                    .map(Personnel::withMaskedContact)
+                    .toList();
+            return PageResponse.of(maskedList, result.totalElements(), result.currentPage(), result.pageSize());
+        }
+        return result;
     }
 
     @GetMapping("/{id}")
     public Personnel getById(@PathVariable Long id) {
         Personnel p = service.findById(id);
+        boolean admin = isAdmin();
         if (tenantQueryScope.isDeptManager()) {
             Long userDeptId = tenantQueryScope.getDepartmentId();
             if (userDeptId == null || !userDeptId.equals(p.departmentId())) {
@@ -77,6 +91,12 @@ public class PersonnelController {
             Long userPersId = tenantQueryScope.getPersonnelId();
             if (userPersId == null || !userPersId.equals(id)) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "Yalnızca kendi personel kaydınıza erişebilirsiniz.");
+            }
+        }
+        if (!admin) {
+            Long userPersId = tenantQueryScope.getPersonnelId();
+            if (userPersId == null || !userPersId.equals(id)) {
+                p = p.withMaskedContact();
             }
         }
         return p;

@@ -41,6 +41,31 @@ Sistemde kişisel verilerin yetkisiz kişilerin veya üçüncü tarafların ekra
 | **Sistem Güvenlik ve Audit Logları** | 2 Yıl | 5651 sayılı Kanun ve Siber Güvenlik Standartları | Güvenli Silme (Crypto-shredding / Periyodik Temizlik) |
 | **Pasife Alınmış Personel Kayıtları** | 10 Yıl | Hizmet Takibi ve Geçmiş Zimmet Sorumluluğu | Soft-Delete (`is_deleted=1`, kişisel alanlar maskeli) |
 
+### 4.1. Denetim İzi Değiştirilemezlik Tetiği (Trigger) ile Yasal İmha Çelişkisinin Çözümü
+
+V15 sürümünde devreye alınan `trg_system_audit_logs_immutable` tetikleyicisi, denetim izlerinin geriye dönük tahrif edilmesini (UPDATE/DELETE) kesin olarak engellemektedir. Ancak 5651 ve KVKK gereği 2 yıllık yasal saklama süresi dolan kayıtların imhası gerektiğinde çelişki doğmaması için V20 (prod: V5) migrasyonu ile yetkili bağlam denetimi (`SYS_CONTEXT`) mimarisi eklenmiştir:
+
+```sql
+CREATE OR REPLACE TRIGGER trg_system_audit_logs_immutable
+BEFORE UPDATE OR DELETE ON system_audit_logs
+FOR EACH ROW
+BEGIN
+    IF DELETING THEN
+        IF SYS_CONTEXT('GEBZE_AUDIT_CTX', 'PURGE_AUTHORIZED') = 'TRUE' THEN
+            RETURN; -- Yalnızca yetkili bakım prosedürü tarafından silmeye izin ver
+        END IF;
+    END IF;
+    RAISE_APPLICATION_ERROR(-20001, 'Denetim günlüğü kayıtları değiştirilemez veya yetkisiz silinemez (Immutability Violation).');
+END;
+/
+```
+
+**Yıllık / Periyodik İmha Prosedürü (DBA / Batch Job)**:
+1. Yalnızca DBA veya yetkili saklama job'ı tarafından Oracle oturumunda `DBMS_SESSION.SET_CONTEXT('GEBZE_AUDIT_CTX', 'PURGE_AUTHORIZED', 'TRUE');` bağlamı açılır.
+2. 2 yılı (`SYSTIMESTAMP - INTERVAL '2' YEAR`) aşan loglar silinir veya güvenli soğuk depolamaya aktarılır.
+3. İşlem tamamlandığında bağlam kapatılır (`DBMS_SESSION.SET_CONTEXT('GEBZE_AUDIT_CTX', 'PURGE_AUTHORIZED', 'FALSE');`).
+4. Doğrudan SQL istemcisinden, web servislerinden veya uygulama kullanıcılarından gönderilen hiçbir DELETE veya UPDATE işlemi bu bağlama sahip olamayacağı için denetim izinin değiştirilemezlik (WORM) garantisi bozulmadan yasal imha gerçekleştirilir.
+
 ---
 
 ## 5. İlgili Kişi Hakları ve Başvuru Usulü

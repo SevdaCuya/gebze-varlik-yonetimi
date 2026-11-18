@@ -1,5 +1,7 @@
 package tr.gov.gebze.varlik.personnel;
 
+import tr.gov.gebze.varlik.common.KvkkMasker;
+
 public record Personnel(
         Long id,
         String registrationNumber,
@@ -18,5 +20,25 @@ public record Personnel(
         String email,
         Integer isActive
 ) {
+    public Personnel withMaskedContact() {
+        return new Personnel(
+                id,
+                registrationNumber,
+                firstName,
+                lastName,
+                fullName,
+                title,
+                departmentId,
+                departmentName,
+                subUnitId,
+                subUnitName,
+                roomId,
+                roomNumber,
+                roomName,
+                KvkkMasker.maskPhone(phone),
+                KvkkMasker.maskEmail(email),
+                isActive
+        );
+    }
 }
 
