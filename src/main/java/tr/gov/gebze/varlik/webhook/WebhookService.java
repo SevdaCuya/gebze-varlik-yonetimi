@@ -60,8 +60,7 @@ public class WebhookService {
                         rs.getString("last_delivery_at"),
                         rs.getObject("last_status_code") != null ? rs.getInt("last_status_code") : null,
                         rs.getString("created_by"),
-                        rs.getString("created_at")
-                ))
+                        rs.getString("created_at")))
                 .list();
     }
 
@@ -87,8 +86,7 @@ public class WebhookService {
                         rs.getString("last_delivery_at"),
                         rs.getObject("last_status_code") != null ? rs.getInt("last_status_code") : null,
                         rs.getString("created_by"),
-                        rs.getString("created_at")
-                ))
+                        rs.getString("created_at")))
                 .optional();
     }
 
@@ -114,15 +112,16 @@ public class WebhookService {
                         rs.getString("response_body"),
                         rs.getInt("is_success") == 1,
                         rs.getObject("duration_ms") != null ? rs.getLong("duration_ms") : null,
-                        rs.getString("attempt_time")
-                ))
+                        rs.getString("attempt_time")))
                 .list();
     }
 
     @Transactional
-    public WebhookSubscription createSubscription(String targetUrl, String secretKey, String subscribedEvents, String description, String createdBy) {
+    public WebhookSubscription createSubscription(String targetUrl, String secretKey, String subscribedEvents,
+            String description, String createdBy) {
         if (targetUrl == null || !targetUrl.startsWith("http")) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçerli bir webhook hedef URL'si (http/https) girilmelidir.");
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Geçerli bir webhook hedef URL'si (http/https) girilmelidir.");
         }
         if (subscribedEvents == null || subscribedEvents.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "En az bir olay tipi seçilmelidir.");
@@ -150,7 +149,8 @@ public class WebhookService {
     }
 
     @Transactional
-    public WebhookSubscription updateSubscription(Long id, String targetUrl, String subscribedEvents, String description, Boolean isActive) {
+    public WebhookSubscription updateSubscription(Long id, String targetUrl, String subscribedEvents,
+            String description, Boolean isActive) {
         WebhookSubscription sub = findSubscriptionById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Webhook aboneliği bulunamadı: " + id));
 
@@ -203,8 +203,7 @@ public class WebhookService {
                                 rs.getInt("is_active") == 1,
                                 rs.getInt("failure_count"),
                                 null, null,
-                                rs.getString("created_by"), null
-                        ))
+                                rs.getString("created_by"), null))
                         .list();
 
                 for (WebhookSubscription sub : activeSubs) {
@@ -218,14 +217,14 @@ public class WebhookService {
 
     public Map<String, Object> testPing(Long subscriptionId) {
         WebhookSubscription sub = findSubscriptionById(subscriptionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Webhook aboneliği bulunamadı: " + idString(subscriptionId)));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
+                        "Webhook aboneliği bulunamadı: " + idString(subscriptionId)));
 
         Map<String, Object> testData = Map.of(
                 "action", "PING_TEST",
                 "message", "Gebze Belediyesi EKYS webhook bağlantı doğrulama testi.",
                 "subscriptionId", sub.id(),
-                "timestamp", Instant.now().toString()
-        );
+                "timestamp", Instant.now().toString());
 
         return sendWebhook(sub, "EVENT_PING", testData);
     }
@@ -237,8 +236,7 @@ public class WebhookService {
                 "eventType", eventType,
                 "timestamp", Instant.now().toString(),
                 "publisher", "GEBZE_EKYS",
-                "data", data
-        ));
+                "data", data));
 
         String signature = calculateHmacSha256(sub.secretKey(), payloadJson);
         int statusCode = 0;
@@ -256,15 +254,18 @@ public class WebhookService {
                     .POST(HttpRequest.BodyPublishers.ofString(payloadJson, StandardCharsets.UTF_8))
                     .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = httpClient.send(request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             statusCode = response.statusCode();
             responseBody = response.body() != null ? response.body() : "";
-            if (responseBody.length() > 900) responseBody = responseBody.substring(0, 900) + "...";
+            if (responseBody.length() > 900)
+                responseBody = responseBody.substring(0, 900) + "...";
             isSuccess = statusCode >= 200 && statusCode < 300;
         } catch (Exception ex) {
             statusCode = 500;
             responseBody = "İletişim hatası: " + ex.getMessage();
-            if (responseBody.length() > 900) responseBody = responseBody.substring(0, 900);
+            if (responseBody.length() > 900)
+                responseBody = responseBody.substring(0, 900);
             isSuccess = false;
         }
 
@@ -272,10 +273,11 @@ public class WebhookService {
 
         // Log kaydı
         try {
-            jdbcClient.sql("""
-                        INSERT INTO webhook_delivery_logs (subscription_id, event_type, payload, response_status, response_body, is_success, duration_ms)
-                        VALUES (:subId, :evt, :pld, :status, :resp, :succ, :dur)
-                    """)
+            jdbcClient
+                    .sql("""
+                                INSERT INTO webhook_delivery_logs (subscription_id, event_type, payload, response_status, response_body, is_success, duration_ms)
+                                VALUES (:subId, :evt, :pld, :status, :resp, :succ, :dur)
+                            """)
                     .param("subId", sub.id())
                     .param("evt", eventType)
                     .param("pld", payloadJson)
@@ -305,8 +307,7 @@ public class WebhookService {
                 "statusCode", statusCode,
                 "durationMs", duration,
                 "response", responseBody,
-                "signatureSent", "sha256=" + signature
-        );
+                "signatureSent", "sha256=" + signature);
     }
 
     public static String calculateHmacSha256(String secret, String data) {
@@ -335,7 +336,8 @@ public class WebhookService {
         StringBuilder sb = new StringBuilder("{");
         boolean first = true;
         for (var entry : map.entrySet()) {
-            if (!first) sb.append(",");
+            if (!first)
+                sb.append(",");
             sb.append("\"").append(entry.getKey()).append("\":");
             if (entry.getValue() instanceof String s) {
                 sb.append("\"").append(escapeJson(s)).append("\"");
@@ -344,7 +346,8 @@ public class WebhookService {
             } else if (entry.getValue() instanceof Map<?, ?> m) {
                 sb.append(serializeJson((Map<String, Object>) m));
             } else {
-                sb.append("\"").append(entry.getValue() != null ? escapeJson(entry.getValue().toString()) : "").append("\"");
+                sb.append("\"").append(entry.getValue() != null ? escapeJson(entry.getValue().toString()) : "")
+                        .append("\"");
             }
             first = false;
         }
