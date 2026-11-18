@@ -1,6 +1,6 @@
 # Gebze Belediyesi Varlık Yönetimi (Başlangıç İskeleti)
 
-Bu depo, **Gebze Belediyesi Varlık Yönetimi** uygulamasının stajyer geliştirici ekibi tarafından ortaklaşa geliştirilmesi için hazırlanmış temiz, sade ve Git’e hazır **başlangıç iskeletidir**.
+Bu depo, **Gebze Belediyesi Varlık Yönetimi** uygulamasının stajyer geliştirici tarafından geliştirilmesi için hazırlanmış temiz, sade ve Git’e hazır **başlangıç iskeletidir**.
 
 ---
 
