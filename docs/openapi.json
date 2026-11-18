@@ -113,6 +113,179 @@
         }
       }
     },
+    "/api/approvals": {
+      "get": {
+        "tags": [
+          "Dört Göz Onay Süreçleri"
+        ],
+        "summary": "listRequests (GET /api/approvals)",
+        "description": "Onay akışları ve komisyon kararları listeleme\n\n* **Kontrol Eden**: `ApprovalWorkflowController.listRequests`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_ApprovalWorkflowController_listRequests_2",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Dört Göz Onay Süreçleri"
+        ],
+        "summary": "createRequest (POST /api/approvals)",
+        "description": "Yeni onay akışı talebi başlatma\n\n* **Kontrol Eden**: `ApprovalWorkflowController.createRequest`\n* **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_ApprovalWorkflowController_createRequest_3",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "createRequest istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/approvals/{id}": {
+      "get": {
+        "tags": [
+          "Dört Göz Onay Süreçleri"
+        ],
+        "summary": "getRequestById (GET /api/approvals/{id})",
+        "description": "Onay akışları ve komisyon kararları listeleme\n\n* **Kontrol Eden**: `ApprovalWorkflowController.getRequestById`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_ApprovalWorkflowController_getRequestById_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
+    "/api/approvals/{id}/decide": {
+      "post": {
+        "tags": [
+          "Dört Göz Onay Süreçleri"
+        ],
+        "summary": "decideRequest (POST /api/approvals/{id}/decide)",
+        "description": "Dört göz onay kararını verme (Kabul/Ret)\n\n* **Kontrol Eden**: `ApprovalWorkflowController.decideRequest`\n* **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_ApprovalWorkflowController_decideRequest_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "decideRequest istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/approvals/{id}/disposal-report": {
+      "get": {
+        "tags": [
+          "Dört Göz Onay Süreçleri"
+        ],
+        "summary": "getDisposalReport (GET /api/approvals/{id}/disposal-report)",
+        "description": "Onay akışları ve komisyon kararları listeleme\n\n* **Kontrol Eden**: `ApprovalWorkflowController.getDisposalReport`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_ApprovalWorkflowController_getDisposalReport_6",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
     "/api/assets": {
       "get": {
         "tags": [
@@ -120,7 +293,7 @@
         ],
         "summary": "listAssets (GET /api/assets)",
         "description": "Varlık sayfalı arama ve listeleme\n\n* **Kontrol Eden**: `AssetController.listAssets`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AssetController_listAssets_2",
+        "operationId": "get_AssetController_listAssets_7",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -142,7 +315,7 @@
         ],
         "summary": "createAsset (POST /api/assets)",
         "description": "Yeni demirbaş varlık kaydı\n\n* **Kontrol Eden**: `AssetController.createAsset`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssetController_createAsset_3",
+        "operationId": "post_AssetController_createAsset_8",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -177,7 +350,7 @@
         ],
         "summary": "deleteAsset (DELETE /api/assets/{id})",
         "description": "Varlığı pasife alma ve kayıttan düşme\n\n* **Kontrol Eden**: `AssetController.deleteAsset`\n* **Yetki Kuralı**: Yalnızca ADMIN (Varlık Arşivleme / Düşüm)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_AssetController_deleteAsset_4",
+        "operationId": "delete_AssetController_deleteAsset_9",
         "parameters": [
           {
             "name": "id",
@@ -210,7 +383,7 @@
         ],
         "summary": "getAssetDetail (GET /api/assets/{id})",
         "description": "Varlık detay / geçiş / barkod arama\n\n* **Kontrol Eden**: `AssetController.getAssetDetail`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AssetController_getAssetDetail_5",
+        "operationId": "get_AssetController_getAssetDetail_10",
         "parameters": [
           {
             "name": "id",
@@ -243,7 +416,7 @@
         ],
         "summary": "updateAsset (PUT /api/assets/{id})",
         "description": "Varlık bilgilerini güncelleme\n\n* **Kontrol Eden**: `AssetController.updateAsset`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "put_AssetController_updateAsset_6",
+        "operationId": "put_AssetController_updateAsset_11",
         "parameters": [
           {
             "name": "id",
@@ -282,6 +455,41 @@
         }
       }
     },
+    "/api/assets/{id}/dossier": {
+      "get": {
+        "tags": [
+          "Demirbaş ve Varlık Yönetimi"
+        ],
+        "summary": "getAssetDossier (GET /api/assets/{id}/dossier)",
+        "description": "Varlık detay / geçiş / barkod arama\n\n* **Kontrol Eden**: `AssetController.getAssetDossier`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_AssetController_getAssetDossier_12",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
     "/api/assets/{id}/transfer": {
       "post": {
         "tags": [
@@ -289,7 +497,7 @@
         ],
         "summary": "transferAsset (POST /api/assets/{id}/transfer)",
         "description": "Varlık konum / birim transferi\n\n* **Kontrol Eden**: `AssetController.transferAsset`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssetController_transferAsset_7",
+        "operationId": "post_AssetController_transferAsset_13",
         "parameters": [
           {
             "name": "id",
@@ -335,7 +543,7 @@
         ],
         "summary": "transitionAsset (POST /api/assets/{id}/transition)",
         "description": "Yaşam döngüsü durum geçişi\n\n* **Kontrol Eden**: `AssetController.transitionAsset`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssetController_transitionAsset_8",
+        "operationId": "post_AssetController_transitionAsset_14",
         "parameters": [
           {
             "name": "id",
@@ -381,7 +589,7 @@
         ],
         "summary": "getAvailableTransitions (GET /api/assets/{id}/transitions)",
         "description": "Varlık detay / geçiş / barkod arama\n\n* **Kontrol Eden**: `AssetController.getAvailableTransitions`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AssetController_getAvailableTransitions_9",
+        "operationId": "get_AssetController_getAvailableTransitions_15",
         "parameters": [
           {
             "name": "id",
@@ -416,7 +624,7 @@
         ],
         "summary": "exportAssets (GET /api/assets/export)",
         "description": "Varlık listesini CSV formatında dışa aktarma\n\n* **Kontrol Eden**: `AssetController.exportAssets`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_AssetController_exportAssets_10",
+        "operationId": "get_AssetController_exportAssets_16",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -440,7 +648,7 @@
         ],
         "summary": "exportTemplate (GET /api/assets/export-template)",
         "description": "Varlık Excel toplu aktarım şablonu indirme\n\n* **Kontrol Eden**: `BulkImportController.exportTemplate`\n* **Yetki Kuralı**: ADMIN ve DEPT_MANAGER\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "get_BulkImportController_exportTemplate_11",
+        "operationId": "get_BulkImportController_exportTemplate_17",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -464,7 +672,7 @@
         ],
         "summary": "commitImport (POST /api/assets/import/commit)",
         "description": "Toplu varlık aktarımını veritabanına kaydetme\n\n* **Kontrol Eden**: `BulkImportController.commitImport`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_BulkImportController_commitImport_12",
+        "operationId": "post_BulkImportController_commitImport_18",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -499,7 +707,7 @@
         ],
         "summary": "validateImport (POST /api/assets/import/validate)",
         "description": "Varlık Excel dosyasını doğrulama\n\n* **Kontrol Eden**: `BulkImportController.validateImport`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_BulkImportController_validateImport_13",
+        "operationId": "post_BulkImportController_validateImport_19",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -534,7 +742,7 @@
         ],
         "summary": "lookupAsset (GET /api/assets/lookup)",
         "description": "Varlık detay / geçiş / barkod arama\n\n* **Kontrol Eden**: `AssetController.lookupAsset`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AssetController_lookupAsset_14",
+        "operationId": "get_AssetController_lookupAsset_20",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -558,7 +766,7 @@
         ],
         "summary": "listAssignments (GET /api/assignments)",
         "description": "Zimmet fişleri ve geçmişi listeleme\n\n* **Kontrol Eden**: `AssignmentController.listAssignments`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmet Kayıtları\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AssignmentController_listAssignments_15",
+        "operationId": "get_AssignmentController_listAssignments_21",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -580,7 +788,7 @@
         ],
         "summary": "createAssignment (POST /api/assignments)",
         "description": "Personele yeni demirbaş zimmetleme\n\n* **Kontrol Eden**: `AssignmentController.createAssignment`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssignmentController_createAssignment_16",
+        "operationId": "post_AssignmentController_createAssignment_22",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -608,6 +816,98 @@
         }
       }
     },
+    "/api/assignments/{id}/accept": {
+      "post": {
+        "tags": [
+          "Zimmet ve Dijital Tutanak"
+        ],
+        "summary": "acceptAssignment (POST /api/assignments/{id}/accept)",
+        "description": "Personele yeni demirbaş zimmetleme\n\n* **Kontrol Eden**: `AssignmentController.acceptAssignment`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_AssignmentController_acceptAssignment_23",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "acceptAssignment istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assignments/{id}/reject": {
+      "post": {
+        "tags": [
+          "Zimmet ve Dijital Tutanak"
+        ],
+        "summary": "rejectAssignment (POST /api/assignments/{id}/reject)",
+        "description": "Personele yeni demirbaş zimmetleme\n\n* **Kontrol Eden**: `AssignmentController.rejectAssignment`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_AssignmentController_rejectAssignment_24",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "rejectAssignment istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assignments/{id}/return": {
       "post": {
         "tags": [
@@ -615,7 +915,7 @@
         ],
         "summary": "returnAssignment (POST /api/assignments/{id}/return)",
         "description": "Zimmet iadesi ve fiş sonlandırma\n\n* **Kontrol Eden**: `AssignmentController.returnAssignment`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssignmentController_returnAssignment_17",
+        "operationId": "post_AssignmentController_returnAssignment_25",
         "parameters": [
           {
             "name": "id",
@@ -661,7 +961,7 @@
         ],
         "summary": "listAuditLogs (GET /api/audit-logs)",
         "description": "Sistem güvenlik ve işlem denetim günlüğü listesi\n\n* **Kontrol Eden**: `EnterpriseController.listAuditLogs`\n* **Yetki Kuralı**: Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi)\n* **İzin Verilen Roller**: ADMIN, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listAuditLogs_18",
+        "operationId": "get_EnterpriseController_listAuditLogs_26",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -685,7 +985,7 @@
         ],
         "summary": "listAudits (GET /api/audits)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listAudits`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listAudits_19",
+        "operationId": "get_EnterpriseController_listAudits_27",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -706,8 +1006,8 @@
           "Kurumsal Entegrasyon ve Uyarılar"
         ],
         "summary": "createAudit (POST /api/audits)",
-        "description": "Yeni sayım kampanyası başlatma\n\n* **Kontrol Eden**: `EnterpriseController.createAudit`\n* **Yetki Kuralı**: ADMIN ve DEPT_MANAGER sayım kampanyası başlatabilir\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_EnterpriseController_createAudit_100",
+        "description": "Kurumsal modül işlem kaydı\n\n* **Kontrol Eden**: `EnterpriseController.createAudit`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_EnterpriseController_createAudit_28",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -735,6 +1035,52 @@
         }
       }
     },
+    "/api/audits/{id}/complete": {
+      "post": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "completeAudit (POST /api/audits/{id}/complete)",
+        "description": "Kurumsal modül işlem kaydı\n\n* **Kontrol Eden**: `EnterpriseController.completeAudit`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_EnterpriseController_completeAudit_29",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "completeAudit istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/audits/{id}/reconciliation": {
       "get": {
         "tags": [
@@ -742,7 +1088,42 @@
         ],
         "summary": "getAuditReconciliation (GET /api/audits/{id}/reconciliation)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getAuditReconciliation`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getAuditReconciliation_20",
+        "operationId": "get_EnterpriseController_getAuditReconciliation_30",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
+    "/api/audits/{id}/report": {
+      "get": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "getAuditReport (GET /api/audits/{id}/report)",
+        "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getAuditReport`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
+        "operationId": "get_EnterpriseController_getAuditReport_31",
         "parameters": [
           {
             "name": "id",
@@ -777,7 +1158,7 @@
         ],
         "summary": "addAuditScan (POST /api/audits/{id}/scan)",
         "description": "Saha sayımında barkod okutma ve sayım kaydı ekleme\n\n* **Kontrol Eden**: `EnterpriseController.addAuditScan`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük sayım seansı; ADMIN: Tüm sayımlar\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_EnterpriseController_addAuditScan_21",
+        "operationId": "post_EnterpriseController_addAuditScan_32",
         "parameters": [
           {
             "name": "id",
@@ -823,7 +1204,7 @@
         ],
         "summary": "listAuditScans (GET /api/audits/{id}/scans)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listAuditScans`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listAuditScans_22",
+        "operationId": "get_EnterpriseController_listAuditScans_33",
         "parameters": [
           {
             "name": "id",
@@ -858,7 +1239,7 @@
         ],
         "summary": "changePassword (POST /api/auth/change-password)",
         "description": "Kullanıcı kendi parolasını değiştirme\n\n* **Kontrol Eden**: `AuthController.changePassword`\n* **Yetki Kuralı**: Kendi Oturumu / Hesabı\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "post_AuthController_changePassword_23",
+        "operationId": "post_AuthController_changePassword_34",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -893,7 +1274,7 @@
         ],
         "summary": "getDemoUsers (GET /api/auth/demo-users)",
         "description": "Geliştirme test hesapları listesi\n\n* **Kontrol Eden**: `AuthController.getDemoUsers`\n* **Yetki Kuralı**: Genel (Herkese Açık)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER, ANONYMOUS",
-        "operationId": "get_AuthController_getDemoUsers_24",
+        "operationId": "get_AuthController_getDemoUsers_35",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -917,7 +1298,7 @@
         ],
         "summary": "login (POST /api/auth/login)",
         "description": "Kullanıcı oturum açma\n\n* **Kontrol Eden**: `AuthController.login`\n* **Yetki Kuralı**: Genel (Kimlik Doğrulama)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER, ANONYMOUS",
-        "operationId": "post_AuthController_login_25",
+        "operationId": "post_AuthController_login_36",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -952,7 +1333,7 @@
         ],
         "summary": "logout (POST /api/auth/logout)",
         "description": "Oturumu kapatma\n\n* **Kontrol Eden**: `AuthController.logout`\n* **Yetki Kuralı**: Kendi Oturumu / Hesabı\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "post_AuthController_logout_26",
+        "operationId": "post_AuthController_logout_37",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -987,7 +1368,7 @@
         ],
         "summary": "currentSession (GET /api/auth/me)",
         "description": "Aktif oturum bilgisi\n\n* **Kontrol Eden**: `AuthController.currentSession`\n* **Yetki Kuralı**: Kendi Oturumu / Hesabı\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AuthController_currentSession_27",
+        "operationId": "get_AuthController_currentSession_38",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1011,7 +1392,7 @@
         ],
         "summary": "getAllBuildings (GET /api/buildings)",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getAllBuildings`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getAllBuildings_28",
+        "operationId": "get_HierarchyController_getAllBuildings_39",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1033,7 +1414,7 @@
         ],
         "summary": "createBuilding (POST /api/buildings)",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.createBuilding`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_HierarchyController_createBuilding_29",
+        "operationId": "post_HierarchyController_createBuilding_40",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1068,7 +1449,7 @@
         ],
         "summary": "deleteBuilding (DELETE /api/buildings/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.deleteBuilding`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_HierarchyController_deleteBuilding_30",
+        "operationId": "delete_HierarchyController_deleteBuilding_41",
         "parameters": [
           {
             "name": "id",
@@ -1101,7 +1482,7 @@
         ],
         "summary": "getBuildingById (GET /api/buildings/{id})",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getBuildingById`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getBuildingById_31",
+        "operationId": "get_HierarchyController_getBuildingById_42",
         "parameters": [
           {
             "name": "id",
@@ -1134,7 +1515,7 @@
         ],
         "summary": "updateBuilding (PUT /api/buildings/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.updateBuilding`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "put_HierarchyController_updateBuilding_32",
+        "operationId": "put_HierarchyController_updateBuilding_43",
         "parameters": [
           {
             "name": "id",
@@ -1180,7 +1561,7 @@
         ],
         "summary": "getAllCategories (GET /api/categories)",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getAllCategories`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getAllCategories_33",
+        "operationId": "get_HierarchyController_getAllCategories_44",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1204,7 +1585,7 @@
         ],
         "summary": "getSummary (GET /api/dashboard)",
         "description": "Ana kontrol paneli gösterge ve özet istatistikleri\n\n* **Kontrol Eden**: `DashboardController.getSummary`\n* **Yetki Kuralı**: Kullanıcı Rolü ve Müdürlüğüne Göre Dinamik KPI Özeti\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_DashboardController_getSummary_34",
+        "operationId": "get_DashboardController_getSummary_45",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1228,7 +1609,7 @@
         ],
         "summary": "getAllDepartments (GET /api/departments)",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getAllDepartments`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getAllDepartments_35",
+        "operationId": "get_HierarchyController_getAllDepartments_46",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1250,7 +1631,7 @@
         ],
         "summary": "createDepartment (POST /api/departments)",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.createDepartment`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_HierarchyController_createDepartment_36",
+        "operationId": "post_HierarchyController_createDepartment_47",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1285,7 +1666,7 @@
         ],
         "summary": "deleteDepartment (DELETE /api/departments/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.deleteDepartment`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_HierarchyController_deleteDepartment_37",
+        "operationId": "delete_HierarchyController_deleteDepartment_48",
         "parameters": [
           {
             "name": "id",
@@ -1318,7 +1699,7 @@
         ],
         "summary": "getDepartmentById (GET /api/departments/{id})",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getDepartmentById`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getDepartmentById_38",
+        "operationId": "get_HierarchyController_getDepartmentById_49",
         "parameters": [
           {
             "name": "id",
@@ -1351,7 +1732,7 @@
         ],
         "summary": "updateDepartment (PUT /api/departments/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.updateDepartment`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "put_HierarchyController_updateDepartment_39",
+        "operationId": "put_HierarchyController_updateDepartment_50",
         "parameters": [
           {
             "name": "id",
@@ -1397,7 +1778,7 @@
         ],
         "summary": "listDocuments (GET /api/documents)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listDocuments`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listDocuments_40",
+        "operationId": "get_EnterpriseController_listDocuments_51",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1414,6 +1795,111 @@
         }
       }
     },
+    "/api/documents/{id}": {
+      "delete": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "deleteDocument (DELETE /api/documents/{id})",
+        "description": "Kurumsal modül işlem kaydı\n\n* **Kontrol Eden**: `EnterpriseController.deleteDocument`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "delete_EnterpriseController_deleteDocument_52",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
+    "/api/documents/{id}/file": {
+      "get": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "downloadDocumentFile (GET /api/documents/{id}/file)",
+        "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.downloadDocumentFile`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
+        "operationId": "get_EnterpriseController_downloadDocumentFile_53",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
+    "/api/documents/upload": {
+      "post": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "uploadDocument (POST /api/documents/upload)",
+        "description": "Kurumsal modül işlem kaydı\n\n* **Kontrol Eden**: `EnterpriseController.uploadDocument`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_EnterpriseController_uploadDocument_54",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "uploadDocument istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/fleet": {
       "get": {
         "tags": [
@@ -1421,7 +1907,7 @@
         ],
         "summary": "listFleet (GET /api/fleet)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listFleet`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listFleet_41",
+        "operationId": "get_EnterpriseController_listFleet_55",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1445,7 +1931,7 @@
         ],
         "summary": "updateFleetStatus (POST /api/fleet/{id}/status)",
         "description": "Araç KM, servis ve durum güncelleme\n\n* **Kontrol Eden**: `EnterpriseController.updateFleetStatus`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük araçları; ADMIN: Tüm filo\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_EnterpriseController_updateFleetStatus_42",
+        "operationId": "post_EnterpriseController_updateFleetStatus_56",
         "parameters": [
           {
             "name": "id",
@@ -1491,7 +1977,7 @@
         ],
         "summary": "getFloors (GET /api/floors)",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getFloors`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getFloors_43",
+        "operationId": "get_HierarchyController_getFloors_57",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1513,7 +1999,7 @@
         ],
         "summary": "createFloor (POST /api/floors)",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.createFloor`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_HierarchyController_createFloor_44",
+        "operationId": "post_HierarchyController_createFloor_58",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1548,7 +2034,7 @@
         ],
         "summary": "deleteFloor (DELETE /api/floors/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.deleteFloor`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_HierarchyController_deleteFloor_45",
+        "operationId": "delete_HierarchyController_deleteFloor_59",
         "parameters": [
           {
             "name": "id",
@@ -1581,7 +2067,7 @@
         ],
         "summary": "getFloorById (GET /api/floors/{id})",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getFloorById`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getFloorById_46",
+        "operationId": "get_HierarchyController_getFloorById_60",
         "parameters": [
           {
             "name": "id",
@@ -1614,7 +2100,7 @@
         ],
         "summary": "updateFloor (PUT /api/floors/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.updateFloor`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "put_HierarchyController_updateFloor_47",
+        "operationId": "put_HierarchyController_updateFloor_61",
         "parameters": [
           {
             "name": "id",
@@ -1660,7 +2146,7 @@
         ],
         "summary": "health (GET /api/health)",
         "description": "Sistem sağlık kontrolü\n\n* **Kontrol Eden**: `HealthController.health`\n* **Yetki Kuralı**: Genel (Herkese Açık)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER, ANONYMOUS",
-        "operationId": "get_HealthController_health_48",
+        "operationId": "get_HealthController_health_62",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1684,7 +2170,7 @@
         ],
         "summary": "getTree (GET /api/hierarchy/tree)",
         "description": "Kurumsal teşkilat ve lokasyon hiyerarşi ağacı\n\n* **Kontrol Eden**: `HierarchyController.getTree`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük ağacı; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getTree_49",
+        "operationId": "get_HierarchyController_getTree_63",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1708,7 +2194,7 @@
         ],
         "summary": "listMaintenances (GET /api/maintenances)",
         "description": "Bakım kayıtlarını sorgulama ve detay görüntüleme\n\n* **Kontrol Eden**: `MaintenanceController.listMaintenances`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlık Bakımları\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_MaintenanceController_listMaintenances_50",
+        "operationId": "get_MaintenanceController_listMaintenances_64",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1730,7 +2216,7 @@
         ],
         "summary": "createMaintenance (POST /api/maintenances)",
         "description": "Yeni bakım / arıza kaydı açma\n\n* **Kontrol Eden**: `MaintenanceController.createMaintenance`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlıkları; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_MaintenanceController_createMaintenance_51",
+        "operationId": "post_MaintenanceController_createMaintenance_65",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1765,7 +2251,7 @@
         ],
         "summary": "getMaintenance (GET /api/maintenances/{id})",
         "description": "Bakım kayıtlarını sorgulama ve detay görüntüleme\n\n* **Kontrol Eden**: `MaintenanceController.getMaintenance`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlık Bakımları\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_MaintenanceController_getMaintenance_52",
+        "operationId": "get_MaintenanceController_getMaintenance_66",
         "parameters": [
           {
             "name": "id",
@@ -1800,7 +2286,7 @@
         ],
         "summary": "completeMaintenance (POST /api/maintenances/{id}/complete)",
         "description": "Bakım iş emrini tamamlama ve masraf kaydı\n\n* **Kontrol Eden**: `MaintenanceController.completeMaintenance`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlıkları; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_MaintenanceController_completeMaintenance_53",
+        "operationId": "post_MaintenanceController_completeMaintenance_67",
         "parameters": [
           {
             "name": "id",
@@ -1846,7 +2332,7 @@
         ],
         "summary": "getWorkOrder (GET /api/maintenances/{id}/work-order)",
         "description": "Yazdırılabilir bakım iş emri çıktısı\n\n* **Kontrol Eden**: `MaintenanceController.getWorkOrder`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: 403\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_MaintenanceController_getWorkOrder_54",
+        "operationId": "get_MaintenanceController_getWorkOrder_68",
         "parameters": [
           {
             "name": "id",
@@ -1881,7 +2367,7 @@
         ],
         "summary": "listMovements (GET /api/movements)",
         "description": "Varlık hareket geçmişini listeleme\n\n* **Kontrol Eden**: `MovementController.listMovements`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Varlık Hareketleri\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_MovementController_listMovements_55",
+        "operationId": "get_MovementController_listMovements_69",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1903,7 +2389,7 @@
         ],
         "summary": "createMovement (POST /api/movements)",
         "description": "Manuel varlık hareket kaydı oluşturma\n\n* **Kontrol Eden**: `MovementController.createMovement`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_MovementController_createMovement_56",
+        "operationId": "post_MovementController_createMovement_70",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1931,6 +2417,30 @@
         }
       }
     },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Genel Operasyonel Servisler"
+        ],
+        "summary": "getNotifications (GET /api/notifications)",
+        "description": "Kullanıcıya ait onay, garanti, muayene ve kira bildirimleri\n\n* **Kontrol Eden**: `NotificationController.getNotifications`\n* **Yetki Kuralı**: Tüm Kimliği Doğrulanmış Roller\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_NotificationController_getNotifications_71",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
     "/api/personnel": {
       "get": {
         "tags": [
@@ -1938,7 +2448,7 @@
         ],
         "summary": "getAll (GET /api/personnel)",
         "description": "Personel listesi\n\n* **Kontrol Eden**: `PersonnelController.getAll`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Yalnızca Kendi Sicil Kaydı\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_PersonnelController_getAll_57",
+        "operationId": "get_PersonnelController_getAll_72",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1960,7 +2470,7 @@
         ],
         "summary": "create (POST /api/personnel)",
         "description": "Yeni personel tanımlama\n\n* **Kontrol Eden**: `PersonnelController.create`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_PersonnelController_create_58",
+        "operationId": "post_PersonnelController_create_73",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -1995,7 +2505,7 @@
         ],
         "summary": "delete (DELETE /api/personnel/{id})",
         "description": "Personeli pasife alma (arşivleme)\n\n* **Kontrol Eden**: `PersonnelController.delete`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "delete_PersonnelController_delete_59",
+        "operationId": "delete_PersonnelController_delete_74",
         "parameters": [
           {
             "name": "id",
@@ -2028,7 +2538,7 @@
         ],
         "summary": "getById (GET /api/personnel/{id})",
         "description": "Personel detay bilgisi\n\n* **Kontrol Eden**: `PersonnelController.getById`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Yalnızca Kendi Sicil Kaydı\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_PersonnelController_getById_60",
+        "operationId": "get_PersonnelController_getById_75",
         "parameters": [
           {
             "name": "id",
@@ -2061,7 +2571,7 @@
         ],
         "summary": "update (PUT /api/personnel/{id})",
         "description": "Personel bilgilerini güncelleme\n\n* **Kontrol Eden**: `PersonnelController.update`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "put_PersonnelController_update_61",
+        "operationId": "put_PersonnelController_update_76",
         "parameters": [
           {
             "name": "id",
@@ -2107,7 +2617,7 @@
         ],
         "summary": "exportTemplate (GET /api/personnel/export-template)",
         "description": "Personel Excel yükleme şablonu indirme\n\n* **Kontrol Eden**: `PersonnelImportController.exportTemplate`\n* **Yetki Kuralı**: ADMIN ve DEPT_MANAGER (Kendi Müdürlüğü)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "get_PersonnelImportController_exportTemplate_62",
+        "operationId": "get_PersonnelImportController_exportTemplate_77",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2131,7 +2641,7 @@
         ],
         "summary": "commitImport (POST /api/personnel/import/commit)",
         "description": "Toplu personel aktarımını onaylama ve kaydetme\n\n* **Kontrol Eden**: `PersonnelImportController.commitImport`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı satırlar reddedilir)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_PersonnelImportController_commitImport_63",
+        "operationId": "post_PersonnelImportController_commitImport_78",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2166,7 +2676,7 @@
         ],
         "summary": "validateImport (POST /api/personnel/import/validate)",
         "description": "Personel Excel dosyasını doğrulama (dry-run)\n\n* **Kontrol Eden**: `PersonnelImportController.validateImport`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı satırlar reddedilir)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_PersonnelImportController_validateImport_64",
+        "operationId": "post_PersonnelImportController_validateImport_79",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2201,7 +2711,200 @@
         ],
         "summary": "listProcurement (GET /api/procurement)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listProcurement`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listProcurement_65",
+        "operationId": "get_EnterpriseController_listProcurement_80",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
+    "/api/real-estates": {
+      "get": {
+        "tags": [
+          "Taşınmaz ve Kadastro Envanteri"
+        ],
+        "summary": "listRealEstates (GET /api/real-estates)",
+        "description": "Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme\n\n* **Kontrol Eden**: `RealEstateController.listRealEstates`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_RealEstateController_listRealEstates_81",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Taşınmaz ve Kadastro Envanteri"
+        ],
+        "summary": "createRealEstate (POST /api/real-estates)",
+        "description": "Yeni taşınmaz ve tapu kaydı ekleme\n\n* **Kontrol Eden**: `RealEstateController.createRealEstate`\n* **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "post_RealEstateController_createRealEstate_82",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "createRealEstate istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/real-estates/{id}": {
+      "delete": {
+        "tags": [
+          "Taşınmaz ve Kadastro Envanteri"
+        ],
+        "summary": "deleteRealEstate (DELETE /api/real-estates/{id})",
+        "description": "Taşınmaz kaydını silme\n\n* **Kontrol Eden**: `RealEstateController.deleteRealEstate`\n* **Yetki Kuralı**: Yalnızca ADMIN: Taşınmaz kaydını silme (Soft-delete)\n* **İzin Verilen Roller**: ADMIN",
+        "operationId": "delete_RealEstateController_deleteRealEstate_83",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Taşınmaz ve Kadastro Envanteri"
+        ],
+        "summary": "getRealEstate (GET /api/real-estates/{id})",
+        "description": "Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme\n\n* **Kontrol Eden**: `RealEstateController.getRealEstate`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
+        "operationId": "get_RealEstateController_getRealEstate_84",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Taşınmaz ve Kadastro Envanteri"
+        ],
+        "summary": "updateRealEstate (PUT /api/real-estates/{id})",
+        "description": "Taşınmaz ve kira bilgilerini güncelleme\n\n* **Kontrol Eden**: `RealEstateController.updateRealEstate`\n* **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "operationId": "put_RealEstateController_updateRealEstate_85",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "id parametresi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "updateRealEstate istek gövdesi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/data-quality": {
+      "get": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "getDataQualityReport (GET /api/reports/data-quality)",
+        "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getDataQualityReport`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
+        "operationId": "get_EnterpriseController_getDataQualityReport_86",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2225,7 +2928,7 @@
         ],
         "summary": "getDepreciationReport (GET /api/reports/depreciation)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getDepreciationReport`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getDepreciationReport_66",
+        "operationId": "get_EnterpriseController_getDepreciationReport_87",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2249,7 +2952,7 @@
         ],
         "summary": "getDisposalReport (GET /api/reports/disposal)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getDisposalReport`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getDisposalReport_67",
+        "operationId": "get_EnterpriseController_getDisposalReport_88",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2273,7 +2976,7 @@
         ],
         "summary": "exportReport (GET /api/reports/export)",
         "description": "Rapor verisini CSV formatında dışa aktarma\n\n* **Kontrol Eden**: `EnterpriseController.exportReport`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_exportReport_68",
+        "operationId": "get_EnterpriseController_exportReport_89",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2297,7 +3000,31 @@
         ],
         "summary": "getForm13Report (GET /api/reports/form13)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getForm13Report`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getForm13Report_69",
+        "operationId": "get_EnterpriseController_getForm13Report_90",
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı"
+          },
+          "401": {
+            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
+          },
+          "403": {
+            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
+          },
+          "404": {
+            "description": "İlgili kaynak bulunamadı"
+          }
+        }
+      }
+    },
+    "/api/reports/maintenance-cost": {
+      "get": {
+        "tags": [
+          "Kurumsal Entegrasyon ve Uyarılar"
+        ],
+        "summary": "getMaintenanceCostReport (GET /api/reports/maintenance-cost)",
+        "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.getMaintenanceCostReport`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
+        "operationId": "get_EnterpriseController_getMaintenanceCostReport_91",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2321,7 +3048,7 @@
         ],
         "summary": "getRooms (GET /api/rooms)",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getRooms`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getRooms_70",
+        "operationId": "get_HierarchyController_getRooms_92",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2343,7 +3070,7 @@
         ],
         "summary": "createRoom (POST /api/rooms)",
         "description": "Yeni oda / ambar tanımlama\n\n* **Kontrol Eden**: `HierarchyController.createRoom`\n* **Yetki Kuralı**: DEPT_MANAGER: Yalnızca kendi müdürlüğüne oda ekleme; ADMIN: Tüm binalar\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_HierarchyController_createRoom_71",
+        "operationId": "post_HierarchyController_createRoom_93",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2378,7 +3105,7 @@
         ],
         "summary": "deleteRoom (DELETE /api/rooms/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.deleteRoom`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_HierarchyController_deleteRoom_72",
+        "operationId": "delete_HierarchyController_deleteRoom_94",
         "parameters": [
           {
             "name": "id",
@@ -2411,7 +3138,7 @@
         ],
         "summary": "getRoomById (GET /api/rooms/{id})",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getRoomById`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getRoomById_73",
+        "operationId": "get_HierarchyController_getRoomById_95",
         "parameters": [
           {
             "name": "id",
@@ -2444,7 +3171,7 @@
         ],
         "summary": "updateRoom (PUT /api/rooms/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.updateRoom`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "put_HierarchyController_updateRoom_74",
+        "operationId": "put_HierarchyController_updateRoom_96",
         "parameters": [
           {
             "name": "id",
@@ -2490,7 +3217,7 @@
         ],
         "summary": "getAssetsInRoom (GET /api/rooms/{id}/assets)",
         "description": "Odadaki zimmetli ve kayıtlı demirbaşlar listesi\n\n* **Kontrol Eden**: `HierarchyController.getAssetsInRoom`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük odası (kapsam dışı 403); Diğer: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getAssetsInRoom_75",
+        "operationId": "get_HierarchyController_getAssetsInRoom_97",
         "parameters": [
           {
             "name": "id",
@@ -2525,7 +3252,7 @@
         ],
         "summary": "getRoomByQr (GET /api/rooms/qr/{qrCode})",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getRoomByQr`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getRoomByQr_76",
+        "operationId": "get_HierarchyController_getRoomByQr_98",
         "parameters": [
           {
             "name": "qrCode",
@@ -2560,7 +3287,7 @@
         ],
         "summary": "listSettings (GET /api/settings)",
         "description": "Sistem ayarlarını listeleme\n\n* **Kontrol Eden**: `EnterpriseController.listSettings`\n* **Yetki Kuralı**: Sistem Yapılandırması\n* **İzin Verilen Roller**: ADMIN, AUDITOR",
-        "operationId": "get_EnterpriseController_listSettings_77",
+        "operationId": "get_EnterpriseController_listSettings_99",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2582,7 +3309,7 @@
         ],
         "summary": "updateSetting (POST /api/settings)",
         "description": "Sistem ayarlarını güncelleme\n\n* **Kontrol Eden**: `EnterpriseController.updateSetting`\n* **Yetki Kuralı**: Sistem Yapılandırması\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_EnterpriseController_updateSetting_78",
+        "operationId": "post_EnterpriseController_updateSetting_100",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2617,7 +3344,7 @@
         ],
         "summary": "listStock (GET /api/stock)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listStock`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listStock_79",
+        "operationId": "get_EnterpriseController_listStock_101",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2639,7 +3366,7 @@
         ],
         "summary": "createStockItem (POST /api/stock)",
         "description": "Yeni stok kartı tanımlama\n\n* **Kontrol Eden**: `EnterpriseController.createStockItem`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlüğü; ADMIN: Tüm ambarlar\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_EnterpriseController_createStockItem_80",
+        "operationId": "post_EnterpriseController_createStockItem_102",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2674,7 +3401,7 @@
         ],
         "summary": "listStockTransactions (GET /api/stock/transactions)",
         "description": "Kurumsal operasyonel veri / rapor okuma\n\n* **Kontrol Eden**: `EnterpriseController.listStockTransactions`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_listStockTransactions_81",
+        "operationId": "get_EnterpriseController_listStockTransactions_103",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2696,7 +3423,7 @@
         ],
         "summary": "addStockTx (POST /api/stock/transactions)",
         "description": "Stok giriş / çıkış / sayım düzeltme hareketi kaydetme\n\n* **Kontrol Eden**: `EnterpriseController.addStockTx`\n* **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük stok kalemi; ADMIN: Tüm ambarlar\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_EnterpriseController_addStockTx_82",
+        "operationId": "post_EnterpriseController_addStockTx_104",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2731,7 +3458,7 @@
         ],
         "summary": "getSubUnits (GET /api/sub-units)",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getSubUnits`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getSubUnits_83",
+        "operationId": "get_HierarchyController_getSubUnits_105",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2753,7 +3480,7 @@
         ],
         "summary": "createSubUnit (POST /api/sub-units)",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.createSubUnit`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_HierarchyController_createSubUnit_84",
+        "operationId": "post_HierarchyController_createSubUnit_106",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2788,7 +3515,7 @@
         ],
         "summary": "deleteSubUnit (DELETE /api/sub-units/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.deleteSubUnit`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_HierarchyController_deleteSubUnit_85",
+        "operationId": "delete_HierarchyController_deleteSubUnit_107",
         "parameters": [
           {
             "name": "id",
@@ -2821,7 +3548,7 @@
         ],
         "summary": "getSubUnitById (GET /api/sub-units/{id})",
         "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama\n\n* **Kontrol Eden**: `HierarchyController.getSubUnitById`\n* **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_HierarchyController_getSubUnitById_86",
+        "operationId": "get_HierarchyController_getSubUnitById_108",
         "parameters": [
           {
             "name": "id",
@@ -2854,7 +3581,7 @@
         ],
         "summary": "updateSubUnit (PUT /api/sub-units/{id})",
         "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme\n\n* **Kontrol Eden**: `HierarchyController.updateSubUnit`\n* **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "put_HierarchyController_updateSubUnit_87",
+        "operationId": "put_HierarchyController_updateSubUnit_109",
         "parameters": [
           {
             "name": "id",
@@ -2900,7 +3627,7 @@
         ],
         "summary": "listUsers (GET /api/users)",
         "description": "Kullanıcıları listeleme\n\n* **Kontrol Eden**: `UserController.listUsers`\n* **Yetki Kuralı**: Sistem Yönetimi\n* **İzin Verilen Roller**: ADMIN, AUDITOR",
-        "operationId": "get_UserController_listUsers_88",
+        "operationId": "get_UserController_listUsers_110",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2922,7 +3649,7 @@
         ],
         "summary": "createUser (POST /api/users)",
         "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama\n\n* **Kontrol Eden**: `UserController.createUser`\n* **Yetki Kuralı**: Sistem Yönetimi\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_UserController_createUser_89",
+        "operationId": "post_UserController_createUser_111",
         "responses": {
           "200": {
             "description": "İşlem başarılı"
@@ -2957,7 +3684,7 @@
         ],
         "summary": "getUserById (GET /api/users/{id})",
         "description": "Kullanıcı detayını görme\n\n* **Kontrol Eden**: `UserController.getUserById`\n* **Yetki Kuralı**: Sistem Yönetimi\n* **İzin Verilen Roller**: ADMIN, AUDITOR",
-        "operationId": "get_UserController_getUserById_90",
+        "operationId": "get_UserController_getUserById_112",
         "parameters": [
           {
             "name": "id",
@@ -2990,7 +3717,7 @@
         ],
         "summary": "updateUser (PUT /api/users/{id})",
         "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama\n\n* **Kontrol Eden**: `UserController.updateUser`\n* **Yetki Kuralı**: Sistem Yönetimi\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "put_UserController_updateUser_91",
+        "operationId": "put_UserController_updateUser_113",
         "parameters": [
           {
             "name": "id",
@@ -3036,7 +3763,7 @@
         ],
         "summary": "deactivateUser (POST /api/users/{id}/deactivate)",
         "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama\n\n* **Kontrol Eden**: `UserController.deactivateUser`\n* **Yetki Kuralı**: Sistem Yönetimi\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_UserController_deactivateUser_92",
+        "operationId": "post_UserController_deactivateUser_114",
         "parameters": [
           {
             "name": "id",
@@ -3082,7 +3809,7 @@
         ],
         "summary": "resetPassword (POST /api/users/{id}/reset-password)",
         "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama\n\n* **Kontrol Eden**: `UserController.resetPassword`\n* **Yetki Kuralı**: Sistem Yönetimi\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "post_UserController_resetPassword_93",
+        "operationId": "post_UserController_resetPassword_115",
         "parameters": [
           {
             "name": "id",
@@ -3117,604 +3844,6 @@
                 "description": "resetPassword istek gövdesi"
               }
             }
-          }
-        }
-      }
-    },
-    "/api/approvals": {
-      "get": {
-        "tags": [
-          "Dört Göz Onay Süreçleri"
-        ],
-        "summary": "listRequests (GET /api/approvals)",
-        "description": "Dört göz onay talepleri listesi\n\n* **Kontrol Eden**: `ApprovalWorkflowController.listRequests`\n* **Yetki Kuralı**: Tüm roller onay taleplerini listeleyebilir\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_ApprovalWorkflowController_listRequests_94",
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Dört Göz Onay Süreçleri"
-        ],
-        "summary": "createRequest (POST /api/approvals)",
-        "description": "Yeni onay talebi oluşturma\n\n* **Kontrol Eden**: `ApprovalWorkflowController.createRequest`\n* **Yetki Kuralı**: ADMIN/DEPT_MANAGER onay talebi oluşturabilir\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_ApprovalWorkflowController_createRequest_97",
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "createRequest istek gövdesi"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/approvals/{id}": {
-      "get": {
-        "tags": [
-          "Dört Göz Onay Süreçleri"
-        ],
-        "summary": "getRequestById (GET /api/approvals/{id})",
-        "description": "Dört göz onay talebi detayı\n\n* **Kontrol Eden**: `ApprovalWorkflowController.getRequestById`\n* **Yetki Kuralı**: Tüm roller onay talebi detayını görüntüleyebilir\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_ApprovalWorkflowController_getRequestById_95",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      }
-    },
-    "/api/approvals/{id}/disposal-report": {
-      "get": {
-        "tags": [
-          "Dört Göz Onay Süreçleri"
-        ],
-        "summary": "getDisposalReport (GET /api/approvals/{id}/disposal-report)",
-        "description": "Kayıttan düşme teklif ve onay tutanağı raporu\n\n* **Kontrol Eden**: `ApprovalWorkflowController.getDisposalReport`\n* **Yetki Kuralı**: Kayıttan düşme teklif ve onay tutanağı çıktısı\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_ApprovalWorkflowController_getDisposalReport_96",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      }
-    },
-    "/api/approvals/{id}/decide": {
-      "post": {
-        "tags": [
-          "Dört Göz Onay Süreçleri"
-        ],
-        "summary": "decideRequest (POST /api/approvals/{id}/decide)",
-        "description": "Onay talebine karar verme (Onayla / Reddet)\n\n* **Kontrol Eden**: `ApprovalWorkflowController.decideRequest`\n* **Yetki Kuralı**: ADMIN veya DEPT_MANAGER karar verebilir; Dört göz kuralı zorunludur\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_ApprovalWorkflowController_decideRequest_98",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "decideRequest istek gövdesi"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/assets/{id}/dossier": {
-      "get": {
-        "tags": [
-          "Demirbaş ve Varlık Yönetimi"
-        ],
-        "summary": "getAssetDossier (GET /api/assets/{id}/dossier)",
-        "description": "Varlık tam yaşam döngüsü dosyası\n\n* **Kontrol Eden**: `AssetController.getAssetDossier`\n* **Yetki Kuralı**: Varlık tam geçmiş dosyası (Sayıştay / İç Denetim)\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_AssetController_getAssetDossier_99",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      }
-    },
-    "/api/audits/{id}/complete": {
-      "post": {
-        "tags": [
-          "Kurumsal Entegrasyon ve Uyarılar"
-        ],
-        "summary": "completeAudit (POST /api/audits/{id}/complete)",
-        "description": "Sayım kampanyasını tamamlama ve kilitleme\n\n* **Kontrol Eden**: `EnterpriseController.completeAudit`\n* **Yetki Kuralı**: ADMIN ve DEPT_MANAGER sayımı tamamlayıp kilitleyebilir\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_EnterpriseController_completeAudit_101",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "completeAudit istek gövdesi"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/audits/{id}/report": {
-      "get": {
-        "tags": [
-          "Kurumsal Entegrasyon ve Uyarılar"
-        ],
-        "summary": "getAuditReport (GET /api/audits/{id}/report)",
-        "description": "Sayım tutanağı ve döküm cetveli raporu\n\n* **Kontrol Eden**: `EnterpriseController.getAuditReport`\n* **Yetki Kuralı**: Sayım tutanağı ve döküm cetveli detay raporu\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getAuditReport_102",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      }
-    },
-    "/api/reports/data-quality": {
-      "get": {
-        "tags": [
-          "Kurumsal Entegrasyon ve Uyarılar"
-        ],
-        "summary": "getDataQualityReport (GET /api/reports/data-quality)",
-        "description": "Kurumsal veri kalitesi analizi\n\n* **Kontrol Eden**: `EnterpriseController.getDataQualityReport`\n* **Yetki Kuralı**: Veri kalitesi ve tutarlılık raporu\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getDataQualityReport_103",
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      }
-    },
-    "/api/reports/maintenance-cost": {
-      "get": {
-        "tags": [
-          "Kurumsal Entegrasyon ve Uyarılar"
-        ],
-        "summary": "getMaintenanceCostReport (GET /api/reports/maintenance-cost)",
-        "description": "Cihaz bazlı kümülatif bakım maliyeti ve hurda adaylığı analizi\n\n* **Kontrol Eden**: `EnterpriseController.getMaintenanceCostReport`\n* **Yetki Kuralı**: Bakım maliyet birikimi ve hurda adayları (%50+ eşik) raporu\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER",
-        "operationId": "get_EnterpriseController_getMaintenanceCostReport_104",
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      }
-    },
-    "/api/assignments/{id}/accept": {
-      "post": {
-        "tags": [
-          "Zimmet ve Dijital Tutanak"
-        ],
-        "summary": "acceptAssignment (POST /api/assignments/{id}/accept)",
-        "description": "Zimmet dijital teslim alma onayı ve hash üretimi\n\n* **Kontrol Eden**: `AssignmentController.acceptAssignment`\n* **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Zimmet teslim alma ve dijital tutanak onayı; STAFF/AUDITOR/VIEWER: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssignmentController_acceptAssignment_105",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "acceptAssignment istek gövdesi"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/assignments/{id}/reject": {
-      "post": {
-        "tags": [
-          "Zimmet ve Dijital Tutanak"
-        ],
-        "summary": "rejectAssignment (POST /api/assignments/{id}/reject)",
-        "description": "Zimmet teslimini gerekçeli reddetme\n\n* **Kontrol Eden**: `AssignmentController.rejectAssignment`\n* **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Zimmet teslimini reddetme; STAFF/AUDITOR/VIEWER: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_AssignmentController_rejectAssignment_106",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "rejectAssignment istek gövdesi"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/real-estates": {
-      "get": {
-        "tags": [
-          "Taşınmaz ve Kadastro Envanteri"
-        ],
-        "summary": "listRealEstates (GET /api/real-estates)",
-        "description": "Taşınmaz listeleme ve filtreleme (Ada/Parsel/2886)\n\n* **Kontrol Eden**: `RealEstateController.listRealEstates`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_RealEstateController_listRealEstates_107",
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Taşınmaz ve Kadastro Envanteri"
-        ],
-        "summary": "createRealEstate (POST /api/real-estates)",
-        "description": "Yeni belediye taşınmazı kaydı açma\n\n* **Kontrol Eden**: `RealEstateController.createRealEstate`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "post_RealEstateController_createRealEstate_109",
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "createRealEstate istek gövdesi"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/real-estates/{id}": {
-      "get": {
-        "tags": [
-          "Taşınmaz ve Kadastro Envanteri"
-        ],
-        "summary": "getRealEstate (GET /api/real-estates/{id})",
-        "description": "Tekil taşınmaz ve tapu detayları\n\n* **Kontrol Eden**: `RealEstateController.getRealEstate`\n* **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER",
-        "operationId": "get_RealEstateController_getRealEstate_108",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Taşınmaz ve Kadastro Envanteri"
-        ],
-        "summary": "updateRealEstate (PUT /api/real-estates/{id})",
-        "description": "Taşınmaz ve kiralama/tahsis bilgileri güncelleme\n\n* **Kontrol Eden**: `RealEstateController.updateRealEstate`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
-        "operationId": "put_RealEstateController_updateRealEstate_110",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "updateRealEstate istek gövdesi"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Taşınmaz ve Kadastro Envanteri"
-        ],
-        "summary": "deleteRealEstate (DELETE /api/real-estates/{id})",
-        "description": "Taşınmaz kaydını pasife alma / arşivleme\n\n* **Kontrol Eden**: `RealEstateController.deleteRealEstate`\n* **Yetki Kuralı**: ADMIN: Sadece Sistem Yöneticisi\n* **İzin Verilen Roller**: ADMIN",
-        "operationId": "delete_RealEstateController_deleteRealEstate_111",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "id parametresi"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "İşlem başarılı"
-          },
-          "401": {
-            "description": "Kimlik doğrulama başarısız (Geçersiz oturum)"
-          },
-          "403": {
-            "description": "Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)"
-          },
-          "404": {
-            "description": "İlgili kaynak bulunamadı"
           }
         }
       }

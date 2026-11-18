@@ -533,6 +533,79 @@ const matrix = endpoints.map((ep, idx) => {
             description = 'Manuel varlık hareket kaydı oluşturma';
         }
     }
+    // Approvals (Dört Göz Onay)
+    else if (path.startsWith('/api/approvals')) {
+        anon = 401;
+        if (httpMethod === 'GET') {
+            admin = 200;
+            deptManager = 200;
+            staff = 200;
+            auditor = 200;
+            viewer = 200;
+            scopeRule = 'ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler';
+            csrfRequired = false;
+            auditLogged = false;
+            description = 'Onay akışları ve komisyon kararları listeleme';
+        } else {
+            admin = 200;
+            deptManager = 200;
+            staff = 403;
+            auditor = 403;
+            viewer = 403;
+            scopeRule = 'ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama';
+            csrfRequired = true;
+            auditLogged = true;
+            description = path.includes('decide') ? 'Dört göz onay kararını verme (Kabul/Ret)' : 'Yeni onay akışı talebi başlatma';
+        }
+    }
+    // Real Estates (Taşınmaz Yönetimi)
+    else if (path.startsWith('/api/real-estates')) {
+        anon = 401;
+        if (httpMethod === 'GET') {
+            admin = 200;
+            deptManager = 200;
+            staff = 200;
+            auditor = 200;
+            viewer = 200;
+            scopeRule = 'ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar';
+            csrfRequired = false;
+            auditLogged = false;
+            description = 'Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme';
+        } else if (httpMethod === 'DELETE') {
+            admin = 200;
+            deptManager = 403;
+            staff = 403;
+            auditor = 403;
+            viewer = 403;
+            scopeRule = 'Yalnızca ADMIN: Taşınmaz kaydını silme (Soft-delete)';
+            csrfRequired = true;
+            auditLogged = true;
+            description = 'Taşınmaz kaydını silme';
+        } else {
+            admin = 200;
+            deptManager = 200;
+            staff = 403;
+            auditor = 403;
+            viewer = 403;
+            scopeRule = 'ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme';
+            csrfRequired = true;
+            auditLogged = true;
+            description = httpMethod === 'POST' ? 'Yeni taşınmaz ve tapu kaydı ekleme' : 'Taşınmaz ve kira bilgilerini güncelleme';
+        }
+    }
+    // Notifications (Uygulama İçi Bildirim Motoru)
+    else if (path === '/api/notifications') {
+        anon = 401;
+        admin = 200;
+        deptManager = 200;
+        staff = 200;
+        auditor = 200;
+        viewer = 200;
+        scopeRule = 'Tüm Kimliği Doğrulanmış Roller';
+        csrfRequired = false;
+        auditLogged = false;
+        description = 'Kullanıcıya ait onay, garanti, muayene ve kira bildirimleri';
+    }
     // Dashboard
     else if (path === '/api/dashboard') {
         anon = 401;

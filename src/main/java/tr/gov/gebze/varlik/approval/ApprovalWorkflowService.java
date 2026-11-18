@@ -353,7 +353,13 @@ public class ApprovalWorkflowService {
         BigDecimal cost = (BigDecimal) a.get("cost");
         LocalDate pDate = (LocalDate) a.get("purchaseDate");
         int yearsPassed = Math.max(1, LocalDate.now().getYear() - pDate.getYear());
+        String catName = a.get("categoryName") != null ? (String) a.get("categoryName") : "";
         int usefulLife = 5;
+        if (catName.contains("Mobilya")) usefulLife = 10;
+        else if (catName.contains("Araç") || catName.contains("Makine") || catName.contains("Taşıt")) usefulLife = 8;
+        else if (catName.contains("İklimlendirme") || catName.contains("Teknik")) usefulLife = 10;
+        else if (catName.contains("Bilişim") || catName.contains("Elektronik")) usefulLife = 4;
+        else if (catName.contains("Temizlik")) usefulLife = 5;
         BigDecimal annualDepr = cost.divide(BigDecimal.valueOf(usefulLife), 2, java.math.RoundingMode.HALF_UP);
         BigDecimal accumDepr = annualDepr.multiply(BigDecimal.valueOf(Math.min(usefulLife, yearsPassed)));
         BigDecimal netBookValue = cost.subtract(accumDepr).max(new BigDecimal("1.00"));

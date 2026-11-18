@@ -115,6 +115,12 @@ Run-Step "8" "Frontend Production Bundle (TypeScript + Vite) Derlemesi" {
   if ($LASTEXITCODE -ne 0) { throw "frontend build hata kodu: $LASTEXITCODE" }
 }
 
+# 9. Giriş Güvenliği, Hesap Kilitleme ve Parola Politikası Testi
+Run-Step "9" "Giriş Güvenliği, Hız Sınırlama & Parola Politikası Testi" {
+  node scripts/test_auth_security.js
+  if ($LASTEXITCODE -ne 0) { throw "test_auth_security.js hata kodu: $LASTEXITCODE" }
+}
+
 $totalDuration = [Math]::Round(((Get-Date) - $startTime).TotalSeconds, 2)
 Write-Host "`n===============================================================" -ForegroundColor Yellow
 Write-Host "TÜM DOĞRULAMA ADIMLARI %100 BAŞARIYLA TAMAMLANDI! ($totalDuration s)" -ForegroundColor Yellow

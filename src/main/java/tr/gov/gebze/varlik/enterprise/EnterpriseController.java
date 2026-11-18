@@ -9,7 +9,12 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import tr.gov.gebze.varlik.common.ApiException;
 import tr.gov.gebze.varlik.common.AuthService;
@@ -308,6 +314,56 @@ public class EnterpriseController {
         String searchQuery = (query != null && !query.isBlank()) ? query : q;
         String sortParam = (sortBy != null && !sortBy.isBlank()) ? sortBy : sort;
         return enterpriseService.findDocumentsPage(assetId, documentType, searchQuery, sortParam, page, size);
+    }
+
+    @PostMapping("/documents/upload")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AssetDocument uploadDocument(
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(value = "assetId", required = false) Long assetId,
+            @RequestParam(value = "documentType", required = false) String documentType,
+            @RequestParam(value = "title", required = false) String title,
+            @RequestParam(value = "documentNo", required = false) String documentNo,
+            @RequestParam(value = "validUntil", required = false) String validUntil,
+            @RequestParam(value = "notes", required = false) String notes
+    ) throws java.io.IOException {
+        tenantQueryScope.enforceStaffModuleRestriction("documents");
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Yüklenecek dosya seçilmedi.");
+        }
+        String actor = authService.getCurrentUserSession().fullName();
+        return enterpriseService.uploadDocument(file, assetId, documentType, title, documentNo, validUntil, notes, actor);
+    }
+
+    @GetMapping("/documents/{id}/file")
+    public ResponseEntity<Resource> downloadDocumentFile(@PathVariable Long id) {
+        AssetDocument doc = enterpriseService.findDocumentById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Belge bulunamadı: " + id));
+
+        Resource resource = enterpriseService.loadDocumentResource(doc.fileName());
+        if (!resource.exists() || !resource.isReadable()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fiziksel dosya depoda bulunamadı.");
+        }
+
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        String fn = doc.fileName().toLowerCase();
+        if (fn.endsWith(".pdf")) mediaType = MediaType.APPLICATION_PDF;
+        else if (fn.endsWith(".jpg") || fn.endsWith(".jpeg")) mediaType = MediaType.IMAGE_JPEG;
+        else if (fn.endsWith(".png")) mediaType = MediaType.IMAGE_PNG;
+        else if (fn.endsWith(".webp")) mediaType = MediaType.parseMediaType("image/webp");
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + doc.title().replaceAll("[^a-zA-Z0-9._-]", "_") + "\"")
+                .body(resource);
+    }
+
+    @DeleteMapping("/documents/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteDocument(@PathVariable Long id) {
+        tenantQueryScope.enforceStaffModuleRestriction("documents");
+        String actor = authService.getCurrentUserSession().fullName();
+        enterpriseService.deleteDocument(id, actor);
     }
 
     // 6. DENETİM LOGLARI

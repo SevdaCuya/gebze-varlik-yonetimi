@@ -19,5 +19,26 @@ export const documentService = {
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
     return apiRequest<PageResponse<AssetDocument>>(`${API_ENDPOINTS.DOCUMENTS}${query}`);
   },
+
+  getFileUrl: (id: number): string => {
+    return `/api/documents/${id}/file`;
+  },
+
+  upload: async (formData: FormData): Promise<AssetDocument> => {
+    const res = await fetch('/api/documents/upload', {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Belge yüklenirken bir hata oluştu.');
+    }
+    return res.json();
+  },
+
+  delete: (id: number): Promise<void> => {
+    return apiRequest<void>(`/api/documents/${id}`, { method: 'DELETE' });
+  },
 };
 

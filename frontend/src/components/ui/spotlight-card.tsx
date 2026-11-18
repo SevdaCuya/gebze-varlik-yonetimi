@@ -21,61 +21,105 @@ export interface GlowCardProps extends React.HTMLAttributes<HTMLDivElement> {
   customSize?: boolean;
 }
 
-const colorMap: Record<string, { border: string; glow: string; hsl: string }> = {
+// 21st.dev Spotlight Renk Konfigürasyonları (Canlı Neon Kenarlık + Pürüzsüz Dış Halka)
+const colorMap: Record<
+  string,
+  {
+    neonBorder: string;
+    borderFade: string;
+    outerBloom: string;
+    subtleInner: string;
+    hslBase: number;
+    hslSpread: number;
+  }
+> = {
   blue: {
-    border: 'rgba(37, 99, 235, 0.65)',
-    glow: 'rgba(59, 130, 246, 0.12)',
-    hsl: '217, 91%, 60%',
+    neonBorder: '#2563eb',
+    borderFade: 'rgba(37, 99, 235, 0.95)',
+    outerBloom: 'rgba(37, 99, 235, 0.35)',
+    subtleInner: 'rgba(59, 130, 246, 0.04)',
+    hslBase: 220,
+    hslSpread: 200,
   },
   emerald: {
-    border: 'rgba(16, 185, 129, 0.70)',
-    glow: 'rgba(16, 185, 129, 0.12)',
-    hsl: '160, 84%, 39%',
+    neonBorder: '#059669',
+    borderFade: 'rgba(5, 150, 105, 0.95)',
+    outerBloom: 'rgba(16, 185, 129, 0.35)',
+    subtleInner: 'rgba(16, 185, 129, 0.04)',
+    hslBase: 155,
+    hslSpread: 180,
   },
   teal: {
-    border: 'rgba(13, 148, 136, 0.70)',
-    glow: 'rgba(20, 184, 166, 0.12)',
-    hsl: '175, 84%, 32%',
+    neonBorder: '#0d9488',
+    borderFade: 'rgba(13, 148, 136, 0.95)',
+    outerBloom: 'rgba(20, 184, 166, 0.35)',
+    subtleInner: 'rgba(20, 184, 166, 0.04)',
+    hslBase: 175,
+    hslSpread: 180,
   },
   amber: {
-    border: 'rgba(245, 158, 11, 0.70)',
-    glow: 'rgba(245, 158, 11, 0.12)',
-    hsl: '38, 92%, 50%',
+    neonBorder: '#d97706',
+    borderFade: 'rgba(217, 119, 6, 0.95)',
+    outerBloom: 'rgba(245, 158, 11, 0.35)',
+    subtleInner: 'rgba(245, 158, 11, 0.04)',
+    hslBase: 38,
+    hslSpread: 180,
   },
   orange: {
-    border: 'rgba(249, 115, 22, 0.70)',
-    glow: 'rgba(249, 115, 22, 0.12)',
-    hsl: '25, 95%, 53%',
+    neonBorder: '#ea580c',
+    borderFade: 'rgba(234, 88, 12, 0.95)',
+    outerBloom: 'rgba(249, 115, 22, 0.35)',
+    subtleInner: 'rgba(249, 115, 22, 0.04)',
+    hslBase: 25,
+    hslSpread: 200,
   },
   rose: {
-    border: 'rgba(244, 63, 94, 0.70)',
-    glow: 'rgba(244, 63, 94, 0.12)',
-    hsl: '350, 89%, 60%',
+    neonBorder: '#e11d48',
+    borderFade: 'rgba(225, 29, 72, 0.95)',
+    outerBloom: 'rgba(244, 63, 94, 0.35)',
+    subtleInner: 'rgba(244, 63, 94, 0.04)',
+    hslBase: 350,
+    hslSpread: 200,
   },
   red: {
-    border: 'rgba(239, 68, 68, 0.70)',
-    glow: 'rgba(239, 68, 68, 0.12)',
-    hsl: '0, 84%, 60%',
+    neonBorder: '#dc2626',
+    borderFade: 'rgba(220, 38, 38, 0.95)',
+    outerBloom: 'rgba(239, 68, 68, 0.35)',
+    subtleInner: 'rgba(239, 68, 68, 0.04)',
+    hslBase: 0,
+    hslSpread: 200,
   },
   purple: {
-    border: 'rgba(168, 85, 247, 0.70)',
-    glow: 'rgba(168, 85, 247, 0.12)',
-    hsl: '270, 91%, 65%',
+    neonBorder: '#9333ea',
+    borderFade: 'rgba(147, 51, 234, 0.95)',
+    outerBloom: 'rgba(168, 85, 247, 0.35)',
+    subtleInner: 'rgba(168, 85, 247, 0.04)',
+    hslBase: 280,
+    hslSpread: 240,
   },
   indigo: {
-    border: 'rgba(99, 102, 241, 0.70)',
-    glow: 'rgba(99, 102, 241, 0.12)',
-    hsl: '239, 84%, 67%',
+    neonBorder: '#4f46e5',
+    borderFade: 'rgba(79, 70, 229, 0.95)',
+    outerBloom: 'rgba(99, 102, 241, 0.35)',
+    subtleInner: 'rgba(99, 102, 241, 0.04)',
+    hslBase: 240,
+    hslSpread: 200,
   },
   green: {
-    border: 'rgba(34, 197, 94, 0.70)',
-    glow: 'rgba(34, 197, 94, 0.12)',
-    hsl: '142, 71%, 45%',
+    neonBorder: '#16a34a',
+    borderFade: 'rgba(22, 163, 74, 0.95)',
+    outerBloom: 'rgba(34, 197, 94, 0.35)',
+    subtleInner: 'rgba(34, 197, 94, 0.04)',
+    hslBase: 140,
+    hslSpread: 180,
   },
   slate: {
-    border: 'rgba(100, 116, 139, 0.60)',
-    glow: 'rgba(148, 163, 184, 0.10)',
-    hsl: '215, 25%, 50%',
+    neonBorder: '#0ea5e9',
+    borderFade: 'rgba(14, 165, 233, 0.95)',
+    outerBloom: 'rgba(56, 189, 248, 0.35)',
+    subtleInner: 'rgba(14, 165, 233, 0.04)',
+    hslBase: 200,
+    hslSpread: 180,
   },
 };
 
@@ -161,36 +205,49 @@ export const GlowCard: React.FC<GlowCardProps> = ({
       `}
       {...restProps}
     >
-      {/* 21st.dev Dinamik Spotlight Border & Yüzey Parıltısı (prefers-reduced-motion durumunda devre dışı) */}
+      {/* 21st.dev Neon Kenarlık Parıltısı (Mouse imlecini birebir takip eden, canlı neon hat) */}
       <div
-        className="pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300 z-20 motion-reduce:hidden"
+        className="pointer-events-none absolute -inset-[1px] rounded-2xl transition-opacity duration-200 z-20 motion-reduce:hidden"
         style={{
           opacity: showGlow ? 1 : 0,
           background: showGlow && coords
-            ? `radial-gradient(280px circle at ${coords.x}px ${coords.y}px, ${themeConfig.border}, transparent 70%)`
+            ? `radial-gradient(240px circle at ${coords.x}px ${coords.y}px, ${themeConfig.borderFade} 0%, ${themeConfig.neonBorder} 35%, transparent 75%)`
             : 'none',
           WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
           WebkitMaskComposite: 'xor',
           maskComposite: 'exclude',
-          padding: '1.5px',
+          padding: '2px',
         }}
         aria-hidden="true"
       />
 
-      {/* Kart İçi Yumuşak Radial Işık (Açık temada asla karartmaz, pürüzsüz beyaz kalır) */}
+      {/* Dış Halka Işıma (Kartın dışına taşan yumuşak neon halesi - 21st.dev görselindeki derinlik efekti) */}
+      <div
+        className="pointer-events-none absolute -inset-2 rounded-3xl transition-opacity duration-300 z-0 motion-reduce:hidden"
+        style={{
+          opacity: showGlow ? 1 : 0,
+          background: showGlow && coords
+            ? `radial-gradient(260px circle at ${coords.x + 8}px ${coords.y + 8}px, ${themeConfig.outerBloom}, transparent 70%)`
+            : 'none',
+          filter: 'blur(8px)',
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Kart İçi Çok Hafif Aydınlatma (Açık temada asla karartmaz, saf beyazlığı korur) */}
       <div
         className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-10 motion-reduce:hidden"
         style={{
           opacity: showGlow ? 1 : 0,
           background: showGlow && coords
-            ? `radial-gradient(240px circle at ${coords.x}px ${coords.y}px, ${themeConfig.glow}, transparent 75%)`
+            ? `radial-gradient(200px circle at ${coords.x}px ${coords.y}px, ${themeConfig.subtleInner}, transparent 70%)`
             : 'none',
         }}
         aria-hidden="true"
       />
 
-      {/* Asıl Kart İçeriği (Saf beyaz/navy arkaplan, tam netlik) */}
-      <div className="relative z-10 w-full h-full">
+      {/* Asıl Kart İçeriği (Saf kristal beyaz / derin lacivert zemin, maksimum okunabilirlik) */}
+      <div className="relative z-10 w-full h-full bg-white dark:bg-[#111c33]">
         {children}
       </div>
     </div>

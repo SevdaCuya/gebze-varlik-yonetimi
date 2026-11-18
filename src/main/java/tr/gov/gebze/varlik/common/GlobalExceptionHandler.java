@@ -60,6 +60,15 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    public ResponseEntity<Map<String, Object>> handleMultipartException(org.springframework.web.multipart.MultipartException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "Geçersiz dosya yükleme isteği: multipart/form-data ve geçerli bir dosya bekleniyor.",
+                "status", HttpStatus.BAD_REQUEST.value(),
+                "timestamp", Instant.now().toString()
+        ));
+    }
+
     @ExceptionHandler(org.springframework.dao.DataAccessResourceFailureException.class)
     public ResponseEntity<Map<String, Object>> handleDatabaseConnectionFailure(org.springframework.dao.DataAccessResourceFailureException ex) {
         String raw = ex.getMessage() != null ? ex.getMessage().toUpperCase() : "";

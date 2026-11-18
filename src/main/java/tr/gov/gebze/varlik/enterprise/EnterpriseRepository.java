@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import jakarta.annotation.PostConstruct;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -1107,6 +1108,86 @@ public class EnterpriseRepository {
         return spec.query(this::mapAssetDocument).list();
     }
 
+    public Optional<AssetDocument> findDocumentById(Long id) {
+        return jdbcClient.sql("""
+                    SELECT d.id, d.doc_code, d.asset_id, d.asset_name, d.document_type, d.title, d.document_no,
+                           d.file_name, d.file_size_kb, d.issued_by,
+                           TO_CHAR(d.valid_until, 'YYYY-MM-DD') AS valid_until,
+                           d.notes,
+                           TO_CHAR(d.created_at, 'YYYY-MM-DD HH24:MI') AS created_at
+                    FROM asset_documents d
+                    WHERE d.id = ?
+                """)
+                .param(1, id)
+                .query(this::mapAssetDocument)
+                .optional();
+    }
+
+    public AssetDocument saveDocument(
+            Long assetId,
+            String assetName,
+            String documentType,
+            String title,
+            String documentNo,
+            String fileName,
+            int fileSizeKb,
+            String issuedBy,
+            String validUntil,
+            String notes
+    ) {
+        String docCode = "DOC-" + LocalDate.now().getYear() + "-" + (100000 + (int) (Math.random() * 900000));
+        LocalDate validUntilDate = null;
+        if (validUntil != null && !validUntil.isBlank()) {
+            try {
+                validUntilDate = LocalDate.parse(validUntil.trim());
+            } catch (Exception ignored) {
+            }
+        }
+
+        jdbcClient.sql("""
+                    INSERT INTO asset_documents (
+                        doc_code, asset_id, asset_name, document_type, title,
+                        document_no, file_name, file_size_kb, issued_by, valid_until, notes
+                    ) VALUES (
+                        :docCode, :assetId, :assetName, :docType, :title,
+                        :docNo, :fileName, :fileSize, :issuedBy, :validUntil, :notes
+                    )
+                """)
+                .param("docCode", docCode)
+                .param("assetId", assetId)
+                .param("assetName", assetName)
+                .param("docType", documentType)
+                .param("title", title)
+                .param("docNo", documentNo)
+                .param("fileName", fileName)
+                .param("fileSize", fileSizeKb)
+                .param("issuedBy", issuedBy)
+                .param("validUntil", validUntilDate)
+                .param("notes", notes)
+                .update();
+
+        return jdbcClient.sql("""
+                    SELECT d.id, d.doc_code, d.asset_id, d.asset_name, d.document_type, d.title, d.document_no,
+                           d.file_name, d.file_size_kb, d.issued_by,
+                           TO_CHAR(d.valid_until, 'YYYY-MM-DD') AS valid_until,
+                           d.notes,
+                           TO_CHAR(d.created_at, 'YYYY-MM-DD HH24:MI') AS created_at
+                    FROM asset_documents d
+                    WHERE d.doc_code = ?
+                """)
+                .param(1, docCode)
+                .query(this::mapAssetDocument)
+                .single();
+    }
+
+    public Optional<String> findAssetNameById(Long assetId) {
+        return jdbcClient.sql("SELECT name FROM assets WHERE id = ?").param(1, assetId).query(String.class).optional();
+    }
+
+    public void deleteDocument(Long id) {
+        jdbcClient.sql("DELETE FROM asset_documents WHERE id = ?").param(1, id).update();
+    }
+
     private AssetDocument mapAssetDocument(ResultSet rs, int rowNum) throws SQLException {
         return new AssetDocument(
                 rs.getLong("id"),
@@ -1244,11 +1325,50 @@ public class EnterpriseRepository {
                 .update();
     }
 
+    @PostConstruct
+    public void initDefaultSettings() {
+        try {
+            jdbcClient.sql("""
+                MERGE INTO system_settings tgt
+                USING (
+                    SELECT 'USEFUL_LIFE_FURNITURE' AS k, '10' AS v, 'AMORTISMAN' AS g, 'Mobilya ve Büro Malzemeleri Faydalı Ömür Yılı' AS d FROM DUAL UNION ALL
+                    SELECT 'USEFUL_LIFE_VEHICLE' AS k, '8' AS v, 'AMORTISMAN' AS g, 'Taşıt ve Ağır İş Makineleri Faydalı Ömür Yılı' AS d FROM DUAL UNION ALL
+                    SELECT 'USEFUL_LIFE_HVAC' AS k, '10' AS v, 'AMORTISMAN' AS g, 'İklimlendirme ve Teknik Tesisat Faydalı Ömür Yılı' AS d FROM DUAL UNION ALL
+                    SELECT 'USEFUL_LIFE_IT' AS k, '4' AS v, 'AMORTISMAN' AS g, 'Bilişim ve Elektronik Cihazlar Faydalı Ömür Yılı' AS d FROM DUAL UNION ALL
+                    SELECT 'USEFUL_LIFE_CLEANING' AS k, '5' AS v, 'AMORTISMAN' AS g, 'Temizlik ve Saha Ekipmanları Faydalı Ömür Yılı' AS d FROM DUAL
+                ) src ON (tgt.param_key = src.k)
+                WHEN NOT MATCHED THEN
+                    INSERT (param_key, param_value, param_group, description)
+                    VALUES (src.k, src.v, src.g, src.d)
+            """).update();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public Map<String, Integer> loadUsefulLifeSettings() {
+        Map<String, Integer> map = new HashMap<>();
+        try {
+            List<SystemSetting> settings = findAllSettings();
+            for (SystemSetting s : settings) {
+                if ("AMORTISMAN".equalsIgnoreCase(s.paramGroup())) {
+                    try {
+                        map.put(s.paramKey().toUpperCase(), Integer.parseInt(s.paramValue().trim()));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return map;
+    }
+
     // ==========================================
     // 8. AMORTİSMAN & RAPORLAMA HESABI
     // ==========================================
     public List<DepreciationReportItem> calculateDepreciation() {
         String assetFilter = tenantQueryScope.getAssetFilterClause("a");
+        Map<String, Integer> usefulLifeMap = loadUsefulLifeSettings();
+
         return jdbcClient.sql("""
                 SELECT a.id, a.code, a.name, a.category, COALESCE(d.name, a.unit_name) AS dept_name,
                        TO_CHAR(a.acquisition_date, 'YYYY-MM-DD') AS acq_date,
@@ -1263,24 +1383,26 @@ public class EnterpriseRepository {
             long assetId = rs.getLong("id");
             String code = rs.getString("code");
             String name = rs.getString("name");
-            String cat = rs.getString("category");
+            String cat = rs.getString("category") != null ? rs.getString("category") : "";
             String dept = rs.getString("dept_name");
             String acqDateStr = rs.getString("acq_date");
             double originalVal = rs.getDouble("est_value");
             String status = rs.getString("status");
 
-            // Kategori bazlı faydalı ömür yılı
-            int usefulLife = 5;
-            if (cat.contains("Mobilya"))
-                usefulLife = 10;
-            else if (cat.contains("Araç") || cat.contains("Makine"))
-                usefulLife = 8;
-            else if (cat.contains("İklimlendirme") || cat.contains("Teknik"))
-                usefulLife = 10;
-            else if (cat.contains("Bilişim") || cat.contains("Elektronik"))
-                usefulLife = 4;
-            else if (cat.contains("Temizlik"))
-                usefulLife = 5;
+            // Kategori bazlı faydalı ömür yılı (Ayarlardan dinamik okunur)
+            int defaultYears = usefulLifeMap.getOrDefault("DEFAULT_USEFUL_LIFE_YEARS", 5);
+            int usefulLife = defaultYears;
+            if (cat.contains("Mobilya")) {
+                usefulLife = usefulLifeMap.getOrDefault("USEFUL_LIFE_FURNITURE", 10);
+            } else if (cat.contains("Araç") || cat.contains("Makine") || cat.contains("Taşıt")) {
+                usefulLife = usefulLifeMap.getOrDefault("USEFUL_LIFE_VEHICLE", 8);
+            } else if (cat.contains("İklimlendirme") || cat.contains("Teknik")) {
+                usefulLife = usefulLifeMap.getOrDefault("USEFUL_LIFE_HVAC", 10);
+            } else if (cat.contains("Bilişim") || cat.contains("Elektronik")) {
+                usefulLife = usefulLifeMap.getOrDefault("USEFUL_LIFE_IT", 4);
+            } else if (cat.contains("Temizlik")) {
+                usefulLife = usefulLifeMap.getOrDefault("USEFUL_LIFE_CLEANING", 5);
+            }
 
             double annualRate = Math.round((100.0 / usefulLife) * 10.0) / 10.0;
 

@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('../frontend/node_modules/playwright');
 const path = require('path');
 const fs = require('fs');
 
@@ -24,6 +24,12 @@ async function capture() {
   await page.waitForTimeout(1500);
 
   // 1. Dashboard Top 8 KPI Cards (Light mode)
+  console.log('Hovering over KPI card to test neon border spotlight...');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const firstCard = page.locator('text=Toplam Varlık').first();
+  await firstCard.hover();
+  await page.waitForTimeout(400);
+
   console.log('Capturing top 8 spotlight cards in light mode...');
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, 'dashboard-light-spotlight-fixed.png'),
@@ -36,21 +42,42 @@ async function capture() {
   await roomCardHeading.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
 
-  // Click on the first room in the table (e.g. Oda 101 or whichever room has demirbaş)
-  const roomRow = page.locator('tr:has-text("Oda")').first();
+  // Click on the first room in the table (e.g. Vezne Odası)
+  const roomRow = page.locator('text=/Oda \\d+/').first();
   console.log('Clicking room row to open modal...');
   await roomRow.click();
-  await page.waitForTimeout(1000);
 
-  // Capture open modal: Header is pinned at top, grip handle visible, minimize button visible, fully legible!
-  console.log('Capturing open room modal...');
+  // Wait for dialog
+  await page.waitForSelector('[role="dialog"]', { timeout: 5000 });
+  await page.waitForTimeout(800);
+
+  // Capture open modal: Centered, header 100% visible, grip handle, eye button, minimize, close button!
+  console.log('Capturing perfectly centered room modal...');
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, 'modal-fixed-non-clipping.png'),
     fullPage: false
   });
 
-  // 3. Click Minimize button to test Background Inspection Mode
-  console.log('Testing minimize button for background inspection...');
+  // 3. Test "Arka Planı İncele" (Inspect Mode / Eye icon)
+  console.log('Testing "Arka Planı İncele" button for background scrolling...');
+  const inspectBtn = page.locator('button[aria-label="Arka Planı İncele"]');
+  if (await inspectBtn.count() > 0) {
+    await inspectBtn.click();
+    await page.waitForTimeout(600);
+
+    // Scroll background while modal is floating in inspect mode!
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(400);
+
+    console.log('Capturing modal in Inspect Mode (backdrop transparent, background unlocked)...');
+    await page.screenshot({
+      path: path.join(ARTIFACT_DIR, 'modal-inspect-mode.png'),
+      fullPage: false
+    });
+  }
+
+  // 4. Test Minimize button
+  console.log('Testing minimize button...');
   const minimizeBtn = page.locator('button[aria-label="Pencereyi Küçült"]');
   if (await minimizeBtn.count() > 0) {
     await minimizeBtn.click();
@@ -61,16 +88,6 @@ async function capture() {
       fullPage: false
     });
   }
-
-  // 4. Real Estates view
-  console.log('Navigating to real-estates...');
-  await page.goto('http://localhost:5173/real-estates');
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(1000);
-  await page.screenshot({
-    path: path.join(ARTIFACT_DIR, 'real-estates-takbis-countdown.png'),
-    fullPage: false
-  });
 
   await browser.close();
   console.log('All verification screenshots captured successfully!');

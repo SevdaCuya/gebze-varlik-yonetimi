@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Minus, Maximize2, RotateCcw, GripHorizontal } from 'lucide-react';
+import { X, Minus, Maximize2, RotateCcw, GripHorizontal, Eye, EyeOff } from 'lucide-react';
 
 interface ModalProps {
   isOpen: boolean;
@@ -28,6 +28,7 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const modalId = useId();
   const [isMinimized, setIsMinimized] = useState(false);
+  const [isInspectMode, setIsInspectMode] = useState(false);
   const [, setMinimizedRevision] = useState(0);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const modalRef = useRef<HTMLDivElement>(null);
@@ -39,11 +40,12 @@ export const Modal: React.FC<ModalProps> = ({
     initY: 0,
   });
 
-  // Modal her yeni açıldığında konumu merkeze sıfırla ve minimize durumunu kaldır
+  // Modal her yeni açıldığında konumu tam merkeze sıfırla ve modları varsayılana çek
   useEffect(() => {
     if (isOpen) {
       setDragOffset({ x: 0, y: 0 });
       setIsMinimized(false);
+      setIsInspectMode(false);
     }
   }, [isOpen]);
 
@@ -75,11 +77,14 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isMinimized, isOpen, modalId]);
 
-  // Body scroll kilidi (minimize edildiğinde arkaplanı serbestçe incelemek için kilit serbest bırakılır)
+  // Body scroll kilidi:
+  // İnceleme modu (isInspectMode) veya küçültülmüş modda (isMinimized) arkaplan serbestçe kaydırılabilir!
   useEffect(() => {
     if (!isOpen) return;
 
-    if (!isMinimized) {
+    const shouldLock = !isMinimized && !isInspectMode;
+
+    if (shouldLock) {
       activeModalCount++;
       if (activeModalCount === 1) {
         document.body.style.overflow = 'hidden';
@@ -94,14 +99,14 @@ export const Modal: React.FC<ModalProps> = ({
     }
 
     return () => {
-      if (!isMinimized) {
+      if (shouldLock) {
         activeModalCount = Math.max(0, activeModalCount - 1);
         if (activeModalCount === 0) {
           document.body.style.overflow = 'unset';
         }
       }
     };
-  }, [isOpen, isMinimized]);
+  }, [isOpen, isMinimized, isInspectMode]);
 
   // Klavye Kontrolleri: Escape ve Odak Tuzağı (Focus Trap)
   useEffect(() => {
@@ -111,6 +116,8 @@ export const Modal: React.FC<ModalProps> = ({
       if (e.key === 'Escape') {
         if (isMinimized) {
           setIsMinimized(false);
+        } else if (isInspectMode) {
+          setIsInspectMode(false);
         } else {
           onClose();
         }
@@ -143,7 +150,7 @@ export const Modal: React.FC<ModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isMinimized, onClose]);
+  }, [isOpen, isMinimized, isInspectMode, onClose]);
 
   // Modern Pointer Capture Sürükleme Başlatıcı (Mouse & Touch Çakışmasız)
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -166,8 +173,9 @@ export const Modal: React.FC<ModalProps> = ({
     const deltaX = e.clientX - dragStartRef.current.startX;
     const deltaY = e.clientY - dragStartRef.current.startY;
 
-    const maxRangeX = Math.max(100, window.innerWidth / 2 - 120);
-    const maxRangeY = Math.max(100, window.innerHeight / 2 - 80);
+    // Viewport güvenli sınırları: modal ekran dışına asla kaçamaz
+    const maxRangeX = Math.max(60, (window.innerWidth - 320) / 2);
+    const maxRangeY = Math.max(60, (window.innerHeight - 200) / 2);
 
     const newX = Math.max(-maxRangeX, Math.min(maxRangeX, dragStartRef.current.initX + deltaX));
     const newY = Math.max(-maxRangeY, Math.min(maxRangeY, dragStartRef.current.initY + deltaY));
@@ -223,7 +231,7 @@ export const Modal: React.FC<ModalProps> = ({
                 {title}
               </p>
               <p className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">
-                İncelemek için büyüt
+                Genişlet ve devam et
               </p>
             </div>
           </button>
@@ -249,45 +257,83 @@ export const Modal: React.FC<ModalProps> = ({
         </aside>
       )}
 
-      {/* Standart Açık Durum: Viewport güvenli, asla yukarı taşmayan, DOM formu koruyan modal kutusu */}
+      {/* 
+        STANDART AÇIK DURUM:
+        - items-center justify-center ile ekranın TAM ORTASINDA açılır (Asla yukarı veya aşağı taşmaz)
+        - overflow-hidden dış sarıcı: Dış sayfa kaydırma ile başlığın yukarı kaçması %100 engellenir
+        - Başlık çubuğu sabit kalır, sadece içerik kutusu dikey kayar
+        - İnceleme Modunda (isInspectMode): Arkaplan karartması kalkar ve arkaplandaki sayfa serbestçe kaydırılabilir
+      */}
       <div
-        className={`fixed inset-0 z-[9999] overflow-y-auto overscroll-contain flex justify-center items-start pt-6 sm:pt-10 md:pt-12 pb-12 px-3 sm:px-4 ${
+        className={`fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 overflow-hidden ${
           isMinimized ? 'hidden pointer-events-none' : ''
-        }`}
+        } ${isInspectMode ? 'pointer-events-none' : ''}`}
         role="presentation"
         aria-hidden={isMinimized}
       >
-        {/* Arka Plan Karartma */}
+        {/* Arka Plan Karartma (İnceleme modunda saydamlaşır ve tıklanabilirliği engellemez) */}
         <div
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transition-opacity"
+          className={`fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transition-opacity duration-200 ${
+            isInspectMode ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+          }`}
           onClick={onClose}
           aria-hidden="true"
         />
 
-        {/* Sürüklenebilir ve Viewport Garantili Modal Kutusu */}
+        {/* 
+          Sürüklenebilir ve Ekrana Kusursuz Sığan Modal Kutusu:
+          - max-h-[min(88vh,720px)]: Ekrana kesinlikle sığar
+          - translate3d ile akıcı sürükleme
+          - İnceleme modunda pointer-events-auto ile etkileşim korunur
+        */}
         <div
           ref={modalRef}
           role="dialog"
-          aria-modal={!isMinimized}
+          aria-modal={!isMinimized && !isInspectMode}
           aria-labelledby="modal-title"
           style={{
             transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
             transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
           }}
-          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 flex flex-col max-h-[calc(100vh-3rem)] sm:max-h-[calc(100vh-4.5rem)] z-10 animate-page-enter select-text`}
+          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 flex flex-col max-h-[min(88vh,720px)] z-10 animate-page-enter select-text overflow-hidden pointer-events-auto ${
+            isInspectMode ? 'ring-2 ring-teal-500/80 shadow-teal-900/30' : ''
+          }`}
         >
-          {/* Sürüklenebilir Başlık Alanı (touch-none ile mobil kaydırma çakışması önlenir) */}
+          {/* İnceleme Modu Bilgilendirme Şeridi */}
+          {isInspectMode && (
+            <div className="bg-teal-600 text-white text-[11px] font-semibold px-4 py-1.5 flex items-center justify-between shrink-0 animate-fade-in">
+              <span className="flex items-center gap-1.5">
+                <Eye className="w-3.5 h-3.5" />
+                İnceleme Modu Açık: Arka plandaki sayfayı serbestçe yukarı/aşağı kaydırabilirsiniz.
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsInspectMode(false)}
+                className="underline hover:text-teal-100 text-[11px] font-bold ml-2"
+              >
+                Karartmayı Aç
+              </button>
+            </div>
+          )}
+
+          {/* Sürüklenebilir Başlık Alanı (touch-none ile kaydırma çakışması önlenir, çift tıkla merkeze sıfırlanır) */}
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             onDoubleClick={handleResetPosition}
-            title="Başlıktan tutarak pencereyi ekranda dilediğiniz yere sürükleyebilirsiniz (Çift tık: Merkeze al)"
+            title="Başlıktan tutarak pencereyi ekranda dilediğiniz yere sürükleyebilirsiniz (Çift tık: Merkeze sıfırla)"
             className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/90 flex items-center justify-between shrink-0 rounded-t-2xl cursor-grab active:cursor-grabbing select-none touch-none"
           >
             <div className="min-w-0 pr-3 flex items-center gap-2.5">
-              <GripHorizontal className="w-4 h-4 text-slate-400 shrink-0 opacity-70" />
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-400 bg-slate-200/60 dark:bg-slate-800 shrink-0 cursor-grab"
+                title="Pencereyi Taşımak İçin Sürükleyin"
+              >
+                <GripHorizontal className="w-3.5 h-3.5" />
+                Taşı
+              </span>
               <div className="min-w-0">
                 <h3
                   id="modal-title"
@@ -305,6 +351,26 @@ export const Modal: React.FC<ModalProps> = ({
 
             {/* Kontrol Butonları */}
             <div className="flex items-center gap-1 shrink-0">
+              {/* İnceleme Modu / Sayfayı Gör Butonu */}
+              <button
+                type="button"
+                onClick={() => setIsInspectMode((prev) => !prev)}
+                title={
+                  isInspectMode
+                    ? 'Standart moda dön (Arka planı karart)'
+                    : 'Arka Planı İncele (Sayfayı kilitlemeden serbestçe kaydırmak için)'
+                }
+                aria-label="Arka Planı İncele"
+                className={`p-1.5 rounded-lg transition-colors ${
+                  isInspectMode
+                    ? 'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-200'
+                    : 'text-slate-400 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {isInspectMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+
+              {/* Konum Sıfırlama Butonu */}
               {(dragOffset.x !== 0 || dragOffset.y !== 0) && (
                 <button
                   type="button"
@@ -316,28 +382,30 @@ export const Modal: React.FC<ModalProps> = ({
                 </button>
               )}
 
+              {/* Küçült Butonu */}
               <button
                 type="button"
                 onClick={() => setIsMinimized(true)}
-                title="Arka Planı İncelemek İçin Küçült (Form verileriniz korunur, sayfa serbest kaydırılır)"
+                title="Sağ alta simge durumuna küçült (Form verileriniz korunur)"
                 aria-label="Pencereyi Küçült"
                 className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg hover:bg-teal-50 dark:hover:bg-slate-800 transition-colors"
               >
                 <Minus className="w-4 h-4" />
               </button>
 
+              {/* Kapat Butonu */}
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Kapat"
                 className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-slate-800 transition-colors ml-1"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* İçerik Gövdesi: Dikey Kaydırılabilir, Asla Başlığı İtmez, DOM Formu Korunur */}
+          {/* İçerik Gövdesi: Dikey Kaydırılabilir, Asla Başlığı İtmez, Ekrana Kusursuz Sığar */}
           <div className="p-5 sm:p-6 overflow-y-auto flex-1 overscroll-contain text-slate-800 dark:text-slate-200">
             {children}
           </div>

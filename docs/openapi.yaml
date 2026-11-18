@@ -58,6 +58,92 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
         404: description: İlgili kaynak bulunamadı
+  "/api/approvals": get: tags: - Dört Göz Onay Süreçleri
+      summary: listRequests (GET /api/approvals)
+      description: |
+          Onay akışları ve komisyon kararları listeleme
+          
+          * **Kontrol Eden**: `ApprovalWorkflowController.listRequests`
+          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_ApprovalWorkflowController_listRequests_2
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+    post: tags: - Dört Göz Onay Süreçleri
+      summary: createRequest (POST /api/approvals)
+      description: |
+          Yeni onay akışı talebi başlatma
+          
+          * **Kontrol Eden**: `ApprovalWorkflowController.createRequest`
+          * **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_ApprovalWorkflowController_createRequest_3
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: createRequest istek gövdesi
+  "/api/approvals/{id}": get: tags: - Dört Göz Onay Süreçleri
+      summary: getRequestById (GET /api/approvals/{id})
+      description: |
+          Onay akışları ve komisyon kararları listeleme
+          
+          * **Kontrol Eden**: `ApprovalWorkflowController.getRequestById`
+          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_ApprovalWorkflowController_getRequestById_4
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+  "/api/approvals/{id}/decide": post: tags: - Dört Göz Onay Süreçleri
+      summary: decideRequest (POST /api/approvals/{id}/decide)
+      description: |
+          Dört göz onay kararını verme (Kabul/Ret)
+          
+          * **Kontrol Eden**: `ApprovalWorkflowController.decideRequest`
+          * **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_ApprovalWorkflowController_decideRequest_5
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: decideRequest istek gövdesi
+  "/api/approvals/{id}/disposal-report": get: tags: - Dört Göz Onay Süreçleri
+      summary: getDisposalReport (GET /api/approvals/{id}/disposal-report)
+      description: |
+          Onay akışları ve komisyon kararları listeleme
+          
+          * **Kontrol Eden**: `ApprovalWorkflowController.getDisposalReport`
+          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_ApprovalWorkflowController_getDisposalReport_6
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
   "/api/assets": get: tags: - Demirbaş ve Varlık Yönetimi
       summary: listAssets (GET /api/assets)
       description: |
@@ -66,7 +152,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.listAssets`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AssetController_listAssets_2
+      operationId: get_AssetController_listAssets_7
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -79,7 +165,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.createAsset`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssetController_createAsset_3
+      operationId: post_AssetController_createAsset_8
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -95,7 +181,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.deleteAsset`
           * **Yetki Kuralı**: Yalnızca ADMIN (Varlık Arşivleme / Düşüm)
           * **İzin Verilen Roller**: ADMIN
-      operationId: delete_AssetController_deleteAsset_4
+      operationId: delete_AssetController_deleteAsset_9
       parameters: - name: id
           in: path
           required: true
@@ -113,7 +199,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.getAssetDetail`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AssetController_getAssetDetail_5
+      operationId: get_AssetController_getAssetDetail_10
       parameters: - name: id
           in: path
           required: true
@@ -131,7 +217,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.updateAsset`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: put_AssetController_updateAsset_6
+      operationId: put_AssetController_updateAsset_11
       parameters: - name: id
           in: path
           required: true
@@ -144,6 +230,24 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       requestBody: required: true
         content: "application/json": schema: type: object
               description: updateAsset istek gövdesi
+  "/api/assets/{id}/dossier": get: tags: - Demirbaş ve Varlık Yönetimi
+      summary: getAssetDossier (GET /api/assets/{id}/dossier)
+      description: |
+          Varlık detay / geçiş / barkod arama
+          
+          * **Kontrol Eden**: `AssetController.getAssetDossier`
+          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_AssetController_getAssetDossier_12
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
   "/api/assets/{id}/transfer": post: tags: - Demirbaş ve Varlık Yönetimi
       summary: transferAsset (POST /api/assets/{id}/transfer)
       description: |
@@ -152,7 +256,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.transferAsset`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssetController_transferAsset_7
+      operationId: post_AssetController_transferAsset_13
       parameters: - name: id
           in: path
           required: true
@@ -173,7 +277,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.transitionAsset`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssetController_transitionAsset_8
+      operationId: post_AssetController_transitionAsset_14
       parameters: - name: id
           in: path
           required: true
@@ -194,7 +298,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.getAvailableTransitions`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AssetController_getAvailableTransitions_9
+      operationId: get_AssetController_getAvailableTransitions_15
       parameters: - name: id
           in: path
           required: true
@@ -212,7 +316,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.exportAssets`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_AssetController_exportAssets_10
+      operationId: get_AssetController_exportAssets_16
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -225,7 +329,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `BulkImportController.exportTemplate`
           * **Yetki Kuralı**: ADMIN ve DEPT_MANAGER
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: get_BulkImportController_exportTemplate_11
+      operationId: get_BulkImportController_exportTemplate_17
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -238,7 +342,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `BulkImportController.commitImport`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_BulkImportController_commitImport_12
+      operationId: post_BulkImportController_commitImport_18
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -254,7 +358,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `BulkImportController.validateImport`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_BulkImportController_validateImport_13
+      operationId: post_BulkImportController_validateImport_19
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -270,7 +374,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssetController.lookupAsset`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AssetController_lookupAsset_14
+      operationId: get_AssetController_lookupAsset_20
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -283,7 +387,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssignmentController.listAssignments`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmet Kayıtları
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AssignmentController_listAssignments_15
+      operationId: get_AssignmentController_listAssignments_21
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -296,7 +400,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssignmentController.createAssignment`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssignmentController_createAssignment_16
+      operationId: post_AssignmentController_createAssignment_22
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -304,6 +408,48 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       requestBody: required: true
         content: "application/json": schema: type: object
               description: createAssignment istek gövdesi
+  "/api/assignments/{id}/accept": post: tags: - Zimmet ve Dijital Tutanak
+      summary: acceptAssignment (POST /api/assignments/{id}/accept)
+      description: |
+          Personele yeni demirbaş zimmetleme
+          
+          * **Kontrol Eden**: `AssignmentController.acceptAssignment`
+          * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_AssignmentController_acceptAssignment_23
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: acceptAssignment istek gövdesi
+  "/api/assignments/{id}/reject": post: tags: - Zimmet ve Dijital Tutanak
+      summary: rejectAssignment (POST /api/assignments/{id}/reject)
+      description: |
+          Personele yeni demirbaş zimmetleme
+          
+          * **Kontrol Eden**: `AssignmentController.rejectAssignment`
+          * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_AssignmentController_rejectAssignment_24
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: rejectAssignment istek gövdesi
   "/api/assignments/{id}/return": post: tags: - Zimmet ve Dijital Tutanak
       summary: returnAssignment (POST /api/assignments/{id}/return)
       description: |
@@ -312,7 +458,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AssignmentController.returnAssignment`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssignmentController_returnAssignment_17
+      operationId: post_AssignmentController_returnAssignment_25
       parameters: - name: id
           in: path
           required: true
@@ -333,7 +479,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listAuditLogs`
           * **Yetki Kuralı**: Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi)
           * **İzin Verilen Roller**: ADMIN, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listAuditLogs_18
+      operationId: get_EnterpriseController_listAuditLogs_26
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -346,7 +492,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listAudits`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listAudits_19
+      operationId: get_EnterpriseController_listAudits_27
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -354,12 +500,12 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
     post: tags: - Kurumsal Entegrasyon ve Uyarılar
       summary: createAudit (POST /api/audits)
       description: |
-          Yeni sayım kampanyası başlatma
+          Kurumsal modül işlem kaydı
           
           * **Kontrol Eden**: `EnterpriseController.createAudit`
-          * **Yetki Kuralı**: ADMIN ve DEPT_MANAGER sayım kampanyası başlatabilir
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_EnterpriseController_createAudit_100
+      operationId: post_EnterpriseController_createAudit_28
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -367,6 +513,27 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       requestBody: required: true
         content: "application/json": schema: type: object
               description: createAudit istek gövdesi
+  "/api/audits/{id}/complete": post: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: completeAudit (POST /api/audits/{id}/complete)
+      description: |
+          Kurumsal modül işlem kaydı
+          
+          * **Kontrol Eden**: `EnterpriseController.completeAudit`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_EnterpriseController_completeAudit_29
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: completeAudit istek gövdesi
   "/api/audits/{id}/reconciliation": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       summary: getAuditReconciliation (GET /api/audits/{id}/reconciliation)
       description: |
@@ -375,7 +542,25 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.getAuditReconciliation`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getAuditReconciliation_20
+      operationId: get_EnterpriseController_getAuditReconciliation_30
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+  "/api/audits/{id}/report": get: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: getAuditReport (GET /api/audits/{id}/report)
+      description: |
+          Kurumsal operasyonel veri / rapor okuma
+          
+          * **Kontrol Eden**: `EnterpriseController.getAuditReport`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
+      operationId: get_EnterpriseController_getAuditReport_31
       parameters: - name: id
           in: path
           required: true
@@ -393,7 +578,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.addAuditScan`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük sayım seansı; ADMIN: Tüm sayımlar
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_EnterpriseController_addAuditScan_21
+      operationId: post_EnterpriseController_addAuditScan_32
       parameters: - name: id
           in: path
           required: true
@@ -414,7 +599,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listAuditScans`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listAuditScans_22
+      operationId: get_EnterpriseController_listAuditScans_33
       parameters: - name: id
           in: path
           required: true
@@ -432,7 +617,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AuthController.changePassword`
           * **Yetki Kuralı**: Kendi Oturumu / Hesabı
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: post_AuthController_changePassword_23
+      operationId: post_AuthController_changePassword_34
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -448,7 +633,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AuthController.getDemoUsers`
           * **Yetki Kuralı**: Genel (Herkese Açık)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER, ANONYMOUS
-      operationId: get_AuthController_getDemoUsers_24
+      operationId: get_AuthController_getDemoUsers_35
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -461,7 +646,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AuthController.login`
           * **Yetki Kuralı**: Genel (Kimlik Doğrulama)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER, ANONYMOUS
-      operationId: post_AuthController_login_25
+      operationId: post_AuthController_login_36
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -477,7 +662,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AuthController.logout`
           * **Yetki Kuralı**: Kendi Oturumu / Hesabı
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: post_AuthController_logout_26
+      operationId: post_AuthController_logout_37
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -493,7 +678,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `AuthController.currentSession`
           * **Yetki Kuralı**: Kendi Oturumu / Hesabı
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AuthController_currentSession_27
+      operationId: get_AuthController_currentSession_38
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -506,7 +691,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getAllBuildings`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getAllBuildings_28
+      operationId: get_HierarchyController_getAllBuildings_39
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -519,7 +704,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.createBuilding`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_HierarchyController_createBuilding_29
+      operationId: post_HierarchyController_createBuilding_40
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -535,7 +720,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.deleteBuilding`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: delete_HierarchyController_deleteBuilding_30
+      operationId: delete_HierarchyController_deleteBuilding_41
       parameters: - name: id
           in: path
           required: true
@@ -553,7 +738,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getBuildingById`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getBuildingById_31
+      operationId: get_HierarchyController_getBuildingById_42
       parameters: - name: id
           in: path
           required: true
@@ -571,7 +756,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.updateBuilding`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: put_HierarchyController_updateBuilding_32
+      operationId: put_HierarchyController_updateBuilding_43
       parameters: - name: id
           in: path
           required: true
@@ -592,7 +777,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getAllCategories`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getAllCategories_33
+      operationId: get_HierarchyController_getAllCategories_44
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -605,7 +790,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `DashboardController.getSummary`
           * **Yetki Kuralı**: Kullanıcı Rolü ve Müdürlüğüne Göre Dinamik KPI Özeti
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_DashboardController_getSummary_34
+      operationId: get_DashboardController_getSummary_45
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -618,7 +803,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getAllDepartments`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getAllDepartments_35
+      operationId: get_HierarchyController_getAllDepartments_46
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -631,7 +816,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.createDepartment`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_HierarchyController_createDepartment_36
+      operationId: post_HierarchyController_createDepartment_47
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -647,7 +832,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.deleteDepartment`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: delete_HierarchyController_deleteDepartment_37
+      operationId: delete_HierarchyController_deleteDepartment_48
       parameters: - name: id
           in: path
           required: true
@@ -665,7 +850,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getDepartmentById`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getDepartmentById_38
+      operationId: get_HierarchyController_getDepartmentById_49
       parameters: - name: id
           in: path
           required: true
@@ -683,7 +868,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.updateDepartment`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: put_HierarchyController_updateDepartment_39
+      operationId: put_HierarchyController_updateDepartment_50
       parameters: - name: id
           in: path
           required: true
@@ -704,11 +889,63 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listDocuments`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listDocuments_40
+      operationId: get_EnterpriseController_listDocuments_51
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
         404: description: İlgili kaynak bulunamadı
+  "/api/documents/{id}": delete: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: deleteDocument (DELETE /api/documents/{id})
+      description: |
+          Kurumsal modül işlem kaydı
+          
+          * **Kontrol Eden**: `EnterpriseController.deleteDocument`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: delete_EnterpriseController_deleteDocument_52
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+  "/api/documents/{id}/file": get: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: downloadDocumentFile (GET /api/documents/{id}/file)
+      description: |
+          Kurumsal operasyonel veri / rapor okuma
+          
+          * **Kontrol Eden**: `EnterpriseController.downloadDocumentFile`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
+      operationId: get_EnterpriseController_downloadDocumentFile_53
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+  "/api/documents/upload": post: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: uploadDocument (POST /api/documents/upload)
+      description: |
+          Kurumsal modül işlem kaydı
+          
+          * **Kontrol Eden**: `EnterpriseController.uploadDocument`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_EnterpriseController_uploadDocument_54
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: uploadDocument istek gövdesi
   "/api/fleet": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       summary: listFleet (GET /api/fleet)
       description: |
@@ -717,7 +954,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listFleet`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listFleet_41
+      operationId: get_EnterpriseController_listFleet_55
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -730,7 +967,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.updateFleetStatus`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük araçları; ADMIN: Tüm filo
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_EnterpriseController_updateFleetStatus_42
+      operationId: post_EnterpriseController_updateFleetStatus_56
       parameters: - name: id
           in: path
           required: true
@@ -751,7 +988,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getFloors`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getFloors_43
+      operationId: get_HierarchyController_getFloors_57
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -764,7 +1001,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.createFloor`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_HierarchyController_createFloor_44
+      operationId: post_HierarchyController_createFloor_58
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -780,7 +1017,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.deleteFloor`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: delete_HierarchyController_deleteFloor_45
+      operationId: delete_HierarchyController_deleteFloor_59
       parameters: - name: id
           in: path
           required: true
@@ -798,7 +1035,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getFloorById`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getFloorById_46
+      operationId: get_HierarchyController_getFloorById_60
       parameters: - name: id
           in: path
           required: true
@@ -816,7 +1053,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.updateFloor`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: put_HierarchyController_updateFloor_47
+      operationId: put_HierarchyController_updateFloor_61
       parameters: - name: id
           in: path
           required: true
@@ -837,7 +1074,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HealthController.health`
           * **Yetki Kuralı**: Genel (Herkese Açık)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER, ANONYMOUS
-      operationId: get_HealthController_health_48
+      operationId: get_HealthController_health_62
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -850,7 +1087,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getTree`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük ağacı; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getTree_49
+      operationId: get_HierarchyController_getTree_63
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -863,7 +1100,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MaintenanceController.listMaintenances`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlık Bakımları
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_MaintenanceController_listMaintenances_50
+      operationId: get_MaintenanceController_listMaintenances_64
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -876,7 +1113,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MaintenanceController.createMaintenance`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlıkları; STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_MaintenanceController_createMaintenance_51
+      operationId: post_MaintenanceController_createMaintenance_65
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -892,7 +1129,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MaintenanceController.getMaintenance`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlık Bakımları
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_MaintenanceController_getMaintenance_52
+      operationId: get_MaintenanceController_getMaintenance_66
       parameters: - name: id
           in: path
           required: true
@@ -910,7 +1147,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MaintenanceController.completeMaintenance`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlıkları; STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_MaintenanceController_completeMaintenance_53
+      operationId: post_MaintenanceController_completeMaintenance_67
       parameters: - name: id
           in: path
           required: true
@@ -931,7 +1168,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MaintenanceController.getWorkOrder`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: 403
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_MaintenanceController_getWorkOrder_54
+      operationId: get_MaintenanceController_getWorkOrder_68
       parameters: - name: id
           in: path
           required: true
@@ -949,7 +1186,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MovementController.listMovements`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Varlık Hareketleri
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_MovementController_listMovements_55
+      operationId: get_MovementController_listMovements_69
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -962,7 +1199,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `MovementController.createMovement`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_MovementController_createMovement_56
+      operationId: post_MovementController_createMovement_70
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -970,6 +1207,19 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       requestBody: required: true
         content: "application/json": schema: type: object
               description: createMovement istek gövdesi
+  "/api/notifications": get: tags: - Genel Operasyonel Servisler
+      summary: getNotifications (GET /api/notifications)
+      description: |
+          Kullanıcıya ait onay, garanti, muayene ve kira bildirimleri
+          
+          * **Kontrol Eden**: `NotificationController.getNotifications`
+          * **Yetki Kuralı**: Tüm Kimliği Doğrulanmış Roller
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_NotificationController_getNotifications_71
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
   "/api/personnel": get: tags: - Genel Operasyonel Servisler
       summary: getAll (GET /api/personnel)
       description: |
@@ -978,7 +1228,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelController.getAll`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Yalnızca Kendi Sicil Kaydı
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_PersonnelController_getAll_57
+      operationId: get_PersonnelController_getAll_72
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -991,7 +1241,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelController.create`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_PersonnelController_create_58
+      operationId: post_PersonnelController_create_73
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1007,7 +1257,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelController.delete`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: delete_PersonnelController_delete_59
+      operationId: delete_PersonnelController_delete_74
       parameters: - name: id
           in: path
           required: true
@@ -1025,7 +1275,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelController.getById`
           * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Yalnızca Kendi Sicil Kaydı
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_PersonnelController_getById_60
+      operationId: get_PersonnelController_getById_75
       parameters: - name: id
           in: path
           required: true
@@ -1043,7 +1293,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelController.update`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı 403); STAFF: Yasak
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: put_PersonnelController_update_61
+      operationId: put_PersonnelController_update_76
       parameters: - name: id
           in: path
           required: true
@@ -1064,7 +1314,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelImportController.exportTemplate`
           * **Yetki Kuralı**: ADMIN ve DEPT_MANAGER (Kendi Müdürlüğü)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: get_PersonnelImportController_exportTemplate_62
+      operationId: get_PersonnelImportController_exportTemplate_77
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1077,7 +1327,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelImportController.commitImport`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı satırlar reddedilir)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_PersonnelImportController_commitImport_63
+      operationId: post_PersonnelImportController_commitImport_78
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1093,7 +1343,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `PersonnelImportController.validateImport`
           * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü (kapsam dışı satırlar reddedilir)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_PersonnelImportController_validateImport_64
+      operationId: post_PersonnelImportController_validateImport_79
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1109,7 +1359,106 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listProcurement`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listProcurement_65
+      operationId: get_EnterpriseController_listProcurement_80
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+  "/api/real-estates": get: tags: - Taşınmaz ve Kadastro Envanteri
+      summary: listRealEstates (GET /api/real-estates)
+      description: |
+          Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme
+          
+          * **Kontrol Eden**: `RealEstateController.listRealEstates`
+          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_RealEstateController_listRealEstates_81
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+    post: tags: - Taşınmaz ve Kadastro Envanteri
+      summary: createRealEstate (POST /api/real-estates)
+      description: |
+          Yeni taşınmaz ve tapu kaydı ekleme
+          
+          * **Kontrol Eden**: `RealEstateController.createRealEstate`
+          * **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: post_RealEstateController_createRealEstate_82
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: createRealEstate istek gövdesi
+  "/api/real-estates/{id}": delete: tags: - Taşınmaz ve Kadastro Envanteri
+      summary: deleteRealEstate (DELETE /api/real-estates/{id})
+      description: |
+          Taşınmaz kaydını silme
+          
+          * **Kontrol Eden**: `RealEstateController.deleteRealEstate`
+          * **Yetki Kuralı**: Yalnızca ADMIN: Taşınmaz kaydını silme (Soft-delete)
+          * **İzin Verilen Roller**: ADMIN
+      operationId: delete_RealEstateController_deleteRealEstate_83
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+    get: tags: - Taşınmaz ve Kadastro Envanteri
+      summary: getRealEstate (GET /api/real-estates/{id})
+      description: |
+          Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme
+          
+          * **Kontrol Eden**: `RealEstateController.getRealEstate`
+          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
+      operationId: get_RealEstateController_getRealEstate_84
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+    put: tags: - Taşınmaz ve Kadastro Envanteri
+      summary: updateRealEstate (PUT /api/real-estates/{id})
+      description: |
+          Taşınmaz ve kira bilgilerini güncelleme
+          
+          * **Kontrol Eden**: `RealEstateController.updateRealEstate`
+          * **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+      operationId: put_RealEstateController_updateRealEstate_85
+      parameters: - name: id
+          in: path
+          required: true
+          schema: type: integer
+          description: id parametresi
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
+        404: description: İlgili kaynak bulunamadı
+      requestBody: required: true
+        content: "application/json": schema: type: object
+              description: updateRealEstate istek gövdesi
+  "/api/reports/data-quality": get: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: getDataQualityReport (GET /api/reports/data-quality)
+      description: |
+          Kurumsal operasyonel veri / rapor okuma
+          
+          * **Kontrol Eden**: `EnterpriseController.getDataQualityReport`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
+      operationId: get_EnterpriseController_getDataQualityReport_86
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1122,7 +1471,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.getDepreciationReport`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getDepreciationReport_66
+      operationId: get_EnterpriseController_getDepreciationReport_87
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1135,7 +1484,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.getDisposalReport`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getDisposalReport_67
+      operationId: get_EnterpriseController_getDisposalReport_88
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1148,7 +1497,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.exportReport`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_exportReport_68
+      operationId: get_EnterpriseController_exportReport_89
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1161,7 +1510,20 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.getForm13Report`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getForm13Report_69
+      operationId: get_EnterpriseController_getForm13Report_90
+      responses: 200: description: İşlem başarılı
+        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
+        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
+        404: description: İlgili kaynak bulunamadı
+  "/api/reports/maintenance-cost": get: tags: - Kurumsal Entegrasyon ve Uyarılar
+      summary: getMaintenanceCostReport (GET /api/reports/maintenance-cost)
+      description: |
+          Kurumsal operasyonel veri / rapor okuma
+          
+          * **Kontrol Eden**: `EnterpriseController.getMaintenanceCostReport`
+          * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
+      operationId: get_EnterpriseController_getMaintenanceCostReport_91
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1174,7 +1536,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getRooms`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getRooms_70
+      operationId: get_HierarchyController_getRooms_92
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1187,7 +1549,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.createRoom`
           * **Yetki Kuralı**: DEPT_MANAGER: Yalnızca kendi müdürlüğüne oda ekleme; ADMIN: Tüm binalar
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_HierarchyController_createRoom_71
+      operationId: post_HierarchyController_createRoom_93
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1203,7 +1565,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.deleteRoom`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: delete_HierarchyController_deleteRoom_72
+      operationId: delete_HierarchyController_deleteRoom_94
       parameters: - name: id
           in: path
           required: true
@@ -1221,7 +1583,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getRoomById`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getRoomById_73
+      operationId: get_HierarchyController_getRoomById_95
       parameters: - name: id
           in: path
           required: true
@@ -1239,7 +1601,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.updateRoom`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: put_HierarchyController_updateRoom_74
+      operationId: put_HierarchyController_updateRoom_96
       parameters: - name: id
           in: path
           required: true
@@ -1260,7 +1622,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getAssetsInRoom`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük odası (kapsam dışı 403); Diğer: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getAssetsInRoom_75
+      operationId: get_HierarchyController_getAssetsInRoom_97
       parameters: - name: id
           in: path
           required: true
@@ -1278,7 +1640,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getRoomByQr`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getRoomByQr_76
+      operationId: get_HierarchyController_getRoomByQr_98
       parameters: - name: qrCode
           in: path
           required: true
@@ -1296,7 +1658,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listSettings`
           * **Yetki Kuralı**: Sistem Yapılandırması
           * **İzin Verilen Roller**: ADMIN, AUDITOR
-      operationId: get_EnterpriseController_listSettings_77
+      operationId: get_EnterpriseController_listSettings_99
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1309,7 +1671,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.updateSetting`
           * **Yetki Kuralı**: Sistem Yapılandırması
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_EnterpriseController_updateSetting_78
+      operationId: post_EnterpriseController_updateSetting_100
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1325,7 +1687,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listStock`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listStock_79
+      operationId: get_EnterpriseController_listStock_101
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1338,7 +1700,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.createStockItem`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlüğü; ADMIN: Tüm ambarlar
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_EnterpriseController_createStockItem_80
+      operationId: post_EnterpriseController_createStockItem_102
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1354,7 +1716,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.listStockTransactions`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_listStockTransactions_81
+      operationId: get_EnterpriseController_listStockTransactions_103
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1367,7 +1729,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `EnterpriseController.addStockTx`
           * **Yetki Kuralı**: DEPT_MANAGER: Kendi müdürlük stok kalemi; ADMIN: Tüm ambarlar
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_EnterpriseController_addStockTx_82
+      operationId: post_EnterpriseController_addStockTx_104
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1383,7 +1745,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getSubUnits`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getSubUnits_83
+      operationId: get_HierarchyController_getSubUnits_105
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1396,7 +1758,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.createSubUnit`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_HierarchyController_createSubUnit_84
+      operationId: post_HierarchyController_createSubUnit_106
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1412,7 +1774,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.deleteSubUnit`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: delete_HierarchyController_deleteSubUnit_85
+      operationId: delete_HierarchyController_deleteSubUnit_107
       parameters: - name: id
           in: path
           required: true
@@ -1430,7 +1792,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.getSubUnitById`
           * **Yetki Kuralı**: Tüm Kurum (Salt Okunur Seçici / Tanım Listesi)
           * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_HierarchyController_getSubUnitById_86
+      operationId: get_HierarchyController_getSubUnitById_108
       parameters: - name: id
           in: path
           required: true
@@ -1448,7 +1810,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `HierarchyController.updateSubUnit`
           * **Yetki Kuralı**: Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi)
           * **İzin Verilen Roller**: ADMIN
-      operationId: put_HierarchyController_updateSubUnit_87
+      operationId: put_HierarchyController_updateSubUnit_109
       parameters: - name: id
           in: path
           required: true
@@ -1469,7 +1831,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `UserController.listUsers`
           * **Yetki Kuralı**: Sistem Yönetimi
           * **İzin Verilen Roller**: ADMIN, AUDITOR
-      operationId: get_UserController_listUsers_88
+      operationId: get_UserController_listUsers_110
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
@@ -1482,7 +1844,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `UserController.createUser`
           * **Yetki Kuralı**: Sistem Yönetimi
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_UserController_createUser_89
+      operationId: post_UserController_createUser_111
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
         403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
@@ -1498,7 +1860,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `UserController.getUserById`
           * **Yetki Kuralı**: Sistem Yönetimi
           * **İzin Verilen Roller**: ADMIN, AUDITOR
-      operationId: get_UserController_getUserById_90
+      operationId: get_UserController_getUserById_112
       parameters: - name: id
           in: path
           required: true
@@ -1516,7 +1878,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `UserController.updateUser`
           * **Yetki Kuralı**: Sistem Yönetimi
           * **İzin Verilen Roller**: ADMIN
-      operationId: put_UserController_updateUser_91
+      operationId: put_UserController_updateUser_113
       parameters: - name: id
           in: path
           required: true
@@ -1537,7 +1899,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `UserController.deactivateUser`
           * **Yetki Kuralı**: Sistem Yönetimi
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_UserController_deactivateUser_92
+      operationId: post_UserController_deactivateUser_114
       parameters: - name: id
           in: path
           required: true
@@ -1558,7 +1920,7 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           * **Kontrol Eden**: `UserController.resetPassword`
           * **Yetki Kuralı**: Sistem Yönetimi
           * **İzin Verilen Roller**: ADMIN
-      operationId: post_UserController_resetPassword_93
+      operationId: post_UserController_resetPassword_115
       parameters: - name: id
           in: path
           required: true
@@ -1571,303 +1933,6 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
       requestBody: required: true
         content: "application/json": schema: type: object
               description: resetPassword istek gövdesi
-  "/api/approvals": get: tags: - Dört Göz Onay Süreçleri
-      summary: listRequests (GET /api/approvals)
-      description: |
-          Dört göz onay talepleri listesi
-          
-          * **Kontrol Eden**: `ApprovalWorkflowController.listRequests`
-          * **Yetki Kuralı**: Tüm roller onay taleplerini listeleyebilir
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_ApprovalWorkflowController_listRequests_94
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-    post: tags: - Dört Göz Onay Süreçleri
-      summary: createRequest (POST /api/approvals)
-      description: |
-          Yeni onay talebi oluşturma
-          
-          * **Kontrol Eden**: `ApprovalWorkflowController.createRequest`
-          * **Yetki Kuralı**: ADMIN/DEPT_MANAGER onay talebi oluşturabilir
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_ApprovalWorkflowController_createRequest_97
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: createRequest istek gövdesi
-  "/api/approvals/{id}": get: tags: - Dört Göz Onay Süreçleri
-      summary: getRequestById (GET /api/approvals/{id})
-      description: |
-          Dört göz onay talebi detayı
-          
-          * **Kontrol Eden**: `ApprovalWorkflowController.getRequestById`
-          * **Yetki Kuralı**: Tüm roller onay talebi detayını görüntüleyebilir
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_ApprovalWorkflowController_getRequestById_95
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-  "/api/approvals/{id}/disposal-report": get: tags: - Dört Göz Onay Süreçleri
-      summary: getDisposalReport (GET /api/approvals/{id}/disposal-report)
-      description: |
-          Kayıttan düşme teklif ve onay tutanağı raporu
-          
-          * **Kontrol Eden**: `ApprovalWorkflowController.getDisposalReport`
-          * **Yetki Kuralı**: Kayıttan düşme teklif ve onay tutanağı çıktısı
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_ApprovalWorkflowController_getDisposalReport_96
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-  "/api/approvals/{id}/decide": post: tags: - Dört Göz Onay Süreçleri
-      summary: decideRequest (POST /api/approvals/{id}/decide)
-      description: |
-          Onay talebine karar verme (Onayla / Reddet)
-          
-          * **Kontrol Eden**: `ApprovalWorkflowController.decideRequest`
-          * **Yetki Kuralı**: ADMIN veya DEPT_MANAGER karar verebilir; Dört göz kuralı zorunludur
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_ApprovalWorkflowController_decideRequest_98
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: decideRequest istek gövdesi
-  "/api/assets/{id}/dossier": get: tags: - Demirbaş ve Varlık Yönetimi
-      summary: getAssetDossier (GET /api/assets/{id}/dossier)
-      description: |
-          Varlık tam yaşam döngüsü dosyası
-          
-          * **Kontrol Eden**: `AssetController.getAssetDossier`
-          * **Yetki Kuralı**: Varlık tam geçmiş dosyası (Sayıştay / İç Denetim)
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_AssetController_getAssetDossier_99
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-  "/api/audits/{id}/complete": post: tags: - Kurumsal Entegrasyon ve Uyarılar
-      summary: completeAudit (POST /api/audits/{id}/complete)
-      description: |
-          Sayım kampanyasını tamamlama ve kilitleme
-          
-          * **Kontrol Eden**: `EnterpriseController.completeAudit`
-          * **Yetki Kuralı**: ADMIN ve DEPT_MANAGER sayımı tamamlayıp kilitleyebilir
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_EnterpriseController_completeAudit_101
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: completeAudit istek gövdesi
-  "/api/audits/{id}/report": get: tags: - Kurumsal Entegrasyon ve Uyarılar
-      summary: getAuditReport (GET /api/audits/{id}/report)
-      description: |
-          Sayım tutanağı ve döküm cetveli raporu
-          
-          * **Kontrol Eden**: `EnterpriseController.getAuditReport`
-          * **Yetki Kuralı**: Sayım tutanağı ve döküm cetveli detay raporu
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getAuditReport_102
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-  "/api/reports/data-quality": get: tags: - Kurumsal Entegrasyon ve Uyarılar
-      summary: getDataQualityReport (GET /api/reports/data-quality)
-      description: |
-          Kurumsal veri kalitesi analizi
-          
-          * **Kontrol Eden**: `EnterpriseController.getDataQualityReport`
-          * **Yetki Kuralı**: Veri kalitesi ve tutarlılık raporu
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getDataQualityReport_103
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-  "/api/reports/maintenance-cost": get: tags: - Kurumsal Entegrasyon ve Uyarılar
-      summary: getMaintenanceCostReport (GET /api/reports/maintenance-cost)
-      description: |
-          Cihaz bazlı kümülatif bakım maliyeti ve hurda adaylığı analizi
-          
-          * **Kontrol Eden**: `EnterpriseController.getMaintenanceCostReport`
-          * **Yetki Kuralı**: Bakım maliyet birikimi ve hurda adayları (%50+ eşik) raporu
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, AUDITOR, VIEWER
-      operationId: get_EnterpriseController_getMaintenanceCostReport_104
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-  "/api/assignments/{id}/accept": post: tags: - Zimmet ve Dijital Tutanak
-      summary: acceptAssignment (POST /api/assignments/{id}/accept)
-      description: |
-          Zimmet dijital teslim alma onayı ve hash üretimi
-          
-          * **Kontrol Eden**: `AssignmentController.acceptAssignment`
-          * **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Zimmet teslim alma ve dijital tutanak onayı; STAFF/AUDITOR/VIEWER: Yasak
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssignmentController_acceptAssignment_105
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: acceptAssignment istek gövdesi
-  "/api/assignments/{id}/reject": post: tags: - Zimmet ve Dijital Tutanak
-      summary: rejectAssignment (POST /api/assignments/{id}/reject)
-      description: |
-          Zimmet teslimini gerekçeli reddetme
-          
-          * **Kontrol Eden**: `AssignmentController.rejectAssignment`
-          * **Yetki Kuralı**: ADMIN / DEPT_MANAGER: Zimmet teslimini reddetme; STAFF/AUDITOR/VIEWER: Yasak
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_AssignmentController_rejectAssignment_106
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: rejectAssignment istek gövdesi
-  "/api/real-estates": get: tags: - Taşınmaz ve Kadastro Envanteri
-      summary: listRealEstates (GET /api/real-estates)
-      description: |
-          Taşınmaz listeleme ve filtreleme (Ada/Parsel/2886)
-          
-          * **Kontrol Eden**: `RealEstateController.listRealEstates`
-          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_RealEstateController_listRealEstates_107
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-    post: tags: - Taşınmaz ve Kadastro Envanteri
-      summary: createRealEstate (POST /api/real-estates)
-      description: |
-          Yeni belediye taşınmazı kaydı açma
-          
-          * **Kontrol Eden**: `RealEstateController.createRealEstate`
-          * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: post_RealEstateController_createRealEstate_109
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: createRealEstate istek gövdesi
-  "/api/real-estates/{id}": get: tags: - Taşınmaz ve Kadastro Envanteri
-      summary: getRealEstate (GET /api/real-estates/{id})
-      description: |
-          Tekil taşınmaz ve tapu detayları
-          
-          * **Kontrol Eden**: `RealEstateController.getRealEstate`
-          * **Yetki Kuralı**: ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF, AUDITOR, VIEWER
-      operationId: get_RealEstateController_getRealEstate_108
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Yetkisiz erişim (Rol yetersiz veya müdürlük izolasyonu engeli)
-        404: description: İlgili kaynak bulunamadı
-    put: tags: - Taşınmaz ve Kadastro Envanteri
-      summary: updateRealEstate (PUT /api/real-estates/{id})
-      description: |
-          Taşınmaz ve kiralama/tahsis bilgileri güncelleme
-          
-          * **Kontrol Eden**: `RealEstateController.updateRealEstate`
-          * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
-      operationId: put_RealEstateController_updateRealEstate_110
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
-      requestBody: required: true
-        content: "application/json": schema: type: object
-              description: updateRealEstate istek gövdesi
-    delete: tags: - Taşınmaz ve Kadastro Envanteri
-      summary: deleteRealEstate (DELETE /api/real-estates/{id})
-      description: |
-          Taşınmaz kaydını pasife alma / arşivleme
-          
-          * **Kontrol Eden**: `RealEstateController.deleteRealEstate`
-          * **Yetki Kuralı**: ADMIN: Sadece Sistem Yöneticisi
-          * **İzin Verilen Roller**: ADMIN
-      operationId: delete_RealEstateController_deleteRealEstate_111
-      parameters: - name: id
-          in: path
-          required: true
-          schema: type: integer
-          description: id parametresi
-      responses: 200: description: İşlem başarılı
-        401: description: Kimlik doğrulama başarısız (Geçersiz oturum)
-        403: description: Erişim engellendi (Rol yetersiz veya CSRF token geçersiz)
-        404: description: İlgili kaynak bulunamadı
 components: securitySchemes: cookieAuth: type: apiKey
       in: cookie
       name: JSESSIONID

@@ -1,25 +1,84 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Search,
   Download,
+  Upload,
+  Trash2,
+  Check,
 } from 'lucide-react';
 import { documentService } from '../../services/documentService';
 import { useToast } from '../../hooks/useToast';
 import { Card } from '../../components/common/Card';
+import { Modal } from '../../components/common/Modal';
 import { formatDate } from '../../components/common/formatters';
 import { AssetDocument } from '../../types/document';
 
 export const DocumentsView: React.FC = () => {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [docTypeFilter, setDocTypeFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+
+  // Upload Form State
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadTitle, setUploadTitle] = useState('');
+  const [uploadDocType, setUploadDocType] = useState('Fatura');
+  const [uploadDocNo, setUploadDocNo] = useState('');
+  const [uploadValidUntil, setUploadValidUntil] = useState('');
+  const [uploadNotes, setUploadNotes] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const { data: documentsData, isLoading } = useQuery({
     queryKey: ['documents', docTypeFilter],
     queryFn: () => documentService.getAll({ documentType: docTypeFilter || undefined, size: 100 }),
   });
   const documents = documentsData?.items || [];
+
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedFile) throw new Error('Lütfen bir dosya seçin.');
+      const fd = new FormData();
+      fd.append('file', selectedFile);
+      if (uploadTitle) fd.append('title', uploadTitle);
+      if (uploadDocType) fd.append('documentType', uploadDocType);
+      if (uploadDocNo) fd.append('documentNo', uploadDocNo);
+      if (uploadValidUntil) fd.append('validUntil', uploadValidUntil);
+      if (uploadNotes) fd.append('notes', uploadNotes);
+      return documentService.upload(fd);
+    },
+    onSuccess: (saved) => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      showToast(`"${saved.title}" başarıyla yüklendi.`, 'success');
+      setIsUploadOpen(false);
+      resetForm();
+    },
+    onError: (err: Error) => {
+      setUploadError(err.message || 'Dosya yükleme başarısız.');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => documentService.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+      showToast('Belge başarıyla silindi.', 'success');
+    },
+    onError: (err: Error) => {
+      showToast(err.message || 'Belge silinemedi.', 'error');
+    },
+  });
+
+  const resetForm = () => {
+    setSelectedFile(null);
+    setUploadTitle('');
+    setUploadDocType('Fatura');
+    setUploadDocNo('');
+    setUploadValidUntil('');
+    setUploadNotes('');
+    setUploadError(null);
+  };
 
   const filteredDocuments = documents.filter((d) => {
     const q = searchQuery.toLowerCase();
@@ -34,7 +93,13 @@ export const DocumentsView: React.FC = () => {
   });
 
   const handleDownload = (doc: AssetDocument) => {
-    showToast(`"${doc.title}" belgesi indiriliyor (${doc.fileName})`, 'info');
+    window.open(documentService.getFileUrl(doc.id), '_blank');
+  };
+
+  const handleDelete = (doc: AssetDocument) => {
+    if (window.confirm(`"${doc.title}" başlıklı belgeyi silmek istediğinize emin misiniz?`)) {
+      deleteMutation.mutate(doc.id);
+    }
   };
 
   return (
@@ -45,11 +110,23 @@ export const DocumentsView: React.FC = () => {
             Belge ve Evrak Arşivi
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Fatura, garanti belgesi, zimmet tutanakları ve teknik şartnamelerin dijital arşiv yönetimi
+            Fatura, garanti belgesi, tapu kaydı, zimmet tutanakları ve fotoğrafların dijital arşiv yönetimi
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              resetForm();
+              setIsUploadOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Yeni Belge / Fotoğraf Yükle
+          </button>
+
           <select
             value={docTypeFilter}
             onChange={(e) => setDocTypeFilter(e.target.value)}
@@ -58,20 +135,22 @@ export const DocumentsView: React.FC = () => {
             <option value="">Tüm Belge Türleri</option>
             <option value="Fatura">Fatura</option>
             <option value="Garanti Belgesi">Garanti Belgesi</option>
+            <option value="Tapu Belgesi">Tapu Belgesi</option>
+            <option value="Varlık Fotoğrafı">Varlık Fotoğrafı</option>
             <option value="Zimmet Tutanağı">Zimmet Tutanağı</option>
             <option value="Bakım & Onarım Raporu">Bakım & Onarım Raporu</option>
             <option value="Teknik Şartname">Teknik Şartname</option>
             <option value="TİF Belgesi">TİF Belgesi</option>
           </select>
 
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:w-60">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Evrak no, başlık veya varlık ara..."
+                placeholder="Evrak no, başlık ara..."
                 className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
               />
             </div>
@@ -81,7 +160,7 @@ export const DocumentsView: React.FC = () => {
 
       <Card
         title={`Kayıtlı Dijital Evraklar (${filteredDocuments.length})`}
-        subtitle="Belediye varlıkları ile ilişkilendirilmiş resmi belgeler"
+        subtitle="Belediye varlıkları ile ilişkilendirilmiş resmi belgeler ve fiziksel dosyalar"
       >
         <div className="overflow-x-auto max-h-[calc(100vh-270px)] overflow-y-auto rounded-xl border border-slate-200 scrollbar-thin">
           <table className="w-full text-left text-sm">
@@ -144,14 +223,25 @@ export const DocumentsView: React.FC = () => {
                       <span className="text-slate-400 ml-1">({doc.fileSizeKb} KB)</span>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleDownload(doc)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-gebze-navy hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded transition-colors"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        İndir
-                      </button>
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg transition-colors"
+                          title="Görüntüle / İndir"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Görüntüle
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(doc)}
+                          className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Belgeyi Sil"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -160,6 +250,145 @@ export const DocumentsView: React.FC = () => {
           </table>
         </div>
       </Card>
+
+      {/* Belge Yükleme Modalı */}
+      <Modal
+        isOpen={isUploadOpen}
+        onClose={() => setIsUploadOpen(false)}
+        title="Yeni Belge / Evrak Yükle"
+        subtitle="PDF, PNG, JPG veya WEBP formatında en fazla 15 MB dosya yükleyebilirsiniz."
+        maxWidth="lg"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            uploadMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Dosya Seçin *
+            </label>
+            <input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp"
+              onChange={(e) => {
+                const f = e.target.files?.[0] || null;
+                setSelectedFile(f);
+                if (f && !uploadTitle) {
+                  setUploadTitle(f.name.replace(/\.[^/.]+$/, ''));
+                }
+              }}
+              className="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer border border-slate-200 rounded-xl p-2"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Belge Başlığı *
+              </label>
+              <input
+                type="text"
+                value={uploadTitle}
+                onChange={(e) => setUploadTitle(e.target.value)}
+                placeholder="Örn: 2026 Sunucu Alım Faturası"
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Belge Türü
+              </label>
+              <select
+                value={uploadDocType}
+                onChange={(e) => setUploadDocType(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none bg-white"
+              >
+                <option value="Fatura">Fatura</option>
+                <option value="Garanti Belgesi">Garanti Belgesi</option>
+                <option value="Tapu Belgesi">Tapu Belgesi</option>
+                <option value="Varlık Fotoğrafı">Varlık Fotoğrafı</option>
+                <option value="Zimmet Tutanağı">Zimmet Tutanağı</option>
+                <option value="Bakım & Onarım Raporu">Bakım & Onarım Raporu</option>
+                <option value="Teknik Şartname">Teknik Şartname</option>
+                <option value="TİF Belgesi">TİF Belgesi</option>
+                <option value="DIGER">Diğer</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Evrak / Fatura No
+              </label>
+              <input
+                type="text"
+                value={uploadDocNo}
+                onChange={(e) => setUploadDocNo(e.target.value)}
+                placeholder="Örn: GIB20260000123"
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Geçerlilik Bitiş Tarihi
+              </label>
+              <input
+                type="date"
+                value={uploadValidUntil}
+                onChange={(e) => setUploadValidUntil(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Ek Notlar & Açıklama
+            </label>
+            <textarea
+              rows={2}
+              value={uploadNotes}
+              onChange={(e) => setUploadNotes(e.target.value)}
+              placeholder="Evrak hakkında ek notlar..."
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+            />
+          </div>
+
+          {uploadError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">
+              {uploadError}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsUploadOpen(false)}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl border border-slate-200"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={uploadMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl shadow-xs disabled:opacity-50"
+            >
+              <Check className="w-4 h-4" />
+              {uploadMutation.isPending ? 'Yükleniyor...' : 'Yükle ve Kaydet'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
+
+export default DocumentsView;

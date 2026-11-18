@@ -120,7 +120,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/dashboard").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.GET, "/api/dashboard", "/api/notifications").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
 
                 // 5.3. Kullanıcı Yönetimi (/api/users/**)
                 .requestMatchers(HttpMethod.GET, "/api/users", "/api/users/*").hasAnyRole("ADMIN", "AUDITOR")
@@ -166,13 +166,15 @@ public class SecurityConfig {
                     "/api/fleet",
                     "/api/procurement",
                     "/api/audits", "/api/audits/*/scans", "/api/audits/*/reconciliation", "/api/audits/*/report",
-                    "/api/documents",
+                    "/api/documents", "/api/documents/*", "/api/documents/*/file",
                     "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality", "/api/reports/maintenance-cost",
                     "/api/alerts"
                 ).hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/transactions").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/fleet/*/status").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/audits", "/api/audits/*/scan", "/api/audits/*/complete").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/documents/upload").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.DELETE, "/api/documents/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.7.1. Dört Göz Onay Mekanizması (/api/approvals/**)
                 .requestMatchers(HttpMethod.GET, "/api/approvals", "/api/approvals/*", "/api/approvals/*/disposal-report").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")

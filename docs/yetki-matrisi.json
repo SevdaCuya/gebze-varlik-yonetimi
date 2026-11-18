@@ -21,6 +21,101 @@
   {
     "id": 2,
     "httpMethod": "GET",
+    "path": "/api/approvals",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "listRequests",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Onay akışları ve komisyon kararları listeleme"
+  },
+  {
+    "id": 3,
+    "httpMethod": "POST",
+    "path": "/api/approvals",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "createRequest",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Yeni onay akışı talebi başlatma"
+  },
+  {
+    "id": 4,
+    "httpMethod": "GET",
+    "path": "/api/approvals/{id}",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "getRequestById",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Onay akışları ve komisyon kararları listeleme"
+  },
+  {
+    "id": 5,
+    "httpMethod": "POST",
+    "path": "/api/approvals/{id}/decide",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "decideRequest",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN / DEPT_MANAGER: Talebi Başlatma ve Karara Bağlama",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Dört göz onay kararını verme (Kabul/Ret)"
+  },
+  {
+    "id": 6,
+    "httpMethod": "GET",
+    "path": "/api/approvals/{id}/disposal-report",
+    "controller": "ApprovalWorkflowController",
+    "methodName": "getDisposalReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: İlgili Talepler",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Onay akışları ve komisyon kararları listeleme"
+  },
+  {
+    "id": 7,
+    "httpMethod": "GET",
     "path": "/api/assets",
     "controller": "AssetController",
     "methodName": "listAssets",
@@ -38,7 +133,7 @@
     "description": "Varlık sayfalı arama ve listeleme"
   },
   {
-    "id": 3,
+    "id": 8,
     "httpMethod": "POST",
     "path": "/api/assets",
     "controller": "AssetController",
@@ -57,7 +152,7 @@
     "description": "Yeni demirbaş varlık kaydı"
   },
   {
-    "id": 4,
+    "id": 9,
     "httpMethod": "DELETE",
     "path": "/api/assets/{id}",
     "controller": "AssetController",
@@ -76,7 +171,7 @@
     "description": "Varlığı pasife alma ve kayıttan düşme"
   },
   {
-    "id": 5,
+    "id": 10,
     "httpMethod": "GET",
     "path": "/api/assets/{id}",
     "controller": "AssetController",
@@ -95,7 +190,7 @@
     "description": "Varlık detay / geçiş / barkod arama"
   },
   {
-    "id": 6,
+    "id": 11,
     "httpMethod": "PUT",
     "path": "/api/assets/{id}",
     "controller": "AssetController",
@@ -114,7 +209,26 @@
     "description": "Varlık bilgilerini güncelleme"
   },
   {
-    "id": 7,
+    "id": 12,
+    "httpMethod": "GET",
+    "path": "/api/assets/{id}/dossier",
+    "controller": "AssetController",
+    "methodName": "getAssetDossier",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403)",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Varlık detay / geçiş / barkod arama"
+  },
+  {
+    "id": 13,
     "httpMethod": "POST",
     "path": "/api/assets/{id}/transfer",
     "controller": "AssetController",
@@ -133,7 +247,7 @@
     "description": "Varlık konum / birim transferi"
   },
   {
-    "id": 8,
+    "id": 14,
     "httpMethod": "POST",
     "path": "/api/assets/{id}/transition",
     "controller": "AssetController",
@@ -152,7 +266,7 @@
     "description": "Yaşam döngüsü durum geçişi"
   },
   {
-    "id": 9,
+    "id": 15,
     "httpMethod": "GET",
     "path": "/api/assets/{id}/transitions",
     "controller": "AssetController",
@@ -171,7 +285,7 @@
     "description": "Varlık detay / geçiş / barkod arama"
   },
   {
-    "id": 10,
+    "id": 16,
     "httpMethod": "GET",
     "path": "/api/assets/export",
     "controller": "AssetController",
@@ -190,7 +304,7 @@
     "description": "Varlık listesini CSV formatında dışa aktarma"
   },
   {
-    "id": 11,
+    "id": 17,
     "httpMethod": "GET",
     "path": "/api/assets/export-template",
     "controller": "BulkImportController",
@@ -209,7 +323,7 @@
     "description": "Varlık Excel toplu aktarım şablonu indirme"
   },
   {
-    "id": 12,
+    "id": 18,
     "httpMethod": "POST",
     "path": "/api/assets/import/commit",
     "controller": "BulkImportController",
@@ -228,7 +342,7 @@
     "description": "Toplu varlık aktarımını veritabanına kaydetme"
   },
   {
-    "id": 13,
+    "id": 19,
     "httpMethod": "POST",
     "path": "/api/assets/import/validate",
     "controller": "BulkImportController",
@@ -247,7 +361,7 @@
     "description": "Varlık Excel dosyasını doğrulama"
   },
   {
-    "id": 14,
+    "id": 20,
     "httpMethod": "GET",
     "path": "/api/assets/lookup",
     "controller": "AssetController",
@@ -266,7 +380,7 @@
     "description": "Varlık detay / geçiş / barkod arama"
   },
   {
-    "id": 15,
+    "id": 21,
     "httpMethod": "GET",
     "path": "/api/assignments",
     "controller": "AssignmentController",
@@ -285,7 +399,7 @@
     "description": "Zimmet fişleri ve geçmişi listeleme"
   },
   {
-    "id": 16,
+    "id": 22,
     "httpMethod": "POST",
     "path": "/api/assignments",
     "controller": "AssignmentController",
@@ -304,7 +418,45 @@
     "description": "Personele yeni demirbaş zimmetleme"
   },
   {
-    "id": 17,
+    "id": 23,
+    "httpMethod": "POST",
+    "path": "/api/assignments/{id}/accept",
+    "controller": "AssignmentController",
+    "methodName": "acceptAssignment",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Personele yeni demirbaş zimmetleme"
+  },
+  {
+    "id": 24,
+    "httpMethod": "POST",
+    "path": "/api/assignments/{id}/reject",
+    "controller": "AssignmentController",
+    "methodName": "rejectAssignment",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Personele yeni demirbaş zimmetleme"
+  },
+  {
+    "id": 25,
     "httpMethod": "POST",
     "path": "/api/assignments/{id}/return",
     "controller": "AssignmentController",
@@ -323,7 +475,7 @@
     "description": "Zimmet iadesi ve fiş sonlandırma"
   },
   {
-    "id": 18,
+    "id": 26,
     "httpMethod": "GET",
     "path": "/api/audit-logs",
     "controller": "EnterpriseController",
@@ -342,7 +494,7 @@
     "description": "Sistem güvenlik ve işlem denetim günlüğü listesi"
   },
   {
-    "id": 19,
+    "id": 27,
     "httpMethod": "GET",
     "path": "/api/audits",
     "controller": "EnterpriseController",
@@ -361,7 +513,45 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 20,
+    "id": 28,
+    "httpMethod": "POST",
+    "path": "/api/audits",
+    "controller": "EnterpriseController",
+    "methodName": "createAudit",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Kurumsal modül işlem kaydı"
+  },
+  {
+    "id": 29,
+    "httpMethod": "POST",
+    "path": "/api/audits/{id}/complete",
+    "controller": "EnterpriseController",
+    "methodName": "completeAudit",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Kurumsal modül işlem kaydı"
+  },
+  {
+    "id": 30,
     "httpMethod": "GET",
     "path": "/api/audits/{id}/reconciliation",
     "controller": "EnterpriseController",
@@ -380,7 +570,26 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 21,
+    "id": 31,
+    "httpMethod": "GET",
+    "path": "/api/audits/{id}/report",
+    "controller": "EnterpriseController",
+    "methodName": "getAuditReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kurumsal operasyonel veri / rapor okuma"
+  },
+  {
+    "id": 32,
     "httpMethod": "POST",
     "path": "/api/audits/{id}/scan",
     "controller": "EnterpriseController",
@@ -399,7 +608,7 @@
     "description": "Saha sayımında barkod okutma ve sayım kaydı ekleme"
   },
   {
-    "id": 22,
+    "id": 33,
     "httpMethod": "GET",
     "path": "/api/audits/{id}/scans",
     "controller": "EnterpriseController",
@@ -418,7 +627,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 23,
+    "id": 34,
     "httpMethod": "POST",
     "path": "/api/auth/change-password",
     "controller": "AuthController",
@@ -437,7 +646,7 @@
     "description": "Kullanıcı kendi parolasını değiştirme"
   },
   {
-    "id": 24,
+    "id": 35,
     "httpMethod": "GET",
     "path": "/api/auth/demo-users",
     "controller": "AuthController",
@@ -456,7 +665,7 @@
     "description": "Geliştirme test hesapları listesi"
   },
   {
-    "id": 25,
+    "id": 36,
     "httpMethod": "POST",
     "path": "/api/auth/login",
     "controller": "AuthController",
@@ -475,7 +684,7 @@
     "description": "Kullanıcı oturum açma"
   },
   {
-    "id": 26,
+    "id": 37,
     "httpMethod": "POST",
     "path": "/api/auth/logout",
     "controller": "AuthController",
@@ -494,7 +703,7 @@
     "description": "Oturumu kapatma"
   },
   {
-    "id": 27,
+    "id": 38,
     "httpMethod": "GET",
     "path": "/api/auth/me",
     "controller": "AuthController",
@@ -513,7 +722,7 @@
     "description": "Aktif oturum bilgisi"
   },
   {
-    "id": 28,
+    "id": 39,
     "httpMethod": "GET",
     "path": "/api/buildings",
     "controller": "HierarchyController",
@@ -532,7 +741,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 29,
+    "id": 40,
     "httpMethod": "POST",
     "path": "/api/buildings",
     "controller": "HierarchyController",
@@ -551,7 +760,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 30,
+    "id": 41,
     "httpMethod": "DELETE",
     "path": "/api/buildings/{id}",
     "controller": "HierarchyController",
@@ -570,7 +779,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 31,
+    "id": 42,
     "httpMethod": "GET",
     "path": "/api/buildings/{id}",
     "controller": "HierarchyController",
@@ -589,7 +798,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 32,
+    "id": 43,
     "httpMethod": "PUT",
     "path": "/api/buildings/{id}",
     "controller": "HierarchyController",
@@ -608,7 +817,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 33,
+    "id": 44,
     "httpMethod": "GET",
     "path": "/api/categories",
     "controller": "HierarchyController",
@@ -627,7 +836,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 34,
+    "id": 45,
     "httpMethod": "GET",
     "path": "/api/dashboard",
     "controller": "DashboardController",
@@ -646,7 +855,7 @@
     "description": "Ana kontrol paneli gösterge ve özet istatistikleri"
   },
   {
-    "id": 35,
+    "id": 46,
     "httpMethod": "GET",
     "path": "/api/departments",
     "controller": "HierarchyController",
@@ -665,7 +874,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 36,
+    "id": 47,
     "httpMethod": "POST",
     "path": "/api/departments",
     "controller": "HierarchyController",
@@ -684,7 +893,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 37,
+    "id": 48,
     "httpMethod": "DELETE",
     "path": "/api/departments/{id}",
     "controller": "HierarchyController",
@@ -703,7 +912,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 38,
+    "id": 49,
     "httpMethod": "GET",
     "path": "/api/departments/{id}",
     "controller": "HierarchyController",
@@ -722,7 +931,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 39,
+    "id": 50,
     "httpMethod": "PUT",
     "path": "/api/departments/{id}",
     "controller": "HierarchyController",
@@ -741,7 +950,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 40,
+    "id": 51,
     "httpMethod": "GET",
     "path": "/api/documents",
     "controller": "EnterpriseController",
@@ -760,7 +969,64 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 41,
+    "id": 52,
+    "httpMethod": "DELETE",
+    "path": "/api/documents/{id}",
+    "controller": "EnterpriseController",
+    "methodName": "deleteDocument",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Kurumsal modül işlem kaydı"
+  },
+  {
+    "id": 53,
+    "httpMethod": "GET",
+    "path": "/api/documents/{id}/file",
+    "controller": "EnterpriseController",
+    "methodName": "downloadDocumentFile",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kurumsal operasyonel veri / rapor okuma"
+  },
+  {
+    "id": 54,
+    "httpMethod": "POST",
+    "path": "/api/documents/upload",
+    "controller": "EnterpriseController",
+    "methodName": "uploadDocument",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Kurumsal modül işlem kaydı"
+  },
+  {
+    "id": 55,
     "httpMethod": "GET",
     "path": "/api/fleet",
     "controller": "EnterpriseController",
@@ -779,7 +1045,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 42,
+    "id": 56,
     "httpMethod": "POST",
     "path": "/api/fleet/{id}/status",
     "controller": "EnterpriseController",
@@ -798,7 +1064,7 @@
     "description": "Araç KM, servis ve durum güncelleme"
   },
   {
-    "id": 43,
+    "id": 57,
     "httpMethod": "GET",
     "path": "/api/floors",
     "controller": "HierarchyController",
@@ -817,7 +1083,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 44,
+    "id": 58,
     "httpMethod": "POST",
     "path": "/api/floors",
     "controller": "HierarchyController",
@@ -836,7 +1102,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 45,
+    "id": 59,
     "httpMethod": "DELETE",
     "path": "/api/floors/{id}",
     "controller": "HierarchyController",
@@ -855,7 +1121,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 46,
+    "id": 60,
     "httpMethod": "GET",
     "path": "/api/floors/{id}",
     "controller": "HierarchyController",
@@ -874,7 +1140,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 47,
+    "id": 61,
     "httpMethod": "PUT",
     "path": "/api/floors/{id}",
     "controller": "HierarchyController",
@@ -893,7 +1159,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 48,
+    "id": 62,
     "httpMethod": "GET",
     "path": "/api/health",
     "controller": "HealthController",
@@ -912,7 +1178,7 @@
     "description": "Sistem sağlık kontrolü"
   },
   {
-    "id": 49,
+    "id": 63,
     "httpMethod": "GET",
     "path": "/api/hierarchy/tree",
     "controller": "HierarchyController",
@@ -931,7 +1197,7 @@
     "description": "Kurumsal teşkilat ve lokasyon hiyerarşi ağacı"
   },
   {
-    "id": 50,
+    "id": 64,
     "httpMethod": "GET",
     "path": "/api/maintenances",
     "controller": "MaintenanceController",
@@ -950,7 +1216,7 @@
     "description": "Bakım kayıtlarını sorgulama ve detay görüntüleme"
   },
   {
-    "id": 51,
+    "id": 65,
     "httpMethod": "POST",
     "path": "/api/maintenances",
     "controller": "MaintenanceController",
@@ -969,7 +1235,7 @@
     "description": "Yeni bakım / arıza kaydı açma"
   },
   {
-    "id": 52,
+    "id": 66,
     "httpMethod": "GET",
     "path": "/api/maintenances/{id}",
     "controller": "MaintenanceController",
@@ -988,7 +1254,7 @@
     "description": "Bakım kayıtlarını sorgulama ve detay görüntüleme"
   },
   {
-    "id": 53,
+    "id": 67,
     "httpMethod": "POST",
     "path": "/api/maintenances/{id}/complete",
     "controller": "MaintenanceController",
@@ -1007,7 +1273,7 @@
     "description": "Bakım iş emrini tamamlama ve masraf kaydı"
   },
   {
-    "id": 54,
+    "id": 68,
     "httpMethod": "GET",
     "path": "/api/maintenances/{id}/work-order",
     "controller": "MaintenanceController",
@@ -1026,7 +1292,7 @@
     "description": "Yazdırılabilir bakım iş emri çıktısı"
   },
   {
-    "id": 55,
+    "id": 69,
     "httpMethod": "GET",
     "path": "/api/movements",
     "controller": "MovementController",
@@ -1045,7 +1311,7 @@
     "description": "Varlık hareket geçmişini listeleme"
   },
   {
-    "id": 56,
+    "id": 70,
     "httpMethod": "POST",
     "path": "/api/movements",
     "controller": "MovementController",
@@ -1064,7 +1330,26 @@
     "description": "Manuel varlık hareket kaydı oluşturma"
   },
   {
-    "id": 57,
+    "id": 71,
+    "httpMethod": "GET",
+    "path": "/api/notifications",
+    "controller": "NotificationController",
+    "methodName": "getNotifications",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Tüm Kimliği Doğrulanmış Roller",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kullanıcıya ait onay, garanti, muayene ve kira bildirimleri"
+  },
+  {
+    "id": 72,
     "httpMethod": "GET",
     "path": "/api/personnel",
     "controller": "PersonnelController",
@@ -1083,7 +1368,7 @@
     "description": "Personel listesi"
   },
   {
-    "id": 58,
+    "id": 73,
     "httpMethod": "POST",
     "path": "/api/personnel",
     "controller": "PersonnelController",
@@ -1102,7 +1387,7 @@
     "description": "Yeni personel tanımlama"
   },
   {
-    "id": 59,
+    "id": 74,
     "httpMethod": "DELETE",
     "path": "/api/personnel/{id}",
     "controller": "PersonnelController",
@@ -1121,7 +1406,7 @@
     "description": "Personeli pasife alma (arşivleme)"
   },
   {
-    "id": 60,
+    "id": 75,
     "httpMethod": "GET",
     "path": "/api/personnel/{id}",
     "controller": "PersonnelController",
@@ -1140,7 +1425,7 @@
     "description": "Personel detay bilgisi"
   },
   {
-    "id": 61,
+    "id": 76,
     "httpMethod": "PUT",
     "path": "/api/personnel/{id}",
     "controller": "PersonnelController",
@@ -1159,7 +1444,7 @@
     "description": "Personel bilgilerini güncelleme"
   },
   {
-    "id": 62,
+    "id": 77,
     "httpMethod": "GET",
     "path": "/api/personnel/export-template",
     "controller": "PersonnelImportController",
@@ -1178,7 +1463,7 @@
     "description": "Personel Excel yükleme şablonu indirme"
   },
   {
-    "id": 63,
+    "id": 78,
     "httpMethod": "POST",
     "path": "/api/personnel/import/commit",
     "controller": "PersonnelImportController",
@@ -1197,7 +1482,7 @@
     "description": "Toplu personel aktarımını onaylama ve kaydetme"
   },
   {
-    "id": 64,
+    "id": 79,
     "httpMethod": "POST",
     "path": "/api/personnel/import/validate",
     "controller": "PersonnelImportController",
@@ -1216,7 +1501,7 @@
     "description": "Personel Excel dosyasını doğrulama (dry-run)"
   },
   {
-    "id": 65,
+    "id": 80,
     "httpMethod": "GET",
     "path": "/api/procurement",
     "controller": "EnterpriseController",
@@ -1235,7 +1520,121 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 66,
+    "id": 81,
+    "httpMethod": "GET",
+    "path": "/api/real-estates",
+    "controller": "RealEstateController",
+    "methodName": "listRealEstates",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme"
+  },
+  {
+    "id": 82,
+    "httpMethod": "POST",
+    "path": "/api/real-estates",
+    "controller": "RealEstateController",
+    "methodName": "createRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Yeni taşınmaz ve tapu kaydı ekleme"
+  },
+  {
+    "id": 83,
+    "httpMethod": "DELETE",
+    "path": "/api/real-estates/{id}",
+    "controller": "RealEstateController",
+    "methodName": "deleteRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Yalnızca ADMIN: Taşınmaz kaydını silme (Soft-delete)",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Taşınmaz kaydını silme"
+  },
+  {
+    "id": 84,
+    "httpMethod": "GET",
+    "path": "/api/real-estates/{id}",
+    "controller": "RealEstateController",
+    "methodName": "getRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 200,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Belediye mülkiyetindeki taşınmazları listeleme ve detay görüntüleme"
+  },
+  {
+    "id": 85,
+    "httpMethod": "PUT",
+    "path": "/api/real-estates/{id}",
+    "controller": "RealEstateController",
+    "methodName": "updateRealEstate",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Taşınmaz ve kira bilgilerini güncelleme"
+  },
+  {
+    "id": 86,
+    "httpMethod": "GET",
+    "path": "/api/reports/data-quality",
+    "controller": "EnterpriseController",
+    "methodName": "getDataQualityReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kurumsal operasyonel veri / rapor okuma"
+  },
+  {
+    "id": 87,
     "httpMethod": "GET",
     "path": "/api/reports/depreciation",
     "controller": "EnterpriseController",
@@ -1254,7 +1653,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 67,
+    "id": 88,
     "httpMethod": "GET",
     "path": "/api/reports/disposal",
     "controller": "EnterpriseController",
@@ -1273,7 +1672,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 68,
+    "id": 89,
     "httpMethod": "GET",
     "path": "/api/reports/export",
     "controller": "EnterpriseController",
@@ -1292,7 +1691,7 @@
     "description": "Rapor verisini CSV formatında dışa aktarma"
   },
   {
-    "id": 69,
+    "id": 90,
     "httpMethod": "GET",
     "path": "/api/reports/form13",
     "controller": "EnterpriseController",
@@ -1311,7 +1710,26 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 70,
+    "id": 91,
+    "httpMethod": "GET",
+    "path": "/api/reports/maintenance-cost",
+    "controller": "EnterpriseController",
+    "methodName": "getMaintenanceCostReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kurumsal operasyonel veri / rapor okuma"
+  },
+  {
+    "id": 92,
     "httpMethod": "GET",
     "path": "/api/rooms",
     "controller": "HierarchyController",
@@ -1330,7 +1748,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 71,
+    "id": 93,
     "httpMethod": "POST",
     "path": "/api/rooms",
     "controller": "HierarchyController",
@@ -1349,7 +1767,7 @@
     "description": "Yeni oda / ambar tanımlama"
   },
   {
-    "id": 72,
+    "id": 94,
     "httpMethod": "DELETE",
     "path": "/api/rooms/{id}",
     "controller": "HierarchyController",
@@ -1368,7 +1786,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 73,
+    "id": 95,
     "httpMethod": "GET",
     "path": "/api/rooms/{id}",
     "controller": "HierarchyController",
@@ -1387,7 +1805,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 74,
+    "id": 96,
     "httpMethod": "PUT",
     "path": "/api/rooms/{id}",
     "controller": "HierarchyController",
@@ -1406,7 +1824,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 75,
+    "id": 97,
     "httpMethod": "GET",
     "path": "/api/rooms/{id}/assets",
     "controller": "HierarchyController",
@@ -1425,7 +1843,7 @@
     "description": "Odadaki zimmetli ve kayıtlı demirbaşlar listesi"
   },
   {
-    "id": 76,
+    "id": 98,
     "httpMethod": "GET",
     "path": "/api/rooms/qr/{qrCode}",
     "controller": "HierarchyController",
@@ -1444,7 +1862,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 77,
+    "id": 99,
     "httpMethod": "GET",
     "path": "/api/settings",
     "controller": "EnterpriseController",
@@ -1463,7 +1881,7 @@
     "description": "Sistem ayarlarını listeleme"
   },
   {
-    "id": 78,
+    "id": 100,
     "httpMethod": "POST",
     "path": "/api/settings",
     "controller": "EnterpriseController",
@@ -1482,7 +1900,7 @@
     "description": "Sistem ayarlarını güncelleme"
   },
   {
-    "id": 79,
+    "id": 101,
     "httpMethod": "GET",
     "path": "/api/stock",
     "controller": "EnterpriseController",
@@ -1501,7 +1919,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 80,
+    "id": 102,
     "httpMethod": "POST",
     "path": "/api/stock",
     "controller": "EnterpriseController",
@@ -1520,7 +1938,7 @@
     "description": "Yeni stok kartı tanımlama"
   },
   {
-    "id": 81,
+    "id": 103,
     "httpMethod": "GET",
     "path": "/api/stock/transactions",
     "controller": "EnterpriseController",
@@ -1539,7 +1957,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 82,
+    "id": 104,
     "httpMethod": "POST",
     "path": "/api/stock/transactions",
     "controller": "EnterpriseController",
@@ -1558,7 +1976,7 @@
     "description": "Stok giriş / çıkış / sayım düzeltme hareketi kaydetme"
   },
   {
-    "id": 83,
+    "id": 105,
     "httpMethod": "GET",
     "path": "/api/sub-units",
     "controller": "HierarchyController",
@@ -1577,7 +1995,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 84,
+    "id": 106,
     "httpMethod": "POST",
     "path": "/api/sub-units",
     "controller": "HierarchyController",
@@ -1596,7 +2014,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 85,
+    "id": 107,
     "httpMethod": "DELETE",
     "path": "/api/sub-units/{id}",
     "controller": "HierarchyController",
@@ -1615,7 +2033,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 86,
+    "id": 108,
     "httpMethod": "GET",
     "path": "/api/sub-units/{id}",
     "controller": "HierarchyController",
@@ -1634,7 +2052,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 87,
+    "id": 109,
     "httpMethod": "PUT",
     "path": "/api/sub-units/{id}",
     "controller": "HierarchyController",
@@ -1653,7 +2071,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 88,
+    "id": 110,
     "httpMethod": "GET",
     "path": "/api/users",
     "controller": "UserController",
@@ -1672,7 +2090,7 @@
     "description": "Kullanıcıları listeleme"
   },
   {
-    "id": 89,
+    "id": 111,
     "httpMethod": "POST",
     "path": "/api/users",
     "controller": "UserController",
@@ -1691,7 +2109,7 @@
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
   },
   {
-    "id": 90,
+    "id": 112,
     "httpMethod": "GET",
     "path": "/api/users/{id}",
     "controller": "UserController",
@@ -1710,7 +2128,7 @@
     "description": "Kullanıcı detayını görme"
   },
   {
-    "id": 91,
+    "id": 113,
     "httpMethod": "PUT",
     "path": "/api/users/{id}",
     "controller": "UserController",
@@ -1729,7 +2147,7 @@
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
   },
   {
-    "id": 92,
+    "id": 114,
     "httpMethod": "POST",
     "path": "/api/users/{id}/deactivate",
     "controller": "UserController",
@@ -1748,7 +2166,7 @@
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
   },
   {
-    "id": 93,
+    "id": 115,
     "httpMethod": "POST",
     "path": "/api/users/{id}/reset-password",
     "controller": "UserController",
@@ -1765,347 +2183,5 @@
     "csrfRequired": true,
     "auditLogged": true,
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
-  },
-  {
-    "id": 94,
-    "httpMethod": "GET",
-    "path": "/api/approvals",
-    "controller": "ApprovalWorkflowController",
-    "methodName": "listRequests",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 200,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Tüm roller onay taleplerini listeleyebilir",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Dört göz onay talepleri listesi"
-  },
-  {
-    "id": 95,
-    "httpMethod": "GET",
-    "path": "/api/approvals/{id}",
-    "controller": "ApprovalWorkflowController",
-    "methodName": "getRequestById",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 200,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Tüm roller onay talebi detayını görüntüleyebilir",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Dört göz onay talebi detayı"
-  },
-  {
-    "id": 96,
-    "httpMethod": "GET",
-    "path": "/api/approvals/{id}/disposal-report",
-    "controller": "ApprovalWorkflowController",
-    "methodName": "getDisposalReport",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 200,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Kayıttan düşme teklif ve onay tutanağı çıktısı",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Kayıttan düşme teklif ve onay tutanağı raporu"
-  },
-  {
-    "id": 97,
-    "httpMethod": "POST",
-    "path": "/api/approvals",
-    "controller": "ApprovalWorkflowController",
-    "methodName": "createRequest",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN/DEPT_MANAGER onay talebi oluşturabilir",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Yeni onay talebi oluşturma"
-  },
-  {
-    "id": 98,
-    "httpMethod": "POST",
-    "path": "/api/approvals/{id}/decide",
-    "controller": "ApprovalWorkflowController",
-    "methodName": "decideRequest",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN veya DEPT_MANAGER karar verebilir; Dört göz kuralı zorunludur",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Onay talebine karar verme (Onayla / Reddet)"
-  },
-  {
-    "id": 99,
-    "httpMethod": "GET",
-    "path": "/api/assets/{id}/dossier",
-    "controller": "AssetController",
-    "methodName": "getAssetDossier",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 200,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Varlık tam geçmiş dosyası (Sayıştay / İç Denetim)",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Varlık tam yaşam döngüsü dosyası"
-  },
-  {
-    "id": 100,
-    "httpMethod": "POST",
-    "path": "/api/audits",
-    "controller": "EnterpriseController",
-    "methodName": "createAudit",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN ve DEPT_MANAGER sayım kampanyası başlatabilir",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Yeni sayım kampanyası başlatma"
-  },
-  {
-    "id": 101,
-    "httpMethod": "POST",
-    "path": "/api/audits/{id}/complete",
-    "controller": "EnterpriseController",
-    "methodName": "completeAudit",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN ve DEPT_MANAGER sayımı tamamlayıp kilitleyebilir",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Sayım kampanyasını tamamlama ve kilitleme"
-  },
-  {
-    "id": 102,
-    "httpMethod": "GET",
-    "path": "/api/audits/{id}/report",
-    "controller": "EnterpriseController",
-    "methodName": "getAuditReport",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Sayım tutanağı ve döküm cetveli detay raporu",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Sayım tutanağı ve döküm cetveli raporu"
-  },
-  {
-    "id": 103,
-    "httpMethod": "GET",
-    "path": "/api/reports/data-quality",
-    "controller": "EnterpriseController",
-    "methodName": "getDataQualityReport",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Veri kalitesi ve tutarlılık raporu",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Kurumsal veri kalitesi analizi"
-  },
-  {
-    "id": 104,
-    "httpMethod": "GET",
-    "path": "/api/reports/maintenance-cost",
-    "controller": "EnterpriseController",
-    "methodName": "getMaintenanceCostReport",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "Bakım maliyet birikimi ve hurda adayları (%50+ eşik) raporu",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Cihaz bazlı kümülatif bakım maliyeti ve hurda adaylığı analizi"
-  },
-  {
-    "id": 105,
-    "httpMethod": "POST",
-    "path": "/api/assignments/{id}/accept",
-    "controller": "AssignmentController",
-    "methodName": "acceptAssignment",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN / DEPT_MANAGER: Zimmet teslim alma ve dijital tutanak onayı; STAFF/AUDITOR/VIEWER: Yasak",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Zimmet dijital teslim alma onayı ve hash üretimi"
-  },
-  {
-    "id": 106,
-    "httpMethod": "POST",
-    "path": "/api/assignments/{id}/reject",
-    "controller": "AssignmentController",
-    "methodName": "rejectAssignment",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN / DEPT_MANAGER: Zimmet teslimini reddetme; STAFF/AUDITOR/VIEWER: Yasak",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Zimmet teslimini gerekçeli reddetme"
-  },
-  {
-    "id": 107,
-    "httpMethod": "GET",
-    "path": "/api/real-estates",
-    "controller": "RealEstateController",
-    "methodName": "listRealEstates",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 200,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Taşınmaz listeleme ve filtreleme (Ada/Parsel/2886)"
-  },
-  {
-    "id": 108,
-    "httpMethod": "GET",
-    "path": "/api/real-estates/{id}",
-    "controller": "RealEstateController",
-    "methodName": "getRealEstate",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 200,
-      "AUDITOR": 200,
-      "VIEWER": 200,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN/AUDITOR/VIEWER/STAFF: Kurum Geneli; DEPT_MANAGER: Kendi Müdürlüğü",
-    "csrfRequired": false,
-    "auditLogged": false,
-    "description": "Tekil taşınmaz ve tapu detayları"
-  },
-  {
-    "id": 109,
-    "httpMethod": "POST",
-    "path": "/api/real-estates",
-    "controller": "RealEstateController",
-    "methodName": "createRealEstate",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Yeni belediye taşınmazı kaydı açma"
-  },
-  {
-    "id": 110,
-    "httpMethod": "PUT",
-    "path": "/api/real-estates/{id}",
-    "controller": "RealEstateController",
-    "methodName": "updateRealEstate",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 200,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Taşınmaz ve kiralama/tahsis bilgileri güncelleme"
-  },
-  {
-    "id": 111,
-    "httpMethod": "DELETE",
-    "path": "/api/real-estates/{id}",
-    "controller": "RealEstateController",
-    "methodName": "deleteRealEstate",
-    "expectedResults": {
-      "ADMIN": 200,
-      "DEPT_MANAGER": 403,
-      "STAFF": 403,
-      "AUDITOR": 403,
-      "VIEWER": 403,
-      "ANONYMOUS": 401
-    },
-    "scopeRule": "ADMIN: Sadece Sistem Yöneticisi",
-    "csrfRequired": true,
-    "auditLogged": true,
-    "description": "Taşınmaz kaydını pasife alma / arşivleme"
   }
 ]

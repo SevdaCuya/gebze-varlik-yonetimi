@@ -1,21 +1,28 @@
 package tr.gov.gebze.varlik.enterprise;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import tr.gov.gebze.varlik.common.CursorResponse;
 import tr.gov.gebze.varlik.common.PageResponse;
 import tr.gov.gebze.varlik.common.SortValidator;
 import tr.gov.gebze.varlik.security.SecurityAuditService;
+import tr.gov.gebze.varlik.storage.StorageService;
+import tr.gov.gebze.varlik.storage.StoredFile;
 
 @Service
 public class EnterpriseService {
 
     private final EnterpriseRepository repository;
+    private final StorageService storageService;
 
-    public EnterpriseService(EnterpriseRepository repository) {
+    public EnterpriseService(EnterpriseRepository repository, StorageService storageService) {
         this.repository = repository;
+        this.storageService = storageService;
     }
 
     public PageResponse<StockItem> findStockItemsPage(Long departmentId, String warehouse, String status, String q, String sort, int page, int size) {
@@ -138,6 +145,74 @@ public class EnterpriseService {
 
     public PageResponse<AssetDocument> findDocumentsPage(Long assetId, String docType, String q, String sort, int page, int size) {
         return repository.findDocumentsPage(assetId, docType, q, sort, page, size);
+    }
+
+    public Optional<AssetDocument> findDocumentById(Long id) {
+        return repository.findDocumentById(id);
+    }
+
+    public Resource loadDocumentResource(String storedFileName) {
+        return storageService.loadAsResource(storedFileName);
+    }
+
+    @Transactional
+    public AssetDocument uploadDocument(
+            MultipartFile file,
+            Long assetId,
+            String documentType,
+            String title,
+            String documentNo,
+            String validUntil,
+            String notes,
+            String actorFullName
+    ) throws IOException {
+        String assetName = null;
+        if (assetId != null) {
+            var opt = repository.findAssetNameById(assetId);
+            if (opt.isPresent()) {
+                assetName = opt.get();
+            }
+        }
+
+        StoredFile stored = storageService.store(file, "documents");
+        int sizeKb = (int) Math.max(1, stored.sizeBytes() / 1024);
+        String finalTitle = (title != null && !title.isBlank()) ? title.trim() : stored.originalFileName();
+
+        AssetDocument saved = repository.saveDocument(
+                assetId,
+                assetName,
+                documentType != null ? documentType.trim() : "DIGER",
+                finalTitle,
+                documentNo != null ? documentNo.trim() : null,
+                stored.storedFileName(),
+                sizeKb,
+                actorFullName,
+                validUntil,
+                notes
+        );
+
+        repository.logAction(
+                "DOCUMENT_UPLOAD", "DOCUMENT", String.valueOf(saved.id()),
+                actorFullName, actorFullName, SecurityAuditService.resolveCurrentClientIp(),
+                String.format("Yeni belge yüklendi: '%s' (%s, %d KB)", saved.title(), saved.documentType(), sizeKb)
+        );
+
+        return saved;
+    }
+
+    @Transactional
+    public void deleteDocument(Long id, String actorFullName) {
+        Optional<AssetDocument> docOpt = repository.findDocumentById(id);
+        if (docOpt.isPresent()) {
+            AssetDocument doc = docOpt.get();
+            storageService.delete(doc.fileName());
+            repository.deleteDocument(id);
+            repository.logAction(
+                    "DOCUMENT_DELETE", "DOCUMENT", String.valueOf(id),
+                    actorFullName, actorFullName, SecurityAuditService.resolveCurrentClientIp(),
+                    "Belge silindi: " + doc.title()
+            );
+        }
     }
 
     public List<AssetDocument> findAllDocuments(Long assetId, String docType) {
