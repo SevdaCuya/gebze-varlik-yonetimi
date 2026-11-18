@@ -223,6 +223,54 @@ async function run() {
   }
   console.log('[BAŞARILI] Vekaleten zimmet onayı ve denetim izi doğrulandı.');
 
+  // POZİTİF SENARYO 2: Saha Personeli (STAFF - saha_personel) KENDİ Zimmetini DOĞRUDAN Onaylıyor
+  console.log('- Pozitif Test 2: Saha personeli (saha_personel) kendi adına açılan zimmeti doğrudan teslim alıyor...');
+  const createStaffAssignRes = await request(
+    {
+      hostname: HOST,
+      port: PORT,
+      path: '/api/assignments',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': admin.csrfToken,
+        Cookie: makeCookieHeader(admin.cookies),
+      },
+    },
+    {
+      assetId: asset.id,
+      personnelId: 22, // Fatih Koç / saha_personel
+      note: 'Personel doğrudan dijital teslim alma testi',
+    }
+  );
+  const staffAssignment = createStaffAssignRes.json;
+  console.log(`  * Personel Zimmeti Açıldı: ID ${staffAssignment.id}, Belge: ${staffAssignment.documentNo}, Sorumlu: ${staffAssignment.assigneeName}`);
+
+  const staffDirectAcceptRes = await request(
+    {
+      hostname: HOST,
+      port: PORT,
+      path: `/api/assignments/${staffAssignment.id}/accept`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': staff.csrfToken,
+        Cookie: makeCookieHeader(staff.cookies),
+      },
+    },
+    { notes: 'Cihaz sağlam ve eksiksiz olarak sahada teslim alındı.' }
+  );
+
+  if (staffDirectAcceptRes.status !== 200) {
+    throw new Error(`[HATA] Personelin kendi zimmetini onaylaması 200 dönmeliydi! Dönen: HTTP ${staffDirectAcceptRes.status}`);
+  }
+  const staffAccepted = staffDirectAcceptRes.json;
+  console.log(`  * [BAŞARILI] Personel kendi zimmetini onayladı: HTTP ${staffDirectAcceptRes.status}`);
+  console.log(`    acceptanceType: ${staffAccepted.acceptanceType}, isOnBehalf: ${staffAccepted.isOnBehalf}, Hash: ${staffAccepted.digitalSignatureHash ? staffAccepted.digitalSignatureHash.substring(0, 24) + '...' : 'YOK'}`);
+  if (staffAccepted.acceptanceType !== 'DIRECT' || staffAccepted.isOnBehalf !== 0) {
+    throw new Error('[HATA] Personel doğrudan onayı DIRECT ve isOnBehalf=0 olmalıdır!');
+  }
+
   // ADIM 3: Servis Katmanı Merkezi Alan Bazlı Diff Denetim İzi Testi
   console.log('\n3. Merkezi Alan Bazlı Diff (old_value_json / new_value_json) Test Ediliyor...');
   const beforeName = asset.name;

@@ -822,7 +822,7 @@
           "Zimmet ve Dijital Tutanak"
         ],
         "summary": "acceptAssignment (POST /api/assignments/{id}/accept)",
-        "description": "Personele yeni demirbaş zimmetleme\n\n* **Kontrol Eden**: `AssignmentController.acceptAssignment`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "description": "Zimmet teslim alma tutanağını dijital imza hash'iyle onaylama\n\n* **Kontrol Eden**: `AssignmentController.acceptAssignment`\n* **Yetki Kuralı**: STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF",
         "operationId": "post_AssignmentController_acceptAssignment_23",
         "parameters": [
           {
@@ -868,7 +868,7 @@
           "Zimmet ve Dijital Tutanak"
         ],
         "summary": "rejectAssignment (POST /api/assignments/{id}/reject)",
-        "description": "Personele yeni demirbaş zimmetleme\n\n* **Kontrol Eden**: `AssignmentController.rejectAssignment`\n* **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER",
+        "description": "Zimmet teslimini gerekçeli olarak reddetme\n\n* **Kontrol Eden**: `AssignmentController.rejectAssignment`\n* **Yetki Kuralı**: STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum\n* **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF",
         "operationId": "post_AssignmentController_rejectAssignment_24",
         "parameters": [
           {
@@ -960,7 +960,7 @@
           "Kurumsal Entegrasyon ve Uyarılar"
         ],
         "summary": "listAuditLogs (GET /api/audit-logs)",
-        "description": "Sistem güvenlik ve işlem denetim günlüğü listesi\n\n* **Kontrol Eden**: `EnterpriseController.listAuditLogs`\n* **Yetki Kuralı**: Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi)\n* **İzin Verilen Roller**: ADMIN, AUDITOR, VIEWER",
+        "description": "Sistem güvenlik ve işlem denetim günlüğü listesi\n\n* **Kontrol Eden**: `EnterpriseController.listAuditLogs`\n* **Yetki Kuralı**: Yalnızca ADMIN ve AUDITOR (Denetim İzi)\n* **İzin Verilen Roller**: ADMIN, AUDITOR",
         "operationId": "get_EnterpriseController_listAuditLogs_26",
         "responses": {
           "200": {

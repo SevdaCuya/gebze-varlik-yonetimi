@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 
 export const AssignmentsView: React.FC = () => {
-  const { canWrite } = useAuth();
+  const { user, canWrite } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [globalFilter, setGlobalFilter] = useState('');
@@ -246,7 +246,13 @@ export const AssignmentsView: React.FC = () => {
                 <FileCheck className="w-3.5 h-3.5 text-blue-600" />
                 Fiş
               </button>
-              {canWrite && isAktif && item.acceptanceStatus !== 'TESLIM_ALINDI' && (
+              {/* Teslim Alma: Yönetici (canWrite) veya doğrudan zimmetli personelin kendisi */}
+              {isAktif && item.acceptanceStatus !== 'TESLIM_ALINDI' && (
+                canWrite ||
+                Boolean(user?.personnelId && item.personnelId && user.personnelId === item.personnelId) ||
+                Boolean(user?.fullName && item.assigneeName && user.fullName.trim().toLowerCase() === item.assigneeName.trim().toLowerCase()) ||
+                Boolean(user?.username && item.assigneeName && user.username.trim().toLowerCase() === item.assigneeName.trim().toLowerCase())
+              ) && (
                 <button
                   type="button"
                   disabled={acceptMutation.isPending}
@@ -282,7 +288,7 @@ export const AssignmentsView: React.FC = () => {
         },
       },
     ],
-    [canWrite]
+    [canWrite, user, acceptMutation.isPending]
   );
 
   const table = useReactTable({

@@ -94,7 +94,7 @@ public class AssignmentController {
     ) {
         UserSession session = authService.requireSession(token);
         String clientIp = clientIpResolver.resolveClientIp(httpRequest);
-        return assignmentService.rejectAssignment(id, request, session.fullName(), clientIp);
+        return assignmentService.rejectAssignment(id, request, session.fullName(), clientIp, session);
     }
 }
 

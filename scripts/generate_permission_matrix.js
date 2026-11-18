@@ -360,8 +360,8 @@ const matrix = endpoints.map((ep, idx) => {
                 admin = 200;
                 deptManager = 403; // Audit logs restricted to ADMIN and AUDITOR
                 auditor = 200;
-                viewer = 200;
-                scopeRule = 'Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi)';
+                viewer = 403; // VIEWER engellendi (403 Forbidden)
+                scopeRule = 'Yalnızca ADMIN ve AUDITOR (Denetim İzi)';
                 csrfRequired = false;
                 auditLogged = false;
                 description = 'Sistem güvenlik ve işlem denetim günlüğü listesi';
@@ -520,6 +520,16 @@ const matrix = endpoints.map((ep, idx) => {
             csrfRequired = false;
             auditLogged = false;
             description = 'Zimmet fişleri ve geçmişi listeleme';
+        } else if (path.includes('/accept') || path.includes('/reject')) {
+            admin = 200;
+            deptManager = 200;
+            staff = 200; // STAFF kendi zimmetini doğrudan teslim alabilir / reddedebilir
+            auditor = 403;
+            viewer = 403;
+            scopeRule = 'STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum';
+            csrfRequired = true;
+            auditLogged = true;
+            description = path.includes('/accept') ? 'Zimmet teslim alma tutanağını dijital imza hash\'iyle onaylama' : 'Zimmet teslimini gerekçeli olarak reddetme';
         } else {
             admin = 200;
             deptManager = 200;

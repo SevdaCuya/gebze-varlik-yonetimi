@@ -61,10 +61,10 @@
 | **20** | `GET    /api/assets/lookup` | `AssetController.lookupAsset` | `200` | `200` | `200` | `200` | `200` | `401` | ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmetli Varlıkları (kapsam dışı ID: 403) | ❌ | ❌ |
 | **21** | `GET    /api/assignments` | `AssignmentController.listAssignments` | `200` | `200` | `200` | `200` | `200` | `401` | ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü; STAFF: Kendi Zimmet Kayıtları | ❌ | ❌ |
 | **22** | `POST   /api/assignments` | `AssignmentController.createAssignment` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak | ✅ | ✅ |
-| **23** | `POST   /api/assignments/{id}/accept` | `AssignmentController.acceptAssignment` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak | ✅ | ✅ |
-| **24** | `POST   /api/assignments/{id}/reject` | `AssignmentController.rejectAssignment` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak | ✅ | ✅ |
+| **23** | `POST   /api/assignments/{id}/accept` | `AssignmentController.acceptAssignment` | `200` | `200` | `200` | `403` | `403` | `401` | STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum | ✅ | ✅ |
+| **24** | `POST   /api/assignments/{id}/reject` | `AssignmentController.rejectAssignment` | `200` | `200` | `200` | `403` | `403` | `401` | STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum | ✅ | ✅ |
 | **25** | `POST   /api/assignments/{id}/return` | `AssignmentController.returnAssignment` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak | ✅ | ✅ |
-| **26** | `GET    /api/audit-logs` | `EnterpriseController.listAuditLogs` | `200` | `403` | `403` | `200` | `200` | `401` | Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi) | ❌ | ❌ |
+| **26** | `GET    /api/audit-logs` | `EnterpriseController.listAuditLogs` | `200` | `403` | `403` | `200` | `403` | `401` | Yalnızca ADMIN ve AUDITOR (Denetim İzi) | ❌ | ❌ |
 | **27** | `GET    /api/audits` | `EnterpriseController.listAudits` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
 | **28** | `POST   /api/audits` | `EnterpriseController.createAudit` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum | ✅ | ✅ |
 | **29** | `POST   /api/audits/{id}/complete` | `EnterpriseController.completeAudit` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum | ✅ | ✅ |
@@ -178,6 +178,6 @@
   * `PUT`: 10 uç nokta
 * **CSRF Başlığı Zorunlu Uç Noktalar:** 62 adet
 * **Denetim İzi (`system_audit_logs`) Üreten Uç Noktalar:** 61 adet
-* **STAFF Rolünün Erişebildiği Okuma Uç Noktaları:** 36 adet
-* **STAFF Rolünün Engellendiği (`403`) Uç Noktalar:** 90 adet
+* **STAFF Rolünün Erişebildiği Okuma Uç Noktaları:** 38 adet
+* **STAFF Rolünün Engellendiği (`403`) Uç Noktalar:** 88 adet
 * **AUDITOR ve VIEWER Salt Okunur (`200`) Uç Noktaları:** 66 adet

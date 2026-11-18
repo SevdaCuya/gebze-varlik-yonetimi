@@ -411,11 +411,11 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
   "/api/assignments/{id}/accept": post: tags: - Zimmet ve Dijital Tutanak
       summary: acceptAssignment (POST /api/assignments/{id}/accept)
       description: |
-          Personele yeni demirbaş zimmetleme
+          Zimmet teslim alma tutanağını dijital imza hash'iyle onaylama
           
           * **Kontrol Eden**: `AssignmentController.acceptAssignment`
-          * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+          * **Yetki Kuralı**: STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF
       operationId: post_AssignmentController_acceptAssignment_23
       parameters: - name: id
           in: path
@@ -432,11 +432,11 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
   "/api/assignments/{id}/reject": post: tags: - Zimmet ve Dijital Tutanak
       summary: rejectAssignment (POST /api/assignments/{id}/reject)
       description: |
-          Personele yeni demirbaş zimmetleme
+          Zimmet teslimini gerekçeli olarak reddetme
           
           * **Kontrol Eden**: `AssignmentController.rejectAssignment`
-          * **Yetki Kuralı**: ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak
-          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER
+          * **Yetki Kuralı**: STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum
+          * **İzin Verilen Roller**: ADMIN, DEPT_MANAGER, STAFF
       operationId: post_AssignmentController_rejectAssignment_24
       parameters: - name: id
           in: path
@@ -477,8 +477,8 @@ paths: "/api/alerts": get: tags: - Kurumsal Entegrasyon ve Uyarılar
           Sistem güvenlik ve işlem denetim günlüğü listesi
           
           * **Kontrol Eden**: `EnterpriseController.listAuditLogs`
-          * **Yetki Kuralı**: Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi)
-          * **İzin Verilen Roller**: ADMIN, AUDITOR, VIEWER
+          * **Yetki Kuralı**: Yalnızca ADMIN ve AUDITOR (Denetim İzi)
+          * **İzin Verilen Roller**: ADMIN, AUDITOR
       operationId: get_EnterpriseController_listAuditLogs_26
       responses: 200: description: İşlem başarılı
         401: description: Kimlik doğrulama başarısız (Geçersiz oturum)

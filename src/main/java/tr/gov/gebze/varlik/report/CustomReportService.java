@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tr.gov.gebze.varlik.common.ApiException;
@@ -24,7 +26,8 @@ public class CustomReportService {
             "code", "barcode", "name", "category", "department",
             "building", "room", "location", "assignee", "cost",
             "netBookValue", "purchaseDate", "warrantyEnd", "status",
-            "serialNumber", "brand", "modelYear", "usefulLife");
+            "serialNumber", "brand", "modelYear", "usefulLife"
+    );
 
     private final JdbcClient jdbcClient;
     private final TenantQueryScope tenantQueryScope;
@@ -54,7 +57,8 @@ public class CustomReportService {
                         rs.getString("created_by"),
                         rs.getInt("is_public") == 1,
                         rs.getString("created_at"),
-                        rs.getString("updated_at")))
+                        rs.getString("updated_at")
+                ))
                 .list();
     }
 
@@ -79,13 +83,13 @@ public class CustomReportService {
                         rs.getString("created_by"),
                         rs.getInt("is_public") == 1,
                         rs.getString("created_at"),
-                        rs.getString("updated_at")))
+                        rs.getString("updated_at")
+                ))
                 .optional();
     }
 
     @Transactional
-    public CustomReportView createSavedView(String viewName, String description, String selectedColumns,
-            String filterCriteria, String createdBy) {
+    public CustomReportView createSavedView(String viewName, String description, String selectedColumns, String filterCriteria, String createdBy) {
         if (viewName == null || viewName.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Görünüm adı boş bırakılamaz.");
         }
@@ -93,19 +97,20 @@ public class CustomReportService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Seçilen sütunlar boş bırakılamaz.");
         }
 
-        Long newId = jdbcClient
-                .sql("""
-                            INSERT INTO custom_report_views (view_name, description, selected_columns, filter_criteria, created_by, is_public)
-                            VALUES (:name, :desc, :cols, :filters, :user, 1)
-                        """)
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcClient.sql("""
+                    INSERT INTO custom_report_views (view_name, description, selected_columns, filter_criteria, created_by, is_public)
+                    VALUES (:name, :desc, :cols, :filters, :user, 1)
+                """)
                 .param("name", viewName.trim())
                 .param("desc", description != null ? description.trim() : null)
                 .param("cols", selectedColumns.trim())
                 .param("filters", filterCriteria != null ? filterCriteria.trim() : "{}")
                 .param("user", createdBy)
-                .filterKeyColumn("id")
-                .update((rs, num) -> rs.getLong(1));
+                .update(keyHolder, "id");
 
+        Number key = keyHolder.getKey();
+        Long newId = key != null ? key.longValue() : jdbcClient.sql("SELECT MAX(id) FROM custom_report_views").query(Long.class).single();
         return findSavedViewById(newId).orElseThrow();
     }
 
@@ -123,43 +128,40 @@ public class CustomReportService {
             targetColumns = List.of("code", "name", "category", "department", "cost", "status");
         }
 
-        StringBuilder sql = new StringBuilder(
-                """
-                            SELECT a.id,
-                                   a.code,
-                                   a.barcode,
-                                   a.name,
-                                   NVL(c.name, 'Genel Demirbaş') AS category_name,
-                                   NVL(d.name, 'Belediye Geneli') AS department_name,
-                                   NVL(b.name, '-') AS building_name,
-                                   NVL(r.name, '-') AS room_name,
-                                   a.location,
-                                   NVL(p.first_name || ' ' || p.last_name, 'Depoda / Zimmetsiz') AS assignee_name,
-                                   NVL(a.acquisition_value, 0) AS cost,
-                                   TO_CHAR(a.acquisition_date, 'YYYY-MM-DD') AS purchase_date,
-                                   TO_CHAR(a.warranty_end_date, 'YYYY-MM-DD') AS warranty_end,
-                                   a.status,
-                                   a.serial_number,
-                                   a.brand,
-                                   a.model_year,
-                                   NVL(c.useful_life, 5) AS useful_life,
-                                   GREATEST(1.00, NVL(a.acquisition_value, 0) - (NVL(a.acquisition_value, 0) / NVL(c.useful_life, 5)) * LEAST(NVL(c.useful_life, 5), GREATEST(1, EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM NVL(a.acquisition_date, CURRENT_DATE))))) AS net_book_value
-                            FROM assets a
-                            LEFT JOIN categories c ON a.category_id = c.id
-                            LEFT JOIN departments d ON a.department_id = d.id
-                            LEFT JOIN buildings b ON a.building_id = b.id
-                            LEFT JOIN rooms r ON a.room_id = r.id
-                            LEFT JOIN personnel p ON a.personnel_id = p.id
-                            WHERE a.is_deleted = 0
-                        """);
+        StringBuilder sql = new StringBuilder("""
+            SELECT a.id,
+                   a.code,
+                   a.barcode,
+                   a.name,
+                   NVL(c.name, 'Genel Demirbaş') AS category_name,
+                   NVL(d.name, 'Belediye Geneli') AS department_name,
+                   NVL(b.name, '-') AS building_name,
+                   NVL(r.name, '-') AS room_name,
+                   NVL(a.location_info, '-') AS location_text,
+                   NVL(a.assignee_name, 'Depoda / Zimmetsiz') AS assignee_name,
+                   NVL(a.estimated_value, 0) AS cost,
+                   TO_CHAR(a.acquisition_date, 'YYYY-MM-DD') AS purchase_date,
+                   TO_CHAR(a.warranty_end_date, 'YYYY-MM-DD') AS warranty_end,
+                   a.status,
+                   a.serial_number,
+                   NVL(a.brand_model, '-') AS brand_model,
+                   NULL AS model_year,
+                   EXTRACT(YEAR FROM a.acquisition_date) AS purchase_year
+            FROM assets a
+            LEFT JOIN asset_categories c ON a.category_id = c.id
+            LEFT JOIN departments d ON a.department_id = d.id
+            LEFT JOIN buildings b ON a.building_id = b.id
+            LEFT JOIN rooms r ON a.room_id = r.id
+            WHERE a.is_deleted = 0
+        """);
 
         List<Object> params = new ArrayList<>();
 
         // Tenant scope
-        Long scopedDept = tenantQueryScope.resolveDepartmentScope(req.departmentId());
-        if (scopedDept != null) {
+        sql.append(" AND ").append(tenantQueryScope.getAssetFilterClause("a"));
+        if (req.departmentId() != null && tenantQueryScope.isFullScope()) {
             sql.append(" AND a.department_id = ?");
-            params.add(scopedDept);
+            params.add(req.departmentId());
         }
 
         if (req.categoryId() != null) {
@@ -213,13 +215,29 @@ public class CustomReportService {
         BigDecimal totalNetBookValue = BigDecimal.ZERO;
 
         var results = client.query().listOfRows();
+        int currentYear = java.time.Year.now().getValue();
         for (var row : results) {
-            BigDecimal c = (BigDecimal) row.get("COST");
-            BigDecimal nbv = (BigDecimal) row.get("NET_BOOK_VALUE");
-            if (c != null)
-                totalCost = totalCost.add(c);
-            if (nbv != null)
-                totalNetBookValue = totalNetBookValue.add(nbv);
+            Object cObj = row.get("COST");
+            BigDecimal c = cObj instanceof BigDecimal bd ? bd : (cObj != null ? BigDecimal.valueOf(((Number) cObj).doubleValue()) : BigDecimal.ZERO);
+
+            String catName = String.valueOf(row.get("CATEGORY_NAME"));
+            int usefulLife = 5;
+            if (catName.contains("Mobilya")) usefulLife = 10;
+            else if (catName.contains("Araç") || catName.contains("Makine") || catName.contains("Taşıt")) usefulLife = 8;
+            else if (catName.contains("İklimlendirme") || catName.contains("Teknik")) usefulLife = 10;
+            else if (catName.contains("Bilişim") || catName.contains("Elektronik")) usefulLife = 4;
+            else if (catName.contains("Temizlik")) usefulLife = 5;
+
+            Object pyObj = row.get("PURCHASE_YEAR");
+            int purchaseYear = pyObj != null ? ((Number) pyObj).intValue() : currentYear;
+            int yearsPassed = Math.max(0, currentYear - purchaseYear);
+
+            BigDecimal annualDepr = usefulLife > 0 ? c.divide(BigDecimal.valueOf(usefulLife), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+            BigDecimal accumDepr = annualDepr.multiply(BigDecimal.valueOf(Math.min(usefulLife, yearsPassed)));
+            BigDecimal nbv = c.subtract(accumDepr).max(BigDecimal.valueOf(1.00));
+
+            totalCost = totalCost.add(c);
+            totalNetBookValue = totalNetBookValue.add(nbv);
 
             Map<String, Object> map = new LinkedHashMap<>();
             for (String col : finalCols) {
@@ -231,18 +249,17 @@ public class CustomReportService {
                     case "department" -> map.put("department", row.get("DEPARTMENT_NAME"));
                     case "building" -> map.put("building", row.get("BUILDING_NAME"));
                     case "room" -> map.put("room", row.get("ROOM_NAME"));
-                    case "location" -> map.put("location", row.get("LOCATION"));
+                    case "location" -> map.put("location", row.get("LOCATION_TEXT"));
                     case "assignee" -> map.put("assignee", row.get("ASSIGNEE_NAME"));
-                    case "cost" -> map.put("cost", c != null ? c.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
-                    case "netBookValue" ->
-                        map.put("netBookValue", nbv != null ? nbv.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+                    case "cost" -> map.put("cost", c.setScale(2, RoundingMode.HALF_UP));
+                    case "netBookValue" -> map.put("netBookValue", nbv.setScale(2, RoundingMode.HALF_UP));
                     case "purchaseDate" -> map.put("purchaseDate", row.get("PURCHASE_DATE"));
                     case "warrantyEnd" -> map.put("warrantyEnd", row.get("WARRANTY_END"));
                     case "status" -> map.put("status", row.get("STATUS"));
                     case "serialNumber" -> map.put("serialNumber", row.get("SERIAL_NUMBER"));
-                    case "brand" -> map.put("brand", row.get("BRAND"));
+                    case "brand" -> map.put("brand", row.get("BRAND_MODEL"));
                     case "modelYear" -> map.put("modelYear", row.get("MODEL_YEAR"));
-                    case "usefulLife" -> map.put("usefulLife", row.get("USEFUL_LIFE"));
+                    case "usefulLife" -> map.put("usefulLife", usefulLife);
                 }
             }
             rows.add(map);
@@ -253,6 +270,7 @@ public class CustomReportService {
                 totalCost.setScale(2, RoundingMode.HALF_UP),
                 totalNetBookValue.setScale(2, RoundingMode.HALF_UP),
                 finalCols,
-                rows);
+                rows
+        );
     }
 }

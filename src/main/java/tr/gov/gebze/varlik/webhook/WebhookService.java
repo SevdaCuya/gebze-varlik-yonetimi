@@ -19,6 +19,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tr.gov.gebze.varlik.common.ApiException;
@@ -130,7 +132,8 @@ public class WebhookService {
                 ? secretKey.trim()
                 : generateRandomSecret();
 
-        Long newId = jdbcClient.sql("""
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcClient.sql("""
                     INSERT INTO webhook_subscriptions (target_url, secret_key, subscribed_events, description, is_active, created_by)
                     VALUES (:url, :sec, :events, :desc, 1, :user)
                 """)
@@ -139,9 +142,10 @@ public class WebhookService {
                 .param("events", subscribedEvents.trim().toUpperCase())
                 .param("desc", description != null ? description.trim() : null)
                 .param("user", createdBy)
-                .filterKeyColumn("id")
-                .update((rs, num) -> rs.getLong(1));
+                .update(keyHolder, "id");
 
+        Number key = keyHolder.getKey();
+        Long newId = key != null ? key.longValue() : jdbcClient.sql("SELECT MAX(id) FROM webhook_subscriptions").query(Long.class).single();
         return findSubscriptionById(newId).orElseThrow();
     }
 
@@ -356,4 +360,3 @@ public class WebhookService {
                 .replace("\t", "\\t");
     }
 }
-

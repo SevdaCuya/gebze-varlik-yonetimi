@@ -426,15 +426,15 @@
     "expectedResults": {
       "ADMIN": 200,
       "DEPT_MANAGER": 200,
-      "STAFF": 403,
+      "STAFF": 200,
       "AUDITOR": 403,
       "VIEWER": 403,
       "ANONYMOUS": 401
     },
-    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak",
+    "scopeRule": "STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum",
     "csrfRequired": true,
     "auditLogged": true,
-    "description": "Personele yeni demirbaş zimmetleme"
+    "description": "Zimmet teslim alma tutanağını dijital imza hash'iyle onaylama"
   },
   {
     "id": 24,
@@ -445,15 +445,15 @@
     "expectedResults": {
       "ADMIN": 200,
       "DEPT_MANAGER": 200,
-      "STAFF": 403,
+      "STAFF": 200,
       "AUDITOR": 403,
       "VIEWER": 403,
       "ANONYMOUS": 401
     },
-    "scopeRule": "ADMIN: Tüm Kurum; DEPT_MANAGER: Kendi Müdürlüğü Varlığı ve Personeli; STAFF: Yasak",
+    "scopeRule": "STAFF: Yalnızca Kendi Zimmeti (Kapsam dışı 403); DEPT_MANAGER: Kendi Müdürlüğü; ADMIN: Tüm Kurum",
     "csrfRequired": true,
     "auditLogged": true,
-    "description": "Personele yeni demirbaş zimmetleme"
+    "description": "Zimmet teslimini gerekçeli olarak reddetme"
   },
   {
     "id": 25,
@@ -485,10 +485,10 @@
       "DEPT_MANAGER": 403,
       "STAFF": 403,
       "AUDITOR": 200,
-      "VIEWER": 200,
+      "VIEWER": 403,
       "ANONYMOUS": 401
     },
-    "scopeRule": "Yalnızca ADMIN, AUDITOR ve VIEWER (Denetim İzi)",
+    "scopeRule": "Yalnızca ADMIN ve AUDITOR (Denetim İzi)",
     "csrfRequired": false,
     "auditLogged": false,
     "description": "Sistem güvenlik ve işlem denetim günlüğü listesi"

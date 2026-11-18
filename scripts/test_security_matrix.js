@@ -480,8 +480,8 @@ async function runSecurityTests() {
                     // Eger 401 veya 403 alinirsa bu KESINLIKLE bir yetki ihlalidir!
                     isMatch = (res.status === 200 || res.status === 201 || res.status === 204 || res.status === 400 || res.status === 404 || res.status === 409 || res.status === 415);
 
-                    // STAFF icin kapsam kurali: Kendi zimmetli varligi yoksa GET /api/assets/{id}/* 403 donmesi beklenen scope davranisidir
-                    if (role === 'STAFF' && (item.path.startsWith('/api/assets/{id}') || item.path.startsWith('/api/maintenances/{id}')) && res.status === 403) {
+                    // STAFF icin kapsam kurali: Kendi zimmetli varligi yoksa GET /api/assets/{id}/* veya baska personelin zimmeti ise /api/assignments/{id}/* 403 donmesi beklenen scope davranisidir
+                    if (role === 'STAFF' && (item.path.startsWith('/api/assets/{id}') || item.path.startsWith('/api/maintenances/{id}') || item.path.startsWith('/api/assignments/{id}')) && res.status === 403) {
                         isMatch = true;
                     }
 

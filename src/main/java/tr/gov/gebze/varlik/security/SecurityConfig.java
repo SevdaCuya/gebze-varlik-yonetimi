@@ -160,7 +160,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/personnel/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.7. Kurumsal Modüller (Stok, Filo, Satın Alma, Sayım, Belge, Denetim İzi, Raporlar, Uyarılar)
-                .requestMatchers(HttpMethod.GET, "/api/audit-logs").hasAnyRole("ADMIN", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.GET, "/api/audit-logs").hasAnyRole("ADMIN", "AUDITOR")
                 .requestMatchers(HttpMethod.GET,
                     "/api/stock", "/api/stock/transactions",
                     "/api/fleet",
@@ -202,7 +202,7 @@ public class SecurityConfig {
 
                 // 5.9. Zimmet (Assignments)
                 .requestMatchers(HttpMethod.GET, "/api/assignments").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
-                .requestMatchers(HttpMethod.POST, "/api/assignments/*/accept", "/api/assignments/*/reject").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/assignments/*/accept", "/api/assignments/*/reject").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF")
                 .requestMatchers(HttpMethod.POST, "/api/assignments", "/api/assignments/*/return").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.10. Bakım & Onarım (Maintenances)

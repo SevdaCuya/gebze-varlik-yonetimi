@@ -364,11 +364,57 @@ public class AssignmentService {
         return findById(assignmentId);
     }
 
-    @Transactional
     public AssetAssignment rejectAssignment(Long assignmentId, AssignmentRejectRequest req, String actorName, String clientIp) {
+        return rejectAssignment(assignmentId, req, actorName, clientIp, null);
+    }
+
+    @Transactional
+    public AssetAssignment rejectAssignment(Long assignmentId, AssignmentRejectRequest req, String actorName, String clientIp, UserSession session) {
         AssetAssignment assignment = findById(assignmentId);
         if (!"AKTIF".equalsIgnoreCase(assignment.status())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Yalnızca aktif durumdaki zimmet kaydı reddedilebilir.");
+        }
+
+        boolean isDirect = false;
+        if (session != null) {
+            if (session.personnelId() != null && session.personnelId().equals(assignment.personnelId())) {
+                isDirect = true;
+            } else if (session.fullName() != null && assignment.assigneeName() != null
+                    && session.fullName().trim().equalsIgnoreCase(assignment.assigneeName().trim())) {
+                isDirect = true;
+            } else if (session.username() != null && assignment.assigneeName() != null
+                    && session.username().trim().equalsIgnoreCase(assignment.assigneeName().trim())) {
+                isDirect = true;
+            }
+        } else if (actorName != null && assignment.assigneeName() != null
+                && actorName.trim().equalsIgnoreCase(assignment.assigneeName().trim())) {
+            isDirect = true;
+        }
+
+        if (!isDirect) {
+            if (session != null && "STAFF".equalsIgnoreCase(session.role())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Saha personeli yalnızca kendi adına kayıtlı zimmetleri reddedebilir.");
+            }
+            if (session != null && "DEPT_MANAGER".equalsIgnoreCase(session.role())) {
+                Long targetDeptId = null;
+                if (assignment.personnelId() != null) {
+                    var personOpt = personnelRepository.findById(assignment.personnelId());
+                    if (personOpt.isPresent()) {
+                        targetDeptId = personOpt.get().departmentId();
+                    }
+                }
+                if (targetDeptId == null && assignment.assetId() != null) {
+                    try {
+                        Asset a = assetService.findById(assignment.assetId());
+                        targetDeptId = a.departmentId();
+                    } catch (Exception ignored) {
+                    }
+                }
+                Long managerDeptId = session.departmentId() != null ? session.departmentId() : tenantQueryScope.getDepartmentId();
+                if (managerDeptId != null && targetDeptId != null && !managerDeptId.equals(targetDeptId)) {
+                    throw new ApiException(HttpStatus.FORBIDDEN, "Müdürlük yöneticisi yalnızca kendi müdürlüğüne bağlı personelin zimmetini reddedebilir.");
+                }
+            }
         }
 
         String reason = (req != null && req.reason() != null && !req.reason().isBlank())

@@ -41,7 +41,13 @@ public class ReadOnlyRoleFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof SystemUserDetails userDetails) {
             String role = userDetails.getRole();
-            if ("AUDITOR".equalsIgnoreCase(role) || "VIEWER".equalsIgnoreCase(role) || "STAFF".equalsIgnoreCase(role)) {
+
+            // STAFF rolü yalnızca kendi adına düzenlenmiş zimmet tutanağını doğrudan kabul veya ret edebilir
+            boolean isStaffAssignmentDecision = "STAFF".equalsIgnoreCase(role) &&
+                    uri.startsWith("/api/assignments/") &&
+                    (uri.endsWith("/accept") || uri.endsWith("/reject"));
+
+            if (!isStaffAssignmentDecision && ("AUDITOR".equalsIgnoreCase(role) || "VIEWER".equalsIgnoreCase(role) || "STAFF".equalsIgnoreCase(role))) {
                 String username = userDetails.getUsername();
                 String clientIp = request.getRemoteAddr();
 
