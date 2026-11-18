@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, ReactNode } from 'react';
+import React, { useRef, useState, useCallback, ReactNode } from 'react';
 
 export interface GlowCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
@@ -18,21 +18,65 @@ export interface GlowCardProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: 'sm' | 'md' | 'lg';
   width?: string | number;
   height?: string | number;
-  customSize?: boolean; // When true, ignores size prop and uses width/height or className
+  customSize?: boolean;
 }
 
-const glowColorMap: Record<string, { base: number; spread: number; saturation?: number; lightness?: number }> = {
-  blue: { base: 215, spread: 180, saturation: 100, lightness: 60 },
-  purple: { base: 275, spread: 220, saturation: 100, lightness: 65 },
-  green: { base: 125, spread: 180, saturation: 100, lightness: 55 },
-  emerald: { base: 155, spread: 180, saturation: 100, lightness: 55 },
-  teal: { base: 175, spread: 180, saturation: 100, lightness: 55 },
-  amber: { base: 38, spread: 180, saturation: 100, lightness: 55 },
-  orange: { base: 26, spread: 180, saturation: 100, lightness: 55 },
-  red: { base: 0, spread: 180, saturation: 100, lightness: 60 },
-  rose: { base: 350, spread: 180, saturation: 100, lightness: 60 },
-  indigo: { base: 245, spread: 180, saturation: 100, lightness: 65 },
-  slate: { base: 215, spread: 80, saturation: 60, lightness: 65 },
+const colorMap: Record<string, { border: string; glow: string; hsl: string }> = {
+  blue: {
+    border: 'rgba(37, 99, 235, 0.65)',
+    glow: 'rgba(59, 130, 246, 0.12)',
+    hsl: '217, 91%, 60%',
+  },
+  emerald: {
+    border: 'rgba(16, 185, 129, 0.70)',
+    glow: 'rgba(16, 185, 129, 0.12)',
+    hsl: '160, 84%, 39%',
+  },
+  teal: {
+    border: 'rgba(13, 148, 136, 0.70)',
+    glow: 'rgba(20, 184, 166, 0.12)',
+    hsl: '175, 84%, 32%',
+  },
+  amber: {
+    border: 'rgba(245, 158, 11, 0.70)',
+    glow: 'rgba(245, 158, 11, 0.12)',
+    hsl: '38, 92%, 50%',
+  },
+  orange: {
+    border: 'rgba(249, 115, 22, 0.70)',
+    glow: 'rgba(249, 115, 22, 0.12)',
+    hsl: '25, 95%, 53%',
+  },
+  rose: {
+    border: 'rgba(244, 63, 94, 0.70)',
+    glow: 'rgba(244, 63, 94, 0.12)',
+    hsl: '350, 89%, 60%',
+  },
+  red: {
+    border: 'rgba(239, 68, 68, 0.70)',
+    glow: 'rgba(239, 68, 68, 0.12)',
+    hsl: '0, 84%, 60%',
+  },
+  purple: {
+    border: 'rgba(168, 85, 247, 0.70)',
+    glow: 'rgba(168, 85, 247, 0.12)',
+    hsl: '270, 91%, 65%',
+  },
+  indigo: {
+    border: 'rgba(99, 102, 241, 0.70)',
+    glow: 'rgba(99, 102, 241, 0.12)',
+    hsl: '239, 84%, 67%',
+  },
+  green: {
+    border: 'rgba(34, 197, 94, 0.70)',
+    glow: 'rgba(34, 197, 94, 0.12)',
+    hsl: '142, 71%, 45%',
+  },
+  slate: {
+    border: 'rgba(100, 116, 139, 0.60)',
+    glow: 'rgba(148, 163, 184, 0.10)',
+    hsl: '215, 25%, 50%',
+  },
 };
 
 const sizeMap = {
@@ -41,7 +85,7 @@ const sizeMap = {
   lg: 'w-80 h-96',
 };
 
-const GlowCard: React.FC<GlowCardProps> = ({
+export const GlowCard: React.FC<GlowCardProps> = ({
   children,
   className = '',
   glowColor = 'blue',
@@ -49,151 +93,97 @@ const GlowCard: React.FC<GlowCardProps> = ({
   width,
   height,
   customSize = false,
+  style,
   ...restProps
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const innerRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{ x: number; y: number } | null>(null);
+  const [isHovered, setIsHovered] = useState(false);
 
-  useEffect(() => {
-    const syncPointer = (e: PointerEvent) => {
-      const card = cardRef.current;
-      if (!card) return;
-
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      card.style.setProperty('--x', `${x.toFixed(1)}px`);
-      card.style.setProperty('--y', `${y.toFixed(1)}px`);
-      card.style.setProperty('--xp', (e.clientX / window.innerWidth).toFixed(2));
-      card.style.setProperty('--yp', (e.clientY / window.innerHeight).toFixed(2));
-    };
-
-    window.addEventListener('pointermove', syncPointer, { passive: true });
-    return () => window.removeEventListener('pointermove', syncPointer);
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    setCoords({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
   }, []);
 
-  const colorConfig = glowColorMap[glowColor] || glowColorMap.blue;
-  const { base, spread, saturation = 100, lightness = 60 } = colorConfig;
+  const handlePointerEnter = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    setCoords({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
+    setIsHovered(true);
+  }, []);
 
-  // Determine sizing
-  const getSizeClasses = () => {
-    if (customSize) {
-      return ''; // Let className handle sizing
-    }
-    return sizeMap[size];
+  const handlePointerLeave = useCallback(() => {
+    setIsHovered(false);
+  }, []);
+
+  const themeConfig = colorMap[glowColor] || colorMap.blue;
+  const sizeClass = customSize ? '' : sizeMap[size];
+
+  const inlineStyles: React.CSSProperties = {
+    ...style,
+    ...(width !== undefined ? { width: typeof width === 'number' ? `${width}px` : width } : {}),
+    ...(height !== undefined ? { height: typeof height === 'number' ? `${height}px` : height } : {}),
   };
-
-  const getInlineStyles = (): React.CSSProperties => {
-    const baseStyles: React.CSSProperties & Record<string, string | number> = {
-      '--base': base,
-      '--spread': spread,
-      '--saturation': saturation,
-      '--lightness': lightness,
-      '--radius': '16',
-      '--border': '2',
-      '--size': '280',
-      '--border-size': 'calc(var(--border, 2) * 1px)',
-      '--spotlight-size': 'calc(var(--size, 280) * 1px)',
-      '--hue': 'calc(var(--base) + (var(--xp, 0) * var(--spread, 0)))',
-      '--spotlight-color': 'hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 60) * 1%))',
-      position: 'relative' as const,
-      touchAction: 'pan-y' as const,
-    };
-
-    // Add width and height if provided
-    if (width !== undefined) {
-      baseStyles.width = typeof width === 'number' ? `${width}px` : width;
-    }
-    if (height !== undefined) {
-      baseStyles.height = typeof height === 'number' ? `${height}px` : height;
-    }
-
-    return baseStyles;
-  };
-
-  const beforeAfterStyles = `
-    [data-glow]::before,
-    [data-glow]::after {
-      pointer-events: none;
-      content: "";
-      position: absolute;
-      inset: calc(var(--border-size) * -1);
-      border: var(--border-size) solid transparent;
-      border-radius: calc(var(--radius) * 1px);
-      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-      mask-composite: exclude;
-      z-index: 2;
-    }
-    
-    [data-glow]::before {
-      background-image: radial-gradient(
-        var(--spotlight-size) var(--spotlight-size) at
-        var(--x, -1000px)
-        var(--y, -1000px),
-        var(--spotlight-color), transparent 100%
-      );
-      filter: brightness(1.4);
-    }
-    
-    [data-glow]::after {
-      background-image: radial-gradient(
-        calc(var(--spotlight-size) * 0.55) calc(var(--spotlight-size) * 0.55) at
-        var(--x, -1000px)
-        var(--y, -1000px),
-        hsl(0 100% 100% / var(--border-light-opacity, 0.9)), transparent 100%
-      );
-    }
-    
-    [data-glow] > [data-glow] {
-      position: absolute;
-      inset: -14px;
-      border-radius: calc(var(--radius) * 1px + 14px);
-      background-image: radial-gradient(
-        var(--spotlight-size) var(--spotlight-size) at
-        calc(var(--x, -1000px) + 14px)
-        calc(var(--y, -1000px) + 14px),
-        var(--spotlight-color), transparent 70%
-      );
-      filter: blur(16px);
-      opacity: 0.10;
-      pointer-events: none;
-      border: none;
-      z-index: 0;
-      transition: opacity 0.25s ease;
-    }
-    
-    html.dark [data-glow] > [data-glow] {
-      opacity: 0.55;
-      filter: blur(18px);
-    }
-  `;
 
   return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: beforeAfterStyles }} />
+    <div
+      ref={cardRef}
+      onPointerMove={handlePointerMove}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      style={inlineStyles}
+      className={`
+        relative rounded-2xl overflow-hidden
+        bg-white dark:bg-[#111c33]
+        border border-slate-200/90 dark:border-slate-800
+        transition-all duration-200
+        ${sizeClass}
+        ${className}
+      `}
+      {...restProps}
+    >
+      {/* 21st.dev Dinamik Spotlight Border & Yüzey Parıltısı */}
       <div
-        ref={cardRef}
-        data-glow
-        style={getInlineStyles()}
-        {...restProps}
-        className={`
-          ${getSizeClasses()}
-          ${!customSize ? 'aspect-[3/4]' : ''}
-          rounded-2xl 
-          relative 
-          ${customSize ? '' : 'grid grid-rows-[1fr_auto] p-4 gap-4'}
-          ${className}
-        `}
-      >
-        <div ref={innerRef} data-glow></div>
+        className="pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300 z-20"
+        style={{
+          opacity: isHovered && coords ? 1 : 0,
+          background: coords
+            ? `radial-gradient(280px circle at ${coords.x}px ${coords.y}px, ${themeConfig.border}, transparent 70%)`
+            : 'none',
+          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+          WebkitMaskComposite: 'xor',
+          maskComposite: 'exclude',
+          padding: '1.5px',
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Kart İçi Yumuşak Radial Işık (Açık temada asla karartmaz, pürüzsüz beyaz kalır) */}
+      <div
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-10"
+        style={{
+          opacity: isHovered && coords ? 1 : 0,
+          background: coords
+            ? `radial-gradient(240px circle at ${coords.x}px ${coords.y}px, ${themeConfig.glow}, transparent 75%)`
+            : 'none',
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Asıl Kart İçeriği (Saf beyaz/navy arkaplan, tam netlik) */}
+      <div className="relative z-10 w-full h-full">
         {children}
       </div>
-    </>
+    </div>
   );
 };
 
-export { GlowCard, GlowCard as SpotlightCard };
+export { GlowCard as SpotlightCard };
 export default GlowCard;

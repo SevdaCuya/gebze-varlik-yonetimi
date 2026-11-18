@@ -20,12 +20,12 @@ export const StatCard: React.FC<StatCardProps> = ({
   glow = true,
 }) => {
   const colorMap = {
-    blue: 'bg-blue-50 text-gebze-navy border-blue-200/80',
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-    amber: 'bg-amber-50 text-amber-700 border-amber-200/80',
-    rose: 'bg-rose-50 text-rose-700 border-rose-200/80',
-    indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
-    slate: 'bg-slate-100 text-slate-700 border-slate-200/80',
+    blue: 'bg-blue-50 text-gebze-navy border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+    amber: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+    rose: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+    indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+    slate: 'bg-slate-100 text-slate-700 border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   };
 
   const valStr = String(value ?? '');
@@ -33,7 +33,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   const isLong = valStr.length > 9;
 
   const content = (
-    <div className="w-full flex items-start justify-between gap-4 p-4 sm:p-5 relative z-10 bg-white dark:bg-[#111c33] rounded-2xl">
+    <div className="w-full h-full flex items-start justify-between gap-4 p-4 sm:p-5 relative z-10">
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
           {title}
@@ -55,7 +55,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         )}
       </div>
       {icon && (
-        <div className={`p-3 rounded-xl border shadow-2xs ${colorMap[color]} shrink-0`}>
+        <div className={`p-3 rounded-xl border shadow-2xs ${colorMap[color]} shrink-0 transition-transform duration-200 group-hover:scale-105`}>
           {icon}
         </div>
       )}
@@ -67,7 +67,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       <GlowCard
         glowColor={color}
         customSize
-        className="bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-default"
+        className="group bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-xs hover:shadow-md hover:-translate-y-0.5 cursor-default"
       >
         {content}
       </GlowCard>
@@ -76,7 +76,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div
-      className="bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-default"
+      className="group bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-default"
     >
       {content}
     </div>

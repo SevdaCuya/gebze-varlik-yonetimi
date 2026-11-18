@@ -28,6 +28,14 @@ export interface RealEstate {
   isActive: number;
   createdAt?: string;
   createdBy?: string;
+
+  // TAKBİS, 2886 Kira & Ecrimisil Gelişmiş Alanları
+  cadastreStatus?: string;
+  cadastreVerifiedAt?: string;
+  documentFileUrl?: string;
+  cpiIncreaseRate?: number;
+  lastEcrimisilAmount?: number;
+  lastEcrimisilDate?: string;
 }
 
 export interface RealEstateRequest {
@@ -55,4 +63,12 @@ export interface RealEstateRequest {
   ecrimisilStatus?: string;
   estimatedValue?: number;
   notes?: string;
+
+  // TAKBİS, 2886 Kira & Ecrimisil Gelişmiş Alanları
+  cadastreStatus?: string;
+  cadastreVerifiedAt?: string;
+  documentFileUrl?: string;
+  cpiIncreaseRate?: number;
+  lastEcrimisilAmount?: number;
+  lastEcrimisilDate?: string;
 }

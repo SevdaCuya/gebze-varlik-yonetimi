@@ -8,11 +8,14 @@ import {
   Filter,
   RefreshCw,
   FileText,
-  MapPin,
   DollarSign,
   Edit2,
   Trash2,
   CheckCircle2,
+  AlertTriangle,
+  ExternalLink,
+  TrendingUp,
+  Clock,
 } from 'lucide-react';
 import { realEstateService } from '../../services/realEstateService';
 import { RealEstate, RealEstateRequest } from '../../types/realEstate';
@@ -57,7 +60,12 @@ export const RealEstatesView: React.FC = () => {
     monthlyRentAmount: 0,
     annualRentAmount: 0,
     rentIncreaseRate: 50,
+    cpiIncreaseRate: 64.77,
     ecrimisilStatus: '',
+    lastEcrimisilAmount: 0,
+    lastEcrimisilDate: '',
+    documentFileUrl: '',
+    cadastreStatus: 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)',
     estimatedValue: 1000000,
     notes: '',
   });
@@ -69,17 +77,8 @@ export const RealEstatesView: React.FC = () => {
         q,
         propertyType,
         isLeased: isLeasedFilter === 'ALL' ? undefined : Number(isLeasedFilter),
-        size: 50,
       }),
   });
-
-  const items = data?.items || [];
-
-  // Summary Metrics
-  const totalCount = items.length;
-  const leasedCount = items.filter((r) => r.isLeased === 1).length;
-  const totalArea = items.reduce((acc, curr) => acc + (Number(curr.areaSqm) || 0), 0);
-  const totalAnnualRent = items.reduce((acc, curr) => acc + (Number(curr.annualRentAmount) || 0), 0);
 
   const saveMutation = useMutation({
     mutationFn: (req: RealEstateRequest) => {
@@ -89,42 +88,54 @@ export const RealEstatesView: React.FC = () => {
       return realEstateService.create(req);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['real-estates'] });
-      showToast(editingItem ? 'Taşınmaz kaydı güncellendi.' : 'Yeni taşınmaz başarıyla kaydedildi.', 'success');
+      showToast(
+        editingItem ? 'Taşınmaz kaydı başarıyla güncellendi.' : 'Yeni taşınmaz sisteme kaydedildi.',
+        'success'
+      );
       setIsModalOpen(false);
       setEditingItem(null);
+      queryClient.invalidateQueries({ queryKey: ['real-estates'] });
     },
     onError: (err: any) => {
-      showToast(err?.message || 'İşlem başarısız oldu.', 'error');
+      showToast(err.response?.data?.message || 'İşlem sırasında bir hata oluştu.', 'error');
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => realEstateService.delete(id),
     onSuccess: () => {
+      showToast('Taşınmaz kaydı başarıyla silindi (pasife alındı).', 'success');
       queryClient.invalidateQueries({ queryKey: ['real-estates'] });
-      showToast('Taşınmaz kaydı arşivlendi / silindi.', 'success');
     },
     onError: (err: any) => {
-      showToast(err?.message || 'Silme işlemi başarısız oldu.', 'error');
+      showToast(err.response?.data?.message || 'Silme işlemi gerçekleştirilemedi.', 'error');
     },
   });
+
+  const items = data?.items || [];
+  const totalCount = items.length;
+  const leasedCount = items.filter((x) => x.isLeased === 1).length;
+  const allocatedCount = items.filter((x) => x.isLeased === 0).length;
+  const totalValue = items.reduce((sum, x) => sum + (x.estimatedValue || 0), 0);
+  const totalAnnualRent = items
+    .filter((x) => x.isLeased === 1)
+    .reduce((sum, x) => sum + (x.annualRentAmount || 0), 0);
 
   const handleOpenCreate = () => {
     setEditingItem(null);
     setFormData({
-      code: `GBZ-TMZ-${Date.now().toString().slice(-4)}`,
+      code: '',
       name: '',
       propertyType: 'ARSA',
       neighborhood: 'Sultan Orhan Mahallesi',
       blockNumber: '',
       parcelNumber: '',
-      areaSqm: 150,
-      zoningStatus: 'Ticaret ve Konut Alanı',
+      areaSqm: 250,
+      zoningStatus: 'Ticaret ve Konut',
       ownershipStatus: 'BELEDIYE_MULKIYETI',
       deedVolumePage: '',
-      allocationUnit: 'Destek Hizmetleri Müdürlüğü',
-      allocationDate: new Date().toISOString().slice(0, 10),
+      allocationUnit: 'Park ve Bahçeler Müdürlüğü',
+      allocationDate: new Date().toISOString().split('T')[0],
       isLeased: 0,
       tenantName: '',
       leaseContractNo: '',
@@ -133,7 +144,12 @@ export const RealEstatesView: React.FC = () => {
       monthlyRentAmount: 0,
       annualRentAmount: 0,
       rentIncreaseRate: 50,
+      cpiIncreaseRate: 64.77,
       ecrimisilStatus: '',
+      lastEcrimisilAmount: 0,
+      lastEcrimisilDate: '',
+      documentFileUrl: '',
+      cadastreStatus: 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)',
       estimatedValue: 2500000,
       notes: '',
     });
@@ -163,7 +179,12 @@ export const RealEstatesView: React.FC = () => {
       monthlyRentAmount: item.monthlyRentAmount || 0,
       annualRentAmount: item.annualRentAmount || 0,
       rentIncreaseRate: item.rentIncreaseRate || 0,
+      cpiIncreaseRate: item.cpiIncreaseRate || 64.77,
       ecrimisilStatus: item.ecrimisilStatus || '',
+      lastEcrimisilAmount: item.lastEcrimisilAmount || 0,
+      lastEcrimisilDate: item.lastEcrimisilDate || '',
+      documentFileUrl: item.documentFileUrl || '',
+      cadastreStatus: item.cadastreStatus || 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)',
       estimatedValue: item.estimatedValue || 0,
       notes: item.notes || '',
     });
@@ -183,30 +204,56 @@ export const RealEstatesView: React.FC = () => {
     saveMutation.mutate(formData);
   };
 
+  const getLeaseCountdown = (leaseEndDate?: string) => {
+    if (!leaseEndDate) return null;
+    const end = new Date(leaseEndDate).getTime();
+    const now = Date.now();
+    const diffDays = Math.ceil((end - now) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) {
+      return {
+        text: `Kira Süresi Doldu (${Math.abs(diffDays)} gün önce)`,
+        className: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+        urgent: true,
+      };
+    }
+    if (diffDays <= 60) {
+      return {
+        text: `Kira Bitişine ${diffDays} Gün (2886 İhale / Yenileme)`,
+        className: 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+        urgent: true,
+      };
+    }
+    return {
+      text: `${diffDays} gün kaldı`,
+      className: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
+      urgent: false,
+    };
+  };
+
   return (
     <div className="space-y-6">
-      {/* Üst Başlık & Eylemler */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-[#111c33] p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+      {/* Üst Bilgilendirme ve Başlık */}
+      <div className="bg-white dark:bg-[#111c33] p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 rounded-xl border border-emerald-200/60">
-              <Landmark className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-              Taşınmaz Mal Yönetimi
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Taşınmaz Yönetimi & Kadastro Envanteri
             </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              5393 / 2886 Uyumlu
+            </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             Tapu, Ada/Parsel Kadastro Kayıtları, 2886 İhale Kapsamında Kiralamalar, Tahsis ve Ecrimisil Takibi
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-center">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <button
             type="button"
             onClick={() => refetch()}
             disabled={isRefetching}
-            className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors"
+            className="p-2 text-slate-600 hover:text-slate-900 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-xl hover:bg-slate-200 transition-colors"
             title="Yenile"
           >
             <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
@@ -215,66 +262,74 @@ export const RealEstatesView: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-xs transition-colors"
+              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs hover:shadow-md transition-all"
             >
               <Plus className="w-4 h-4" />
-              Yeni Taşınmaz Kaydı
+              <span>Yeni Taşınmaz Ekle</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* 4 Özet KPI Kartı */}
+      {/* 4 Özet Kart */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Kayıtlı Taşınmaz</p>
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{totalCount}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Toplam Parsel/Birim</p>
+        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Toplam Taşınmaz</span>
+            <div className="p-2 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 border border-blue-100">
+              <Building className="w-4 h-4" />
+            </div>
           </div>
-          <div className="p-3 bg-blue-50 text-blue-700 rounded-xl">
-            <Building className="w-6 h-6" />
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2 font-mono">
+            {totalCount}
           </div>
+          <p className="text-[11px] text-slate-400 mt-0.5">Arsa, Bina ve Tesisler</p>
         </div>
 
-        <div className="p-4 bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">2886 Kapsamında Kirada</p>
-            <p className="text-2xl font-black text-emerald-600 mt-1">{leasedCount}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">İhale Sözleşmeli Kiracı</p>
+        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">2886 İle Kirada</span>
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-100">
+              <DollarSign className="w-4 h-4" />
+            </div>
           </div>
-          <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl">
-            <CheckCircle2 className="w-6 h-6" />
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2 font-mono">
+            {leasedCount}
           </div>
+          <p className="text-[11px] text-slate-400 mt-0.5">Yıllık Kira: {formatCurrency(totalAnnualRent)}</p>
         </div>
 
-        <div className="p-4 bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Alan (m²)</p>
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{totalArea.toLocaleString('tr-TR')} m²</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Kayıtlı Parsel Yüzölçümü</p>
+        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hizmette / Tahsisli</span>
+            <div className="p-2 rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-400 border border-teal-100">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
           </div>
-          <div className="p-3 bg-purple-50 text-purple-700 rounded-xl">
-            <MapPin className="w-6 h-6" />
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2 font-mono">
+            {allocatedCount}
           </div>
+          <p className="text-[11px] text-slate-400 mt-0.5">Belediye Birimlerine Tahsisli</p>
         </div>
 
-        <div className="p-4 bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Yıllık 2886 Kira Geliri</p>
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{formatCurrency(totalAnnualRent)}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Kira ve Ecrimisil Tahakkuku</p>
+        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Toplam Değer</span>
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-100">
+              <Landmark className="w-4 h-4" />
+            </div>
           </div>
-          <div className="p-3 bg-amber-50 text-amber-700 rounded-xl">
-            <DollarSign className="w-6 h-6" />
+          <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-2 font-mono truncate">
+            {formatCurrency(totalValue)}
           </div>
+          <p className="text-[11px] text-slate-400 mt-0.5">Kayıtlı Taşınmaz Defter Değeri</p>
         </div>
       </div>
 
-      {/* Arama & Filtreleme Çubuğu */}
-      <div className="p-4 bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      {/* Arama ve Filtreleme */}
+      <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={q}
@@ -334,100 +389,143 @@ export const RealEstatesView: React.FC = () => {
                   <th className="py-3 px-4">Kod & Taşınmaz Adı</th>
                   <th className="py-3 px-4">Mahalle / Ada / Parsel</th>
                   <th className="py-3 px-4">Cins & Yüzölçümü</th>
-                  <th className="py-3 px-4">İmar & Mülkiyet</th>
-                  <th className="py-3 px-4">Kira / Tahsis Durumu</th>
+                  <th className="py-3 px-4">İmar & Kadastro Doğrulama</th>
+                  <th className="py-3 px-4">Kira / Tahsis & Süre</th>
                   <th className="py-3 px-4 text-right">Tahmini Değer</th>
                   <th className="py-3 px-4 text-right">İşlemler</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                {items.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white">{r.name}</div>
-                      <div className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
-                        {r.code}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-medium text-slate-800 dark:text-slate-200">{r.neighborhood}</div>
-                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                        Ada: <span className="font-bold text-slate-700 dark:text-slate-300">{r.blockNumber}</span> / Parsel: <span className="font-bold text-slate-700 dark:text-slate-300">{r.parcelNumber}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {r.propertyType}
-                      </span>
-                      <div className="text-[11px] text-slate-500 mt-1 font-mono">
-                        {Number(r.areaSqm).toLocaleString('tr-TR')} m²
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="text-[11px] text-slate-700 dark:text-slate-300">{r.zoningStatus || 'Belirtilmemiş'}</div>
-                      <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">
-                        {r.ownershipStatus}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {r.isLeased === 1 ? (
-                        <div className="space-y-0.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            2886 Kirada: {r.tenantName || 'Kiracı'}
+                {items.map((r) => {
+                  const countdown = r.isLeased === 1 ? getLeaseCountdown(r.leaseEndDate) : null;
+                  const cpiRate = r.cpiIncreaseRate ?? 64.77;
+                  const nextPeriodRent = (r.annualRentAmount || 0) * (1 + cpiRate / 100);
+
+                  return (
+                    <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white">{r.name}</div>
+                        <div className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+                          {r.code}
+                        </div>
+                        {/* TAKBİS Doğrulama Rozeti */}
+                        <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                          <span
+                            title="Tapu ve Kadastro Bilgi Sistemi (TAKBİS) web servis entegrasyonu henüz bağlanmadı. Kayıt manuel girilmiştir."
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                          >
+                            <AlertTriangle className="w-3 h-3 text-amber-600" />
+                            TAKBİS: Doğrulanmadı
                           </span>
-                          <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                            Yıllık: {formatCurrency(r.annualRentAmount || 0)}
+                          <a
+                            href={`https://parselsorgu.tkgm.gov.tr/`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[10px] text-teal-600 hover:text-teal-800 dark:text-teal-400 font-medium hover:underline"
+                            title="TKGM Parsel Sorgulama Portalı"
+                          >
+                            <span>Kadastro Sorgu</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">{r.neighborhood}</div>
+                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                          Ada: <span className="font-bold text-slate-700 dark:text-slate-300">{r.blockNumber}</span> / Parsel: <span className="font-bold text-slate-700 dark:text-slate-300">{r.parcelNumber}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {r.propertyType}
+                        </span>
+                        <div className="text-[11px] text-slate-500 mt-1 font-mono">
+                          {Number(r.areaSqm).toLocaleString('tr-TR')} m²
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="text-[11px] text-slate-700 dark:text-slate-300">{r.zoningStatus || 'Belirtilmemiş'}</div>
+                        <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">
+                          {r.ownershipStatus}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {r.isLeased === 1 ? (
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              2886 Kirada: {r.tenantName || 'Kiracı'}
+                            </span>
+                            <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                              Yıllık: {formatCurrency(r.annualRentAmount || 0)}
+                            </div>
+                            {/* Kira Süresi Geri Sayım Rozeti */}
+                            {countdown && (
+                              <div className="flex items-center gap-1">
+                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${countdown.className}`}>
+                                  <Clock className="w-2.5 h-2.5" />
+                                  {countdown.text}
+                                </span>
+                              </div>
+                            )}
+                            {/* TÜFE Kira Artış Oranı ve Gelecek Dönem */}
+                            <div className="text-[10px] text-slate-500 flex items-center gap-1">
+                              <TrendingUp className="w-3 h-3 text-teal-600" />
+                              <span>TÜFE Yasal Tavan: %{cpiRate}</span>
+                              <span className="text-teal-700 dark:text-teal-400 font-semibold" title="Yıllık TÜFE tavan artışlı tahmini yeni kira">
+                                (~{formatCurrency(nextPeriodRent)})
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-0.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                            Tahsisli: {r.allocationUnit || 'Belediye Hizmetinde'}
-                          </span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white">
-                      {formatCurrency(r.estimatedValue || 0)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setViewDetailItem(r)}
-                          className="p-1.5 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-                          title="Detay Görüntüle"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                        </button>
-                        {canWrite && (
+                        ) : (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                              Tahsisli: {r.allocationUnit || 'Belediye Hizmetinde'}
+                            </span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white">
+                        {formatCurrency(r.estimatedValue || 0)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => handleOpenEdit(r)}
-                            className="p-1.5 text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-                            title="Düzenle"
+                            onClick={() => setViewDetailItem(r)}
+                            className="p-1.5 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                            title="Detay Görüntüle"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <FileText className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm(`${r.name} taşınmaz kaydını silmek (arşivlemek) istediğinizden emin misiniz?`)) {
-                                deleteMutation.mutate(r.id);
-                              }
-                            }}
-                            className="p-1.5 text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
-                            title="Sil"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {canWrite && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(r)}
+                              className="p-1.5 text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                              title="Düzenle"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`${r.name} taşınmaz kaydını silmek (arşivlemek) istediğinizden emin misiniz?`)) {
+                                  deleteMutation.mutate(r.id);
+                                }
+                              }}
+                              className="p-1.5 text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                              title="Sil"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -438,26 +536,28 @@ export const RealEstatesView: React.FC = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingItem ? 'Taşınmaz Kaydını Düzenle' : 'Yeni Belediye Taşınmazı Ekle'}
-        subtitle="Kadastro Ada/Parsel, İmar Durumu ve 2886 Kiralama Bilgileri"
+        title={editingItem ? 'Taşınmaz Kaydını Düzenle' : 'Yeni Taşınmaz Kaydı Aç'}
+        subtitle="5393 ve 2886 Sayılı Kanun Kapsamında Taşınmaz Girişi"
         maxWidth="2xl"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Taşınmaz Kodu
+                Taşınmaz Adı / Tanımı *
               </label>
               <input
                 type="text"
-                value={formData.code || ''}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Örn: Sultan Orhan Hizmet Binası Parseli"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Taşınmaz Cinsi *
+                Taşınmaz Cinsi
               </label>
               <select
                 value={formData.propertyType}
@@ -465,25 +565,12 @@ export const RealEstatesView: React.FC = () => {
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
               >
                 <option value="ARSA">Arsa</option>
-                <option value="BINA">Bina / İdari Hizmet Binası</option>
-                <option value="DUKKAN">Dükkan / Ticari İşyeri</option>
-                <option value="TESIS">Sosyal / Kültürel Tesis</option>
+                <option value="BINA">Bina / Hizmet Yapısı</option>
+                <option value="DUKKAN">Dükkan / İşyeri</option>
+                <option value="TESIS">Sosyal Tesis</option>
+                <option value="TARLA">Tarla / Arazi</option>
               </select>
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              Taşınmaz Adı / Tanımı *
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Örn: Sultan Orhan Mah. 12 Nolu Belediye Dükkanı"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
-            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -496,6 +583,7 @@ export const RealEstatesView: React.FC = () => {
                 required
                 value={formData.neighborhood}
                 onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
+                placeholder="Örn: Sultan Orhan"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
               />
             </div>
@@ -508,7 +596,7 @@ export const RealEstatesView: React.FC = () => {
                 required
                 value={formData.blockNumber}
                 onChange={(e) => setFormData({ ...formData, blockNumber: e.target.value })}
-                placeholder="Örn: 1420"
+                placeholder="Örn: 104"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono"
               />
             </div>
@@ -521,7 +609,7 @@ export const RealEstatesView: React.FC = () => {
                 required
                 value={formData.parcelNumber}
                 onChange={(e) => setFormData({ ...formData, parcelNumber: e.target.value })}
-                placeholder="Örn: 1"
+                placeholder="Örn: 12"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono"
               />
             </div>
@@ -534,7 +622,7 @@ export const RealEstatesView: React.FC = () => {
               </label>
               <input
                 type="number"
-                step="0.01"
+                required
                 value={formData.areaSqm}
                 onChange={(e) => setFormData({ ...formData, areaSqm: Number(e.target.value) })}
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono"
@@ -631,6 +719,52 @@ export const RealEstatesView: React.FC = () => {
                     className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono"
                   />
                 </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-0.5">
+                    Kira Başlangıç Tarihi
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.leaseStartDate || ''}
+                    onChange={(e) => setFormData({ ...formData, leaseStartDate: e.target.value })}
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-0.5">
+                    Kira Bitiş Tarihi
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.leaseEndDate || ''}
+                    onChange={(e) => setFormData({ ...formData, leaseEndDate: e.target.value })}
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-0.5">
+                    TÜFE Yasal Artış Oranı (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={formData.cpiIncreaseRate ?? 64.77}
+                    onChange={(e) => setFormData({ ...formData, cpiIncreaseRate: Number(e.target.value) })}
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-0.5">
+                    Tapu / Sözleşme Evrak URL
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.documentFileUrl || ''}
+                    onChange={(e) => setFormData({ ...formData, documentFileUrl: e.target.value })}
+                    placeholder="/api/documents/..."
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -685,6 +819,23 @@ export const RealEstatesView: React.FC = () => {
                 <span className="text-slate-400 block">İmar Durumu:</span>
                 <span className="font-semibold text-slate-900 dark:text-white">{viewDetailItem.zoningStatus || '—'}</span>
               </div>
+              <div>
+                <span className="text-slate-400 block">TAKBİS Durumu:</span>
+                <span className="font-semibold text-amber-600">
+                  {viewDetailItem.cadastreStatus || 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block">TKGM Kadastro:</span>
+                <a
+                  href="https://parselsorgu.tkgm.gov.tr/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-teal-600 inline-flex items-center gap-1 hover:underline"
+                >
+                  Harita / Parsel Sorgula <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
 
             <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl space-y-2">
@@ -695,6 +846,11 @@ export const RealEstatesView: React.FC = () => {
                   <div>Kiracı: <span className="font-semibold">{viewDetailItem.tenantName}</span></div>
                   <div>Sözleşme No: <span className="font-mono">{viewDetailItem.leaseContractNo}</span></div>
                   <div>Yıllık Kira Bedeli: <span className="font-mono font-bold text-emerald-600">{formatCurrency(viewDetailItem.annualRentAmount || 0)}</span></div>
+                  <div>TÜFE Artış Oranı: <span className="font-mono font-semibold">%{viewDetailItem.cpiIncreaseRate ?? 64.77}</span></div>
+                  <div>Tahmini Gelecek Dönem: <span className="font-mono font-bold text-teal-600">{formatCurrency((viewDetailItem.annualRentAmount || 0) * (1 + (viewDetailItem.cpiIncreaseRate ?? 64.77) / 100))}</span></div>
+                  {viewDetailItem.leaseEndDate && (
+                    <div>Kira Bitiş Tarihi: <span className="font-mono">{viewDetailItem.leaseEndDate}</span></div>
+                  )}
                 </div>
               ) : (
                 <div>
