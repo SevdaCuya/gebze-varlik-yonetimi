@@ -1616,6 +1616,25 @@
   },
   {
     "id": 86,
+    "httpMethod": "POST",
+    "path": "/api/reports/custom",
+    "controller": "CustomReportController",
+    "methodName": "generateCustomReport",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum",
+    "csrfRequired": true,
+    "auditLogged": false,
+    "description": "Dinamik kolon ve filtreli özel rapor sorgulama"
+  },
+  {
+    "id": 87,
     "httpMethod": "GET",
     "path": "/api/reports/data-quality",
     "controller": "EnterpriseController",
@@ -1634,7 +1653,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 87,
+    "id": 88,
     "httpMethod": "GET",
     "path": "/api/reports/depreciation",
     "controller": "EnterpriseController",
@@ -1653,7 +1672,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 88,
+    "id": 89,
     "httpMethod": "GET",
     "path": "/api/reports/disposal",
     "controller": "EnterpriseController",
@@ -1672,7 +1691,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 89,
+    "id": 90,
     "httpMethod": "GET",
     "path": "/api/reports/export",
     "controller": "EnterpriseController",
@@ -1691,7 +1710,7 @@
     "description": "Rapor verisini CSV formatında dışa aktarma"
   },
   {
-    "id": 90,
+    "id": 91,
     "httpMethod": "GET",
     "path": "/api/reports/form13",
     "controller": "EnterpriseController",
@@ -1710,7 +1729,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 91,
+    "id": 92,
     "httpMethod": "GET",
     "path": "/api/reports/maintenance-cost",
     "controller": "EnterpriseController",
@@ -1729,7 +1748,64 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 92,
+    "id": 93,
+    "httpMethod": "GET",
+    "path": "/api/reports/saved-views",
+    "controller": "CustomReportController",
+    "methodName": "listSavedViews",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 200,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Kayıtlı rapor görünümlerini listeleme"
+  },
+  {
+    "id": 94,
+    "httpMethod": "POST",
+    "path": "/api/reports/saved-views",
+    "controller": "CustomReportController",
+    "methodName": "createSavedView",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN ve DEPT_MANAGER",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Özel rapor görünüm şablonu oluşturma veya silme"
+  },
+  {
+    "id": 95,
+    "httpMethod": "DELETE",
+    "path": "/api/reports/saved-views/{id}",
+    "controller": "CustomReportController",
+    "methodName": "deleteSavedView",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 200,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "ADMIN ve DEPT_MANAGER",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Özel rapor görünüm şablonu oluşturma veya silme"
+  },
+  {
+    "id": 96,
     "httpMethod": "GET",
     "path": "/api/rooms",
     "controller": "HierarchyController",
@@ -1748,7 +1824,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 93,
+    "id": 97,
     "httpMethod": "POST",
     "path": "/api/rooms",
     "controller": "HierarchyController",
@@ -1767,7 +1843,7 @@
     "description": "Yeni oda / ambar tanımlama"
   },
   {
-    "id": 94,
+    "id": 98,
     "httpMethod": "DELETE",
     "path": "/api/rooms/{id}",
     "controller": "HierarchyController",
@@ -1786,7 +1862,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 95,
+    "id": 99,
     "httpMethod": "GET",
     "path": "/api/rooms/{id}",
     "controller": "HierarchyController",
@@ -1805,7 +1881,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 96,
+    "id": 100,
     "httpMethod": "PUT",
     "path": "/api/rooms/{id}",
     "controller": "HierarchyController",
@@ -1824,7 +1900,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 97,
+    "id": 101,
     "httpMethod": "GET",
     "path": "/api/rooms/{id}/assets",
     "controller": "HierarchyController",
@@ -1843,7 +1919,7 @@
     "description": "Odadaki zimmetli ve kayıtlı demirbaşlar listesi"
   },
   {
-    "id": 98,
+    "id": 102,
     "httpMethod": "GET",
     "path": "/api/rooms/qr/{qrCode}",
     "controller": "HierarchyController",
@@ -1862,7 +1938,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 99,
+    "id": 103,
     "httpMethod": "GET",
     "path": "/api/settings",
     "controller": "EnterpriseController",
@@ -1881,7 +1957,7 @@
     "description": "Sistem ayarlarını listeleme"
   },
   {
-    "id": 100,
+    "id": 104,
     "httpMethod": "POST",
     "path": "/api/settings",
     "controller": "EnterpriseController",
@@ -1900,7 +1976,7 @@
     "description": "Sistem ayarlarını güncelleme"
   },
   {
-    "id": 101,
+    "id": 105,
     "httpMethod": "GET",
     "path": "/api/stock",
     "controller": "EnterpriseController",
@@ -1919,7 +1995,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 102,
+    "id": 106,
     "httpMethod": "POST",
     "path": "/api/stock",
     "controller": "EnterpriseController",
@@ -1938,7 +2014,7 @@
     "description": "Yeni stok kartı tanımlama"
   },
   {
-    "id": 103,
+    "id": 107,
     "httpMethod": "GET",
     "path": "/api/stock/transactions",
     "controller": "EnterpriseController",
@@ -1957,7 +2033,7 @@
     "description": "Kurumsal operasyonel veri / rapor okuma"
   },
   {
-    "id": 104,
+    "id": 108,
     "httpMethod": "POST",
     "path": "/api/stock/transactions",
     "controller": "EnterpriseController",
@@ -1976,7 +2052,7 @@
     "description": "Stok giriş / çıkış / sayım düzeltme hareketi kaydetme"
   },
   {
-    "id": 105,
+    "id": 109,
     "httpMethod": "GET",
     "path": "/api/sub-units",
     "controller": "HierarchyController",
@@ -1995,7 +2071,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 106,
+    "id": 110,
     "httpMethod": "POST",
     "path": "/api/sub-units",
     "controller": "HierarchyController",
@@ -2014,7 +2090,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 107,
+    "id": 111,
     "httpMethod": "DELETE",
     "path": "/api/sub-units/{id}",
     "controller": "HierarchyController",
@@ -2033,7 +2109,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 108,
+    "id": 112,
     "httpMethod": "GET",
     "path": "/api/sub-units/{id}",
     "controller": "HierarchyController",
@@ -2052,7 +2128,7 @@
     "description": "Hiyerarşi / Lokasyon / Kategori salt okunur sorgulama"
   },
   {
-    "id": 109,
+    "id": 113,
     "httpMethod": "PUT",
     "path": "/api/sub-units/{id}",
     "controller": "HierarchyController",
@@ -2071,7 +2147,7 @@
     "description": "Teşkilat, bina, kat veya oda tanımını ekleme / düzenleme / silme"
   },
   {
-    "id": 110,
+    "id": 114,
     "httpMethod": "GET",
     "path": "/api/users",
     "controller": "UserController",
@@ -2090,7 +2166,7 @@
     "description": "Kullanıcıları listeleme"
   },
   {
-    "id": 111,
+    "id": 115,
     "httpMethod": "POST",
     "path": "/api/users",
     "controller": "UserController",
@@ -2109,7 +2185,7 @@
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
   },
   {
-    "id": 112,
+    "id": 116,
     "httpMethod": "GET",
     "path": "/api/users/{id}",
     "controller": "UserController",
@@ -2128,7 +2204,7 @@
     "description": "Kullanıcı detayını görme"
   },
   {
-    "id": 113,
+    "id": 117,
     "httpMethod": "PUT",
     "path": "/api/users/{id}",
     "controller": "UserController",
@@ -2147,7 +2223,7 @@
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
   },
   {
-    "id": 114,
+    "id": 118,
     "httpMethod": "POST",
     "path": "/api/users/{id}/deactivate",
     "controller": "UserController",
@@ -2166,7 +2242,7 @@
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
   },
   {
-    "id": 115,
+    "id": 119,
     "httpMethod": "POST",
     "path": "/api/users/{id}/reset-password",
     "controller": "UserController",
@@ -2183,5 +2259,138 @@
     "csrfRequired": true,
     "auditLogged": true,
     "description": "Kullanıcı oluşturma / güncelleme / pasife alma / şifre sıfırlama"
+  },
+  {
+    "id": 120,
+    "httpMethod": "GET",
+    "path": "/api/webhooks",
+    "controller": "WebhookController",
+    "methodName": "listSubscriptions",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Webhook aboneliklerini listeleme"
+  },
+  {
+    "id": 121,
+    "httpMethod": "POST",
+    "path": "/api/webhooks",
+    "controller": "WebhookController",
+    "methodName": "createSubscription",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Webhook aboneliği oluşturma / güncelleme / silme"
+  },
+  {
+    "id": 122,
+    "httpMethod": "DELETE",
+    "path": "/api/webhooks/{id}",
+    "controller": "WebhookController",
+    "methodName": "deleteSubscription",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Webhook aboneliği oluşturma / güncelleme / silme"
+  },
+  {
+    "id": 123,
+    "httpMethod": "GET",
+    "path": "/api/webhooks/{id}",
+    "controller": "WebhookController",
+    "methodName": "getSubscription",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Webhook aboneliklerini listeleme"
+  },
+  {
+    "id": 124,
+    "httpMethod": "PUT",
+    "path": "/api/webhooks/{id}",
+    "controller": "WebhookController",
+    "methodName": "updateSubscription",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Webhook aboneliği oluşturma / güncelleme / silme"
+  },
+  {
+    "id": 125,
+    "httpMethod": "GET",
+    "path": "/api/webhooks/{id}/logs",
+    "controller": "WebhookController",
+    "methodName": "getDeliveryLogs",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 200,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": false,
+    "auditLogged": false,
+    "description": "Webhook teslimat günlüklerini inceleme"
+  },
+  {
+    "id": 126,
+    "httpMethod": "POST",
+    "path": "/api/webhooks/{id}/test",
+    "controller": "WebhookController",
+    "methodName": "testPing",
+    "expectedResults": {
+      "ADMIN": 200,
+      "DEPT_MANAGER": 403,
+      "STAFF": 403,
+      "AUDITOR": 403,
+      "VIEWER": 403,
+      "ANONYMOUS": 401
+    },
+    "scopeRule": "Sistem Entegrasyonları (Webhooks)",
+    "csrfRequired": true,
+    "auditLogged": true,
+    "description": "Webhook test pingi tetikleme"
   }
 ]

@@ -4,14 +4,16 @@
 
 .DESCRIPTION
   Bu betik tüm doğrulama paketini tek bir komutla sırayla çalıştırır:
-  1. Çift Hatlı Migrasyon Eşdeğerliği (Dev V1..V20 vs Prod V1..V5 - Boş Şemada Sıfırdan)
+  1. Çift Hatlı Migrasyon Eşdeğerliği (Dev V1..V21 vs Prod V1..V6 - Boş Şemada Sıfırdan)
   2. Maven Birim & KVKK Maskeleme Testleri
   3. Audit Log İmmutability & Oracle Bağlam (SYS_CONTEXT) Koruma Testi
-  4. 111 Uç Nokta Güvenlik ve Yetkilendirme Matrisi (642 Kontrol, IDOR İzolasyonu)
+  4. 126 Uç Nokta Güvenlik ve Yetkilendirme Matrisi (732 Kontrol, IDOR İzolasyonu)
   5. Kritik İş Mantığı, Vekaleten Onay (Pozitif & Negatif Senaryolar) ve Diff Testi
   6. KVKK Yüzey Alanı & Kişisel Veri Sızıntısı Tarama Testi
   7. OpenAPI Uç Nokta ve Güvenlik Envanteri Doğrulama Testi
   8. Frontend Production Bundle Derleme Doğrulaması
+  9. Giriş Güvenliği, Hız Sınırlama & Parola Politikası Testi
+  10. WCAG 2.1 AA Erişilebilirlik, i18n & Rapor/Webhook UI Testi
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/verify_all.ps1
@@ -65,7 +67,7 @@ Write-Host "===============================================================" -Fo
 
 # 1. Migrasyon Eşdeğerliği (Boş Şemada Sıfırdan Prod Testi)
 if (-not $SkipMigration) {
-  Run-Step "1" "Çift Hatlı Şema Eşdeğerliği (Dev V1..V20 <-> Prod V1..V5)" {
+  Run-Step "1" "Çift Hatlı Şema Eşdeğerliği (Dev V1..V21 <-> Prod V1..V6)" {
     powershell -ExecutionPolicy Bypass -File scripts/test_migration_equivalence.ps1
     if ($LASTEXITCODE -ne 0) { throw "test_migration_equivalence.ps1 hata kodu: $LASTEXITCODE" }
   }
@@ -85,8 +87,8 @@ Run-Step "3" "Denetim İzi İmmutability & Oracle Context Testi" {
   if ($LASTEXITCODE -ne 0) { throw "test_audit_immutability.js hata kodu: $LASTEXITCODE" }
 }
 
-# 4. Güvenlik Matrisi (111 Uç Nokta, 5 Rol + Anonim)
-Run-Step "4" "111 Uç Nokta Güvenlik ve IDOR Matris Testi (642 Kontrol)" {
+# 4. Güvenlik Matrisi (126 Uç Nokta, 5 Rol + Anonim)
+Run-Step "4" "126 Uç Nokta Güvenlik ve IDOR Matris Testi (732 Kontrol)" {
   node scripts/test_security_matrix.js
   if ($LASTEXITCODE -ne 0) { throw "test_security_matrix.js hata kodu: $LASTEXITCODE" }
 }
@@ -119,6 +121,12 @@ Run-Step "8" "Frontend Production Bundle (TypeScript + Vite) Derlemesi" {
 Run-Step "9" "Giriş Güvenliği, Hız Sınırlama & Parola Politikası Testi" {
   node scripts/test_auth_security.js
   if ($LASTEXITCODE -ne 0) { throw "test_auth_security.js hata kodu: $LASTEXITCODE" }
+}
+
+# 10. WCAG 2.1 AA Erişilebilirlik, i18n & Rapor/Webhook UI Testi
+Run-Step "10" "WCAG 2.1 AA Erişilebilirlik, i18n & Rapor/Webhook UI Testi" {
+  node scripts/test_wcag_accessibility.js
+  if ($LASTEXITCODE -ne 0) { throw "test_wcag_accessibility.js hata kodu: $LASTEXITCODE" }
 }
 
 $totalDuration = [Math]::Round(((Get-Date) - $startTime).TotalSeconds, 2)

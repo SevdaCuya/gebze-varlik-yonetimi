@@ -10,8 +10,16 @@ import {
   Building,
   CheckCircle2,
   ShieldCheck,
+  SlidersHorizontal,
+  Bookmark,
+  Plus,
+  RefreshCw,
 } from 'lucide-react';
-import { reportService } from '../../services/reportService';
+import {
+  reportService,
+  SavedReportView,
+  CustomReportResult,
+} from '../../services/reportService';
 import { hierarchyService } from '../../services/hierarchyService';
 import { enterpriseService } from '../../services/enterpriseService';
 import { useToast } from '../../hooks/useToast';
@@ -19,6 +27,7 @@ import { StatCard } from '../../components/common/StatCard';
 import { Card } from '../../components/common/Card';
 import { StatusBadge } from '../../components/common/Badge';
 import { SearchInput } from '../../components/common/SearchInput';
+import { Modal } from '../../components/common/Modal';
 import { formatCurrency } from '../../components/common/formatters';
 import {
   DepreciationReportItem,
@@ -27,7 +36,27 @@ import {
 } from '../../types/report';
 import { Department } from '../../types/hierarchy';
 
-type ActiveTab = 'depreciation' | 'form13' | 'disposal' | 'dataQuality';
+type ActiveTab = 'depreciation' | 'form13' | 'disposal' | 'dataQuality' | 'custom';
+
+const AVAILABLE_COLUMNS: { id: string; label: string; group: string }[] = [
+  { id: 'code', label: 'Varlık Kodu', group: 'Temel Bilgiler' },
+  { id: 'barcode', label: 'Barkod / QR', group: 'Temel Bilgiler' },
+  { id: 'name', label: 'Demirbaş Adı', group: 'Temel Bilgiler' },
+  { id: 'category', label: 'Kategori', group: 'Temel Bilgiler' },
+  { id: 'status', label: 'Durum', group: 'Temel Bilgiler' },
+  { id: 'department', label: 'Müdürlük', group: 'Lokasyon & Zimmet' },
+  { id: 'building', label: 'Hizmet Binası', group: 'Lokasyon & Zimmet' },
+  { id: 'room', label: 'Oda', group: 'Lokasyon & Zimmet' },
+  { id: 'location', label: 'Konum Tarifi', group: 'Lokasyon & Zimmet' },
+  { id: 'assignee', label: 'Zimmetli Personel', group: 'Lokasyon & Zimmet' },
+  { id: 'cost', label: 'Satın Alma Bedeli (TL)', group: 'Maliyet & Değerleme' },
+  { id: 'netBookValue', label: 'Net Defter Değeri (TL)', group: 'Maliyet & Değerleme' },
+  { id: 'usefulLife', label: 'Faydalı Ömür (Yıl)', group: 'Maliyet & Değerleme' },
+  { id: 'purchaseDate', label: 'Edinim Tarihi', group: 'Maliyet & Değerleme' },
+  { id: 'warrantyEnd', label: 'Garanti Bitiş', group: 'Maliyet & Değerleme' },
+  { id: 'serialNumber', label: 'Seri Numarası', group: 'Teknik Bilgiler' },
+  { id: 'brand', label: 'Marka & Model', group: 'Teknik Bilgiler' },
+];
 
 export const ReportsView: React.FC = () => {
   const { showToast } = useToast();
@@ -68,6 +97,121 @@ export const ReportsView: React.FC = () => {
     queryFn: enterpriseService.getDataQualityReport,
     enabled: activeTab === 'dataQuality',
   });
+
+  // 6. Özel Rapor Durumları & Kayıtlı Görünümler
+  const [customColumns, setCustomColumns] = useState<string[]>([
+    'code', 'barcode', 'name', 'category', 'department', 'location', 'cost', 'netBookValue', 'status'
+  ]);
+  const [selectedSavedViewId, setSelectedSavedViewId] = useState<number | ''>(1);
+  const [customDeptId, setCustomDeptId] = useState<string>('');
+  const [customStatus, setCustomStatus] = useState<string>('');
+  const [customSearch, setCustomSearch] = useState<string>('');
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState('');
+  const [newViewDesc, setNewViewDesc] = useState('');
+
+  const { data: savedViews = [], refetch: refetchSavedViews } = useQuery<SavedReportView[]>({
+    queryKey: ['saved-views'],
+    queryFn: reportService.getSavedViews,
+    enabled: activeTab === 'custom',
+  });
+
+  const {
+    data: customReport,
+    isLoading: isCustomLoading,
+    refetch: refetchCustomReport,
+    isRefetching: isCustomRefetching,
+  } = useQuery<CustomReportResult>({
+    queryKey: ['custom-report', customColumns, customDeptId, customStatus, customSearch],
+    queryFn: () =>
+      reportService.generateCustomReport({
+        columns: customColumns,
+        departmentId: customDeptId ? Number(customDeptId) : undefined,
+        status: customStatus || undefined,
+        q: customSearch || undefined,
+      }),
+    enabled: activeTab === 'custom',
+  });
+
+  const handleSelectSavedView = (viewIdStr: string) => {
+    if (!viewIdStr) {
+      setSelectedSavedViewId('');
+      return;
+    }
+    const vid = Number(viewIdStr);
+    setSelectedSavedViewId(vid);
+    const view = savedViews.find((v) => v.id === vid);
+    if (view) {
+      try {
+        const parsedCols = JSON.parse(view.selectedColumns);
+        if (Array.isArray(parsedCols)) setCustomColumns(parsedCols);
+      } catch {
+        const cols = view.selectedColumns.split(',').map((s) => s.trim());
+        setCustomColumns(cols);
+      }
+      try {
+        if (view.filterCriteria) {
+          const parsedFilters = JSON.parse(view.filterCriteria);
+          if (parsedFilters.status) setCustomStatus(parsedFilters.status);
+          if (parsedFilters.departmentId) setCustomDeptId(String(parsedFilters.departmentId));
+        }
+      } catch {}
+      showToast(`'${view.viewName}' görünümü yüklendi.`, 'info');
+    }
+  };
+
+  const handleToggleColumn = (colId: string) => {
+    setCustomColumns((prev) => {
+      if (prev.includes(colId)) {
+        if (prev.length <= 1) {
+          showToast('En az bir sütun seçili kalmalıdır.', 'error');
+          return prev;
+        }
+        return prev.filter((c) => c !== colId);
+      } else {
+        return [...prev, colId];
+      }
+    });
+  };
+
+  const handleSaveViewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newViewName.trim()) {
+      showToast('Görünüm adı zorunludur.', 'error');
+      return;
+    }
+    try {
+      const created = await reportService.createSavedView({
+        viewName: newViewName.trim(),
+        description: newViewDesc.trim() || undefined,
+        selectedColumns: JSON.stringify(customColumns),
+        filterCriteria: JSON.stringify({
+          status: customStatus || undefined,
+          departmentId: customDeptId ? Number(customDeptId) : undefined,
+        }),
+      });
+      showToast(`'${created.viewName}' görünümü başarıyla kaydedildi.`, 'success');
+      setIsSaveModalOpen(false);
+      setNewViewName('');
+      setNewViewDesc('');
+      await refetchSavedViews();
+      setSelectedSavedViewId(created.id);
+    } catch (err: any) {
+      showToast(err.message || 'Görünüm kaydedilemedi.', 'error');
+    }
+  };
+
+  const handleDeleteSavedView = async (id: number) => {
+    if (!window.confirm('Bu kayıtlı görünümü silmek istediğinize emin misiniz?')) return;
+    try {
+      await reportService.deleteSavedView(id);
+      showToast('Kayıtlı görünüm silindi.', 'success');
+      await refetchSavedViews();
+      setSelectedSavedViewId('');
+    } catch (err: any) {
+      showToast(err.message || 'Görünüm silinemedi.', 'error');
+    }
+  };
 
   // Filtrelemeler
   const q = searchQuery.toLowerCase().trim();
@@ -133,6 +277,17 @@ export const ReportsView: React.FC = () => {
         it.assetCode, `"${it.assetName.replace(/"/g, '""')}"`, `"${it.category.replace(/"/g, '""')}"`,
         `"${it.departmentName.replace(/"/g, '""')}"`, it.lifecycleStatus, it.originalValue, it.disposalDate, `"${it.disposalReason.replace(/"/g, '""')}"`
       ]);
+    } else if (activeTab === 'custom') {
+      filename = 'Gebze_Belediyesi_Ozel_Dinamik_Rapor_2026.csv';
+      const colDefs = customColumns.map((c) => AVAILABLE_COLUMNS.find((ac) => ac.id === c) || { id: c, label: c });
+      headers = colDefs.map((c) => c.label);
+      rows = (customReport?.rows || []).map((row) =>
+        colDefs.map((c) => {
+          const val = row[c.id];
+          if (val == null) return '""';
+          return `"${String(val).replace(/"/g, '""')}"`;
+        })
+      );
     } else {
       headers = [
         'Varlık Kodu', 'Demirbaş Adı', 'Kategori', 'Müdürlük', 'Edinim Tarihi',
@@ -253,34 +408,49 @@ export const ReportsView: React.FC = () => {
           <ShieldCheck className="w-4 h-4" />
           Veri Kalitesi & Sayıştay Denetim Uygunluğu
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('custom')}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'custom'
+              ? 'border-gebze-navy text-gebze-navy bg-blue-50/50'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4 text-teal-600" />
+          Özel Rapor Oluşturucu (Dinamik Kolon & Görünümler)
+        </button>
       </div>
 
-      {/* Filtre Çubuğu */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs print:hidden">
-        <div className="flex items-center gap-2 flex-1 max-w-md">
-          <SearchInput
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Kod, ad, hesap veya açıklama ara..."
-          />
-        </div>
+      {/* Filtre Çubuğu (Standart Sekmeler İçin) */}
+      {activeTab !== 'custom' && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs print:hidden">
+          <div className="flex items-center gap-2 flex-1 max-w-md">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Kod, ad, hesap veya açıklama ara..."
+            />
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Building className="w-4 h-4 text-slate-400" />
-          <select
-            value={selectedDeptId}
-            onChange={(e) => setSelectedDeptId(e.target.value)}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
-          >
-            <option value="">Tüm Harcama Birimleri / Müdürlükler</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <Building className="w-4 h-4 text-slate-400" />
+            <select
+              value={selectedDeptId}
+              onChange={(e) => setSelectedDeptId(e.target.value)}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
+            >
+              <option value="">Tüm Harcama Birimleri / Müdürlükler</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 1. SEKME: AMORTİSMAN RAPORU */}
       {activeTab === 'depreciation' && (
@@ -681,6 +851,343 @@ export const ReportsView: React.FC = () => {
               <strong>Yasal Uyarı / Şerh:</strong> Taşınır Mal Yönetmeliği uyarınca düzenlenmiş veri kalitesi denetim raporu taslağıdır. Bilgiler Taşınır Kayıt Yetkilisi onayına tabidir.
             </div>
           </Card>
+        </div>
+      )}
+
+      {/* 5. SEKME: ÖZEL RAPOR OLUŞTURUCU (DİNAMİK KOLON & KAYITLI GÖRÜNÜMLER) */}
+      {activeTab === 'custom' && (
+        <div className="space-y-6">
+          {/* Kayıtlı Görünüm Seçici ve Üst Kontrol Çubuğu */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Bookmark className="w-4 h-4 text-teal-600 shrink-0" />
+                <span className="text-xs font-bold text-slate-700">Kayıtlı Şablon / Görünüm:</span>
+              </div>
+              <select
+                value={selectedSavedViewId}
+                onChange={(e) => handleSelectSavedView(e.target.value)}
+                className="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+              >
+                <option value="">-- Özel Seçim Yapılandırması --</option>
+                {savedViews.map((sv) => (
+                  <option key={sv.id} value={sv.id}>
+                    {sv.viewName}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setIsSaveModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 transition-colors"
+                title="Mevcut kolon ve filtre ayarlarını yeni şablon olarak kaydet"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Farklı Kaydet
+              </button>
+
+              {selectedSavedViewId && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteSavedView(Number(selectedSavedViewId))}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors"
+                  title="Seçili kayıtlı şablonu sil"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Şablonu Sil
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 self-end lg:self-auto">
+              <button
+                type="button"
+                onClick={() => refetchCustomReport()}
+                disabled={isCustomLoading || isCustomRefetching}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition-all shadow-2xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isCustomRefetching ? 'animate-spin text-teal-600' : ''}`} />
+                Yenile
+              </button>
+            </div>
+          </div>
+
+          {/* Dinamik Kolon Seçim Paneli */}
+          <Card
+            title={`Dinamik Sütun Seçimi (${customColumns.length} / ${AVAILABLE_COLUMNS.length} Aktif)`}
+            subtitle="Rapor tablosunda ve CSV çıktısında yer almasını istediğiniz sütunları işaretleyiniz."
+            action={
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCustomColumns(AVAILABLE_COLUMNS.map((c) => c.id))}
+                  className="text-[11px] font-bold text-teal-700 hover:underline px-2 py-1"
+                >
+                  Tümünü Seç
+                </button>
+                <span className="text-slate-300">|</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCustomColumns([
+                      'code', 'barcode', 'name', 'category', 'department', 'location', 'cost', 'netBookValue', 'status'
+                    ])
+                  }
+                  className="text-[11px] font-bold text-slate-500 hover:text-slate-800 px-2 py-1"
+                >
+                  Varsayılana Dön
+                </button>
+              </div>
+            }
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {['Temel Bilgiler', 'Lokasyon & Zimmet', 'Maliyet & Değerleme', 'Teknik Bilgiler'].map((grp) => (
+                <div key={grp} className="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70 space-y-2">
+                  <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200/80 pb-1.5">
+                    {grp}
+                  </h4>
+                  <div className="space-y-1.5 pt-1">
+                    {AVAILABLE_COLUMNS.filter((c) => c.group === grp).map((col) => {
+                      const isChecked = customColumns.includes(col.id);
+                      return (
+                        <label
+                          key={col.id}
+                          className={`flex items-center gap-2 p-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors ${
+                            isChecked
+                              ? 'bg-white font-semibold text-slate-900 border border-slate-200/90 shadow-2xs'
+                              : 'text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleColumn(col.id)}
+                            className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300"
+                          />
+                          <span>{col.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Filtreleme Kriterleri */}
+          <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 print:hidden">
+            <div className="flex-1 max-w-md">
+              <SearchInput
+                value={customSearch}
+                onChange={setCustomSearch}
+                placeholder="Varlık kodu, demirbaş adı veya arama..."
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Building className="w-4 h-4 text-slate-400" />
+                <select
+                  value={customDeptId}
+                  onChange={(e) => setCustomDeptId(e.target.value)}
+                  className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                >
+                  <option value="">Tüm Müdürlükler</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <select
+                value={customStatus}
+                onChange={(e) => setCustomStatus(e.target.value)}
+                className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              >
+                <option value="">Tüm Durumlar</option>
+                <option value="Aktif">Aktif</option>
+                <option value="Zimmetli">Zimmetli</option>
+                <option value="Depoda">Depoda</option>
+                <option value="Bakımda">Bakımda</option>
+                <option value="Hurda">Hurda / Terkin</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Özet KPI Kartları */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 print:hidden">
+            <StatCard
+              title="Filtrelenen Varlık Sayısı"
+              value={customReport?.totalCount || 0}
+              subtitle="Kriterlere Uyan Toplam Taşınır"
+              color="blue"
+              icon={<Coins className="w-6 h-6" />}
+            />
+            <StatCard
+              title="Toplam İlk Maliyet Bedeli"
+              value={formatCurrency(customReport?.totalCost || 0)}
+              subtitle="Raporlanan Demirbaşların Satın Alma Tutarı"
+              color="amber"
+              icon={<Coins className="w-6 h-6" />}
+            />
+            <StatCard
+              title="Toplam Güncel Defter Değeri"
+              value={formatCurrency(customReport?.totalNetBookValue || 0)}
+              subtitle="Amortisman Düşülmüş Net Bakiye"
+              color="emerald"
+              icon={<TrendingDown className="w-6 h-6" />}
+            />
+          </div>
+
+          {/* Dinamik Sonuç Tablosu */}
+          <Card
+            title={`Özel Rapor Sonuçları (${customReport?.rows?.length || 0} Kayıt)`}
+            subtitle="Seçtiğiniz dinamik sütun ve filtre kriterlerine göre gerçek zamanlı üretilen rapor"
+          >
+            <div className="overflow-x-auto max-h-[calc(100vh-380px)] overflow-y-auto scrollbar-thin">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0 z-10">
+                  <tr>
+                    {customColumns.map((colId) => {
+                      const colDef = AVAILABLE_COLUMNS.find((c) => c.id === colId);
+                      return (
+                        <th key={colId} scope="col" className="py-2.5 px-3 whitespace-nowrap">
+                          {colDef?.label || colId}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {isCustomLoading ? (
+                    <tr>
+                      <td colSpan={customColumns.length} className="py-8 text-center text-slate-400">
+                        Özel rapor derleniyor ve hesaplanıyor...
+                      </td>
+                    </tr>
+                  ) : (!customReport?.rows || customReport.rows.length === 0) ? (
+                    <tr>
+                      <td colSpan={customColumns.length} className="py-8 text-center text-slate-400">
+                        Belirtilen arama ve filtre kriterlerine uygun varlık kaydı bulunamadı.
+                      </td>
+                    </tr>
+                  ) : (
+                    customReport.rows.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+                        {customColumns.map((colId) => {
+                          const val = row[colId];
+                          return (
+                            <td key={colId} className="py-2.5 px-3 whitespace-nowrap">
+                              {colId === 'status' ? (
+                                <StatusBadge status={String(val || '')} />
+                              ) : colId === 'cost' || colId === 'netBookValue' ? (
+                                <span className="font-semibold text-slate-900 font-mono">
+                                  {formatCurrency(Number(val || 0))}
+                                </span>
+                              ) : colId === 'code' || colId === 'barcode' ? (
+                                <span className="font-mono font-bold text-gebze-navy">
+                                  {String(val || '-')}
+                                </span>
+                              ) : (
+                                <span className="text-slate-700">
+                                  {val != null && val !== '' ? String(val) : '-'}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>
+                <strong>Dinamik Rapor Güvencesi:</strong> Kolon seçimleriniz ve filtre kriterleriniz doğrudan Oracle 23ai veri ambarında indekslenmiş ilişkisel sorgularla yürütülür.
+              </span>
+              <span className="font-mono text-slate-400 text-[10px]">
+                {customReport?.rows?.length || 0} satır gösteriliyor
+              </span>
+            </div>
+          </Card>
+
+          {/* Kayıtlı Görünüm Ekleme Modalı */}
+          <Modal
+            isOpen={isSaveModalOpen}
+            onClose={() => setIsSaveModalOpen(false)}
+            title="Özel Rapor Görünümünü Kaydet"
+            subtitle="Mevcut kolon ve filtre tercihlerinizi kurum genelinde yeniden kullanmak üzere saklayın"
+            maxWidth="md"
+          >
+            <form onSubmit={handleSaveViewSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Şablon / Görünüm Adı <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newViewName}
+                  onChange={(e) => setNewViewName(e.target.value)}
+                  placeholder="Örn: Garanti Takip & Bilişim Envanteri"
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Açıklama (Opsiyonel)
+                </label>
+                <textarea
+                  rows={2}
+                  value={newViewDesc}
+                  onChange={(e) => setNewViewDesc(e.target.value)}
+                  placeholder="Raporun amacı ve kapsamı..."
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500/20 resize-none"
+                />
+              </div>
+
+              <div>
+                <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Kaydedilecek Kolonlar ({customColumns.length})
+                </span>
+                <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+                  {customColumns.map((colId) => {
+                    const colDef = AVAILABLE_COLUMNS.find((c) => c.id === colId);
+                    return (
+                      <span
+                        key={colId}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 shadow-2xs"
+                      >
+                        {colDef?.label || colId}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSaveModalOpen(false)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+                >
+                  Görünümü Kaydet
+                </button>
+              </div>
+            </form>
+          </Modal>
         </div>
       )}
     </div>

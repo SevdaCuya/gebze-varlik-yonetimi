@@ -7,6 +7,36 @@ import {
 } from '../types/report';
 import { MaintenanceCostSummary } from '../types/maintenance';
 
+export interface CustomReportFilter {
+  columns?: string[];
+  departmentId?: number;
+  categoryId?: number;
+  status?: string;
+  q?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface CustomReportResult {
+  totalCount: number;
+  totalCost: number;
+  totalNetBookValue: number;
+  columns: string[];
+  rows: Record<string, any>[];
+}
+
+export interface SavedReportView {
+  id: number;
+  viewName: string;
+  description?: string;
+  selectedColumns: string;
+  filterCriteria?: string;
+  createdBy: string;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const reportService = {
   getDepreciationReport: (): Promise<DepreciationReportItem[]> => {
     return apiRequest<DepreciationReportItem[]>(API_ENDPOINTS.REPORTS_DEPRECIATION);
@@ -24,6 +54,37 @@ export const reportService = {
   getMaintenanceCostReport: (departmentId?: number): Promise<MaintenanceCostSummary[]> => {
     const q = departmentId ? `?departmentId=${departmentId}` : '';
     return apiRequest<MaintenanceCostSummary[]>(`/api/reports/maintenance-cost${q}`);
+  },
+
+  generateCustomReport: (req: CustomReportFilter): Promise<CustomReportResult> => {
+    return apiRequest<CustomReportResult>('/api/reports/custom', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(req),
+    });
+  },
+
+  getSavedViews: (): Promise<SavedReportView[]> => {
+    return apiRequest<SavedReportView[]>('/api/reports/saved-views');
+  },
+
+  createSavedView: (data: {
+    viewName: string;
+    description?: string;
+    selectedColumns: string;
+    filterCriteria?: string;
+  }): Promise<SavedReportView> => {
+    return apiRequest<SavedReportView>('/api/reports/saved-views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteSavedView: (id: number): Promise<void> => {
+    return apiRequest<void>(`/api/reports/saved-views/${id}`, {
+      method: 'DELETE',
+    });
   },
 
   getExportUrl: (type: 'form13' | 'depreciation' | 'disposal' | 'maintenance_cost', departmentId?: number): string => {

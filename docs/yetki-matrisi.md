@@ -1,7 +1,7 @@
 # Gebze Belediyesi EKYS — Yetkilendirme Matrisi (RBAC & Scope Matrix)
 
 > **Tarih:** 5 Kasım 2026  
-> **Kapsam:** Tüm `@RestController` uç noktalarının (`115` adet) 5 sistem rolü (`ADMIN`, `DEPT_MANAGER`, `STAFF`, `AUDITOR`, `VIEWER`) ve kimlik doğrulamamış (`ANONYMOUS`) istekler için beklenen HTTP durum kodları, veri kapsamı kuralları (Scope Rules), CSRF koruma gereksinimi ve `system_audit_logs` denetim izi tablosu.
+> **Kapsam:** Tüm `@RestController` uç noktalarının (`126` adet) 5 sistem rolü (`ADMIN`, `DEPT_MANAGER`, `STAFF`, `AUDITOR`, `VIEWER`) ve kimlik doğrulamamış (`ANONYMOUS`) istekler için beklenen HTTP durum kodları, veri kapsamı kuralları (Scope Rules), CSRF koruma gereksinimi ve `system_audit_logs` denetim izi tablosu.
 
 ---
 
@@ -35,7 +35,7 @@
 
 ---
 
-## 2. Tüm Uç Noktalar Yetki ve Kapsam Tablosu (115 Uç Nokta)
+## 2. Tüm Uç Noktalar Yetki ve Kapsam Tablosu (126 Uç Nokta)
 
 | # | Yöntem & Yol | Controller & Metot | ADMIN | DEPT_MANAGER | STAFF | AUDITOR | VIEWER | Anonim | Kapsam Kuralı (Scope Rule) | CSRF | Audit |
 | :-: | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :--- | :-: | :-: |
@@ -124,49 +124,60 @@
 | **83** | `DELETE /api/real-estates/{id}` | `RealEstateController.deleteRealEstate` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN: Taşınmaz kaydını silme (Soft-delete) | ✅ | ✅ |
 | **84** | `GET    /api/real-estates/{id}` | `RealEstateController.getRealEstate` | `200` | `200` | `200` | `200` | `200` | `401` | ADMIN/AUDITOR/VIEWER: Tüm Kurum; DEPT_MANAGER/STAFF: Kurumsal Taşınmazlar | ❌ | ❌ |
 | **85** | `PUT    /api/real-estates/{id}` | `RealEstateController.updateRealEstate` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN / DEPT_MANAGER: Taşınmaz kaydı ekleme ve güncelleme | ✅ | ✅ |
-| **86** | `GET    /api/reports/data-quality` | `EnterpriseController.getDataQualityReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **87** | `GET    /api/reports/depreciation` | `EnterpriseController.getDepreciationReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **88** | `GET    /api/reports/disposal` | `EnterpriseController.getDisposalReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **89** | `GET    /api/reports/export` | `EnterpriseController.exportReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ✅ |
-| **90** | `GET    /api/reports/form13` | `EnterpriseController.getForm13Report` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **91** | `GET    /api/reports/maintenance-cost` | `EnterpriseController.getMaintenanceCostReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **92** | `GET    /api/rooms` | `HierarchyController.getRooms` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
-| **93** | `POST   /api/rooms` | `HierarchyController.createRoom` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Yalnızca kendi müdürlüğüne oda ekleme; ADMIN: Tüm binalar | ✅ | ✅ |
-| **94** | `DELETE /api/rooms/{id}` | `HierarchyController.deleteRoom` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
-| **95** | `GET    /api/rooms/{id}` | `HierarchyController.getRoomById` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
-| **96** | `PUT    /api/rooms/{id}` | `HierarchyController.updateRoom` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
-| **97** | `GET    /api/rooms/{id}/assets` | `HierarchyController.getAssetsInRoom` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi müdürlük odası (kapsam dışı 403); Diğer: Tüm Kurum | ❌ | ❌ |
-| **98** | `GET    /api/rooms/qr/{qrCode}` | `HierarchyController.getRoomByQr` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
-| **99** | `GET    /api/settings` | `EnterpriseController.listSettings` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Yapılandırması | ❌ | ❌ |
-| **100** | `POST   /api/settings` | `EnterpriseController.updateSetting` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yapılandırması | ✅ | ✅ |
-| **101** | `GET    /api/stock` | `EnterpriseController.listStock` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **102** | `POST   /api/stock` | `EnterpriseController.createStockItem` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Kendi müdürlüğü; ADMIN: Tüm ambarlar | ✅ | ✅ |
-| **103** | `GET    /api/stock/transactions` | `EnterpriseController.listStockTransactions` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
-| **104** | `POST   /api/stock/transactions` | `EnterpriseController.addStockTx` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Kendi müdürlük stok kalemi; ADMIN: Tüm ambarlar | ✅ | ✅ |
-| **105** | `GET    /api/sub-units` | `HierarchyController.getSubUnits` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
-| **106** | `POST   /api/sub-units` | `HierarchyController.createSubUnit` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
-| **107** | `DELETE /api/sub-units/{id}` | `HierarchyController.deleteSubUnit` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
-| **108** | `GET    /api/sub-units/{id}` | `HierarchyController.getSubUnitById` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
-| **109** | `PUT    /api/sub-units/{id}` | `HierarchyController.updateSubUnit` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
-| **110** | `GET    /api/users` | `UserController.listUsers` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Yönetimi | ❌ | ❌ |
-| **111** | `POST   /api/users` | `UserController.createUser` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
-| **112** | `GET    /api/users/{id}` | `UserController.getUserById` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Yönetimi | ❌ | ❌ |
-| **113** | `PUT    /api/users/{id}` | `UserController.updateUser` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
-| **114** | `POST   /api/users/{id}/deactivate` | `UserController.deactivateUser` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
-| **115** | `POST   /api/users/{id}/reset-password` | `UserController.resetPassword` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
+| **86** | `POST   /api/reports/custom` | `CustomReportController.generateCustomReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ✅ | ❌ |
+| **87** | `GET    /api/reports/data-quality` | `EnterpriseController.getDataQualityReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **88** | `GET    /api/reports/depreciation` | `EnterpriseController.getDepreciationReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **89** | `GET    /api/reports/disposal` | `EnterpriseController.getDisposalReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **90** | `GET    /api/reports/export` | `EnterpriseController.exportReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ✅ |
+| **91** | `GET    /api/reports/form13` | `EnterpriseController.getForm13Report` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **92** | `GET    /api/reports/maintenance-cost` | `EnterpriseController.getMaintenanceCostReport` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **93** | `GET    /api/reports/saved-views` | `CustomReportController.listSavedViews` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **94** | `POST   /api/reports/saved-views` | `CustomReportController.createSavedView` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN ve DEPT_MANAGER | ✅ | ✅ |
+| **95** | `DELETE /api/reports/saved-views/{id}` | `CustomReportController.deleteSavedView` | `200` | `200` | `403` | `403` | `403` | `401` | ADMIN ve DEPT_MANAGER | ✅ | ✅ |
+| **96** | `GET    /api/rooms` | `HierarchyController.getRooms` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
+| **97** | `POST   /api/rooms` | `HierarchyController.createRoom` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Yalnızca kendi müdürlüğüne oda ekleme; ADMIN: Tüm binalar | ✅ | ✅ |
+| **98** | `DELETE /api/rooms/{id}` | `HierarchyController.deleteRoom` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
+| **99** | `GET    /api/rooms/{id}` | `HierarchyController.getRoomById` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
+| **100** | `PUT    /api/rooms/{id}` | `HierarchyController.updateRoom` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
+| **101** | `GET    /api/rooms/{id}/assets` | `HierarchyController.getAssetsInRoom` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi müdürlük odası (kapsam dışı 403); Diğer: Tüm Kurum | ❌ | ❌ |
+| **102** | `GET    /api/rooms/qr/{qrCode}` | `HierarchyController.getRoomByQr` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
+| **103** | `GET    /api/settings` | `EnterpriseController.listSettings` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Yapılandırması | ❌ | ❌ |
+| **104** | `POST   /api/settings` | `EnterpriseController.updateSetting` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yapılandırması | ✅ | ✅ |
+| **105** | `GET    /api/stock` | `EnterpriseController.listStock` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **106** | `POST   /api/stock` | `EnterpriseController.createStockItem` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Kendi müdürlüğü; ADMIN: Tüm ambarlar | ✅ | ✅ |
+| **107** | `GET    /api/stock/transactions` | `EnterpriseController.listStockTransactions` | `200` | `200` | `403` | `200` | `200` | `401` | DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum | ❌ | ❌ |
+| **108** | `POST   /api/stock/transactions` | `EnterpriseController.addStockTx` | `200` | `200` | `403` | `403` | `403` | `401` | DEPT_MANAGER: Kendi müdürlük stok kalemi; ADMIN: Tüm ambarlar | ✅ | ✅ |
+| **109** | `GET    /api/sub-units` | `HierarchyController.getSubUnits` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
+| **110** | `POST   /api/sub-units` | `HierarchyController.createSubUnit` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
+| **111** | `DELETE /api/sub-units/{id}` | `HierarchyController.deleteSubUnit` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
+| **112** | `GET    /api/sub-units/{id}` | `HierarchyController.getSubUnitById` | `200` | `200` | `200` | `200` | `200` | `401` | Tüm Kurum (Salt Okunur Seçici / Tanım Listesi) | ❌ | ❌ |
+| **113** | `PUT    /api/sub-units/{id}` | `HierarchyController.updateSubUnit` | `200` | `403` | `403` | `403` | `403` | `401` | Yalnızca ADMIN (Teşkilat ve Yapı Yönetimi) | ✅ | ✅ |
+| **114** | `GET    /api/users` | `UserController.listUsers` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Yönetimi | ❌ | ❌ |
+| **115** | `POST   /api/users` | `UserController.createUser` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
+| **116** | `GET    /api/users/{id}` | `UserController.getUserById` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Yönetimi | ❌ | ❌ |
+| **117** | `PUT    /api/users/{id}` | `UserController.updateUser` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
+| **118** | `POST   /api/users/{id}/deactivate` | `UserController.deactivateUser` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
+| **119** | `POST   /api/users/{id}/reset-password` | `UserController.resetPassword` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Yönetimi | ✅ | ✅ |
+| **120** | `GET    /api/webhooks` | `WebhookController.listSubscriptions` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ❌ | ❌ |
+| **121** | `POST   /api/webhooks` | `WebhookController.createSubscription` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ✅ | ✅ |
+| **122** | `DELETE /api/webhooks/{id}` | `WebhookController.deleteSubscription` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ✅ | ✅ |
+| **123** | `GET    /api/webhooks/{id}` | `WebhookController.getSubscription` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ❌ | ❌ |
+| **124** | `PUT    /api/webhooks/{id}` | `WebhookController.updateSubscription` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ✅ | ✅ |
+| **125** | `GET    /api/webhooks/{id}/logs` | `WebhookController.getDeliveryLogs` | `200` | `403` | `403` | `200` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ❌ | ❌ |
+| **126** | `POST   /api/webhooks/{id}/test` | `WebhookController.testPing` | `200` | `403` | `403` | `403` | `403` | `401` | Sistem Entegrasyonları (Webhooks) | ✅ | ✅ |
 
 ---
 
 ## 3. Matris Özet İstatistikleri
 
-* **Toplam İncelenen Uç Nokta:** **115** adet
+* **Toplam İncelenen Uç Nokta:** **126** adet
 * **HTTP Metot Dağılımı:**
-  * `GET`: 60 uç nokta
-  * `POST`: 37 uç nokta
-  * `DELETE`: 9 uç nokta
-  * `PUT`: 9 uç nokta
-* **CSRF Başlığı Zorunlu Uç Noktalar:** 55 adet
-* **Denetim İzi (`system_audit_logs`) Üreten Uç Noktalar:** 55 adet
+  * `GET`: 64 uç nokta
+  * `POST`: 41 uç nokta
+  * `DELETE`: 11 uç nokta
+  * `PUT`: 10 uç nokta
+* **CSRF Başlığı Zorunlu Uç Noktalar:** 62 adet
+* **Denetim İzi (`system_audit_logs`) Üreten Uç Noktalar:** 61 adet
 * **STAFF Rolünün Erişebildiği Okuma Uç Noktaları:** 36 adet
-* **STAFF Rolünün Engellendiği (`403`) Uç Noktalar:** 79 adet
-* **AUDITOR ve VIEWER Salt Okunur (`200`) Uç Noktaları:** 61 adet
+* **STAFF Rolünün Engellendiği (`403`) Uç Noktalar:** 90 adet
+* **AUDITOR ve VIEWER Salt Okunur (`200`) Uç Noktaları:** 66 adet

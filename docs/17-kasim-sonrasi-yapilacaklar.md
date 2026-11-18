@@ -60,7 +60,7 @@
 | 2.3 | Varlık tam geçmiş dosyası (Sayıştay paketi) | **TAMAMLANDI** | `GET /api/assets/{id}/dossier` & `AssetDossierModal.tsx` | Varlık künyesi, amortisman durumu, tüm zimmetler, bakım maliyetleri, hareketler, sayım geçmişi ve denetim izini tek A4 dosyasında birleştiren paket (`4af1b5e`, `5c752ac`). |
 | 2.4 | Amortisman — faydalı ömür tablosu | **KISMİ** | `calculateDepreciation` kategori adına göre sabit kodlu ömür | Faydalı ömür tablosunu `system_settings`'e taşıma (P3) |
 | 2.5 | Yeniden değerleme, muhasebe uzlaşma raporu | **YOK / BELEDİYE** | — | Uzlaşma için muhasebe birimi verisi gerekir |
-| 2.6 | Kendi rapor oluşturucu (kolon seçimi, kayıtlı görünüm) | **YOK** | Sabit raporlar + Excel | P3 |
+| 2.6 | Kendi rapor oluşturucu (kolon seçimi, kayıtlı görünüm) | **TAMAMLANDI** | `CustomReportController.java`, `CustomReportService.java`, `ReportsView.tsx` | Dinamik kolon seçimi, gelişmiş filtreler, kayıtlı görünümler (Presets), CSV export, AUDITOR/VIEWER salt-okunur uyumu (`V21`/`V6`). |
 | 2.7 | Zamanlanmış e-posta raporları | **BELEDİYE** | — | SMTP bilgisi gerekir (P4) |
 
 ## P3 — Bakım, Garanti, Filo, Taşınmaz, API
@@ -76,13 +76,13 @@
 | 3.7 | Araç muayene ve sigorta uyarıları | **TAMAMLANDI** | `FleetView.tsx` 5. KPI kartı + `EXPIRING` filtresi + rozetler | 30 günden az kalan veya günü geçen muayene/kaskolar kırmızı/turuncu rozetle vurgulanır (`106e610`). |
 | 3.8 | Taşınmaz: tapu (ada/parsel), imar, kiralama (2886), tahsis, ecrimisil | **TAMAMLANDI** | `real_estates` tablosu (V19/V4), `RealEstateController`, `RealEstatesView.tsx` | Kadastro ada/parsel, imar durumu, 2886 Sayılı Kanun ihale kiralama takibi, kira tutarları ve tahsis yönetimi ekranı. |
 | 3.9 | REST API + OpenAPI belgesi | **TAMAMLANDI** | `docs/openapi.yaml` ve `docs/openapi.json` | 111 uç noktayı, yetki matrisini ve şemaları kapsayan OpenAPI 3.0.3 resmi API şartnamesi. |
-| 3.10 | Webhook katmanı | **YOK** | — | Olay yayını (zimmet, kayıttan düşme) |
+| 3.10 | Webhook katmanı | **TAMAMLANDI** | `WebhookController.java`, `WebhookService.java`, `SettingsView.tsx` | Olay yayını (`ASSET_CREATED`, `TRANSFERRED`, vb.), HMAC-SHA256 (`X-Gebze-Signature`), teslimat logları ve canlı test ping (`V21`/`V6`). |
 | 3.11 | Fotoğraf/belge dosyası yükleme | **KISMİ / BELEDİYE** | `asset_documents` yalnızca üst veri | Depolama soyutlaması (yerel disk ↔ MinIO); tercih belediyede (G.1) |
 | 3.12 | Zimmet dijital onay (teslim/iade) | **TAMAMLANDI** | `POST /api/assignments/{id}/accept`, `/reject` & `AssignmentsView.tsx` | Personel teslim alma onayı, SHA-256 imza hash üretimi, IP loglama ve rozet gösterimi. |
 | 3.13 | Alan bazlı değişiklik geçmişi (önce/sonra) | **TAMAMLANDI** | `AssetController.java` diff analizi, `system_audit_logs.old_value_json/new_value_json` | Varlık güncellemelerinde değişen alanların JSON diff olarak denetim izine otomatik kaydedilmesi. |
 | 3.14 | KVKK (saklama süreleri, maskeleme, erişim logları) | **TAMAMLANDI** | `KvkkMasker.java` & `docs/kvkk-ve-veri-saklama-politikasi.md` | TCKN maskeleme (`123******01`), 10 yıllık Sayıştay/TMY saklama ve imha politikası. |
-| 3.15 | Erişilebilirlik (WCAG), çoklu dil (TR/EN) | **KISMİ / YOK** | ARIA etiketleri kısmen var | i18n altyapısı |
-| 3.16 | ISO 27001 / denetim dokümantasyonu | **KISMİ** | `operations.md`, runbook, yedekleme | Kontrol eşleme tablosu |
+| 3.15 | Erişilebilirlik (WCAG), çoklu dil (TR/EN) | **TAMAMLANDI** | `LanguageContext.tsx`, `translations.ts`, `AppLayout.tsx`, `TopBar.tsx` | TR/EN tam sözlük, `html lang` dinamik senkronizasyonu, WCAG skip-link (`#main-content`), `th[scope="col"]`, Playwright otomasyon testi. |
+| 3.16 | ISO 27001 / denetim dokümantasyonu | **TAMAMLANDI** | `docs/iso-27001-kontrol-esleme.md` | ISO/IEC 27001:2022 Ek-A 4 ana tema (Organizasyonel, Kişi, Fiziksel, Teknolojik) ve Cumhurbaşkanlığı BİGR kontrol eşleme matrisi. |
 
 ## P4 — Belediyeye Bağlı Entegrasyonlar
 
@@ -110,3 +110,4 @@ Her grup tamamlandığında buraya eklenir (tarih, commit, doğrulama).
 | 17.11.2026 | P1 & P2: TMY resmi basılı şablonlar, onay ekranı, sayım cetveli, PWA çevrimdışı kuyruk, veri kalitesi paneli frontend | `5c752ac` | `tsc -b && vite build` (0 hata, 3.21s), Playwright modal & baskı kontrolleri |
 | 17.11.2026 | P3: Bakım maliyet birikimi, %50 eşikli hurda adaylığı, periyodik sözleşmeler ve filo muayene uyarısı | `106e610` | `test_security_matrix.js` (600/600 passed, 0 drift), `tsc -b && vite build` (0 hata, 3.81s) |
 | 17.11.2026 | P3: Taşınmaz modülü (Tapu, Ada/Parsel, 2886 kiralama), dijital zimmet teslim onayı (SHA-256), JSON alan diff denetim izi, OpenAPI 3.0 ve KVKK maskeleme | `e649cfc` | `test_migration_equivalence.ps1` (24 tablo, 349 sütun, %100 eşdeğer), `test_security_matrix.js` (642/642 passed, 0 drift, 111 uç nokta), `tsc -b && vite build` (0 hata, 5.43s) |
+| 18.11.2026 | Kalan 4 İş: Özel Rapor Oluşturucu (Dinamik Kolon & Görünümler), Webhook Entegrasyon Katmanı, TR/EN i18n & WCAG 2.1 AA Erişilebilirlik, ISO 27001 & BİGR Kontrol Eşleme | `HEAD` | `verify_all.ps1` (10/10 adım %100 yeşil: 27 tablo, 388 sütun eşdeğer, 126 uç nokta, 732/732 güvenlik testi, 0 drift, Playwright WCAG doğrulama) |

@@ -288,6 +288,23 @@ async function runSecurityTests() {
     }
     const tmpDeptAssetId = String(tmpDeptAssetRes.json.id);
 
+    // Seed verilerini korumak için geçici webhook ve rapor görünümü üret
+    const tmpWebhookRes = await apiCall(sessions.ADMIN, 'POST', '/api/webhooks', {
+        targetUrl: 'http://localhost:9999/tmp-security-webhook',
+        secretKey: 'TmpSecKey123!',
+        subscribedEvents: 'ASSET_CREATED',
+        description: 'Geçici Test Webhook'
+    });
+    const tmpWebhookId = tmpWebhookRes.json?.id ? String(tmpWebhookRes.json.id) : '999999';
+
+    const tmpSavedViewRes = await apiCall(sessions.ADMIN, 'POST', '/api/reports/saved-views', {
+        viewName: 'Geçici Test Görünümü ' + now,
+        description: 'Geçici Test',
+        selectedColumns: 'code,name',
+        filterCriteria: '{}'
+    });
+    const tmpSavedViewId = tmpSavedViewRes.json?.id ? String(tmpSavedViewRes.json.id) : '999999';
+
     // Parametreli rotalar icin guvenli dinamik ID/parametre cozumleme
     function resolvePath(rawPath, role) {
         let idVal = '1';
@@ -300,18 +317,24 @@ async function runSecurityTests() {
             else if (rawPath.includes('/approvals') && rawPath.includes('/decide')) idVal = '999999';
             else if (rawPath.includes('/approvals')) idVal = '1';
             else if (rawPath.includes('/real-estates')) idVal = '4'; // Fen isleri tasinmazi ID 4
+            else if (rawPath.includes('/webhooks')) idVal = tmpWebhookId;
+            else if (rawPath.includes('/saved-views')) idVal = tmpSavedViewId;
             else idVal = '4';
         } else if (role === 'STAFF') {
             if (rawPath.includes('/personnel')) idVal = '22'; // Saha personeli kendi kaydi ID 22
             else if (rawPath.includes('/assets')) idVal = tmpDeptAssetId;
             else if (rawPath.includes('/approvals')) idVal = '1';
             else if (rawPath.includes('/real-estates')) idVal = '1';
+            else if (rawPath.includes('/webhooks')) idVal = tmpWebhookId;
+            else if (rawPath.includes('/saved-views')) idVal = tmpSavedViewId;
             else idVal = '1';
         } else {
             if (rawPath.includes('/assets')) idVal = tmpAssetId; // Gecici Admin varligi
             else if (rawPath.includes('/approvals') && rawPath.includes('/decide')) idVal = '999999';
             else if (rawPath.includes('/approvals')) idVal = '1';
             else if (rawPath.includes('/real-estates')) idVal = '1';
+            else if (rawPath.includes('/webhooks')) idVal = tmpWebhookId;
+            else if (rawPath.includes('/saved-views')) idVal = tmpSavedViewId;
             else idVal = '1';
         }
         return rawPath
@@ -387,6 +410,29 @@ async function runSecurityTests() {
         if (p.includes('/transition')) return { targetStatus: 'BAKIMDA', reason: 'Test' };
         if (p === '/api/maintenances') return { assetId: assetId, maintenanceType: 'PERIYODIK', description: 'Test', technicianName: 'Teknisyen' };
         if (p === '/api/movements') return { assetId: assetId, movementType: 'TEST', description: 'Test' };
+        if (p === '/api/reports/custom') return {
+            selectedColumns: ['code', 'name', 'category', 'status'],
+            status: 'AKTIF'
+        };
+        if (p === '/api/reports/saved-views') return {
+            viewName: 'Güvenlik Test Şablonu ' + Date.now(),
+            description: 'Otomatik test görünümü',
+            selectedColumns: 'code,name,category',
+            filterCriteria: '{}'
+        };
+        if (p === '/api/webhooks') return {
+            targetUrl: 'http://localhost:9999/test-webhook',
+            secretKey: 'SecKey123!',
+            subscribedEvents: 'ASSET_CREATED,ASSET_TRANSFERRED',
+            description: 'Test Webhook Otomasyonu'
+        };
+        if (p.startsWith('/api/webhooks/') && !p.includes('/test')) return {
+            targetUrl: 'http://localhost:9999/test-webhook-upd',
+            subscribedEvents: 'ASSET_UPDATED',
+            description: 'Güncel Test Webhook',
+            isActive: true
+        };
+        if (p.includes('/webhooks') && p.includes('/test')) return {};
         if (p.includes('/users')) return { fullName: 'Sistem Yoneticisi', email: 'admin@gebze.bel.tr', role: 'ADMIN', isActive: true, username: 'test_sec_user_tmp', password: DEV_PASSWORD, departmentId: deptId };
         return { test: true };
     }

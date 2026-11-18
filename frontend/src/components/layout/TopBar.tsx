@@ -15,8 +15,10 @@ import {
   Car,
   Building,
   ExternalLink,
+  Globe,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface TopBarProps {
   onToggleSidebar: () => void;
@@ -52,6 +54,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, title }) => {
   const { user, logout } = useAuth();
+  const { language, toggleLanguage, t } = useTranslation();
   const navigate = useNavigate();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -222,6 +225,19 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar, title }) => {
               </div>
             )}
           </div>
+
+          {/* Dil Değiştirici (TR / EN) */}
+          <button
+            type="button"
+            id="btn-lang-toggle"
+            onClick={toggleLanguage}
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition-colors shadow-2xs"
+            title={language === 'tr' ? 'Switch to English' : 'Türkçeye Geç'}
+            aria-label={t('a11y.switchLanguage')}
+          >
+            <Globe className="w-3.5 h-3.5 text-teal-600" />
+            <span className="font-mono text-[11px]">{language.toUpperCase()}</span>
+          </button>
 
           <button
             type="button"

@@ -191,6 +191,30 @@ const matrix = endpoints.map((ep, idx) => {
             description = 'Sistem ayarlarını güncelleme';
         }
     }
+    // Webhook Entegrasyon Katmanı
+    else if (path.startsWith('/api/webhooks')) {
+        anon = 401;
+        scopeRule = 'Sistem Entegrasyonları (Webhooks)';
+        if (httpMethod === 'GET') {
+            admin = 200;
+            deptManager = 403;
+            staff = 403;
+            auditor = 200;
+            viewer = 403;
+            csrfRequired = false;
+            auditLogged = false;
+            description = path.includes('/logs') ? 'Webhook teslimat günlüklerini inceleme' : 'Webhook aboneliklerini listeleme';
+        } else {
+            admin = 200;
+            deptManager = 403;
+            staff = 403;
+            auditor = 403;
+            viewer = 403;
+            csrfRequired = true;
+            auditLogged = true;
+            description = path.includes('/test') ? 'Webhook test pingi tetikleme' : 'Webhook aboneliği oluşturma / güncelleme / silme';
+        }
+    }
     // Hierarchy Management (departments, sub-units, buildings, floors, rooms, categories, tree)
     else if (
         path.startsWith('/api/departments') ||
@@ -350,6 +374,15 @@ const matrix = endpoints.map((ep, idx) => {
                 csrfRequired = false;
                 auditLogged = true; // DATA_EXPORT
                 description = 'Rapor verisini CSV formatında dışa aktarma';
+            } else if (path === '/api/reports/saved-views' && httpMethod === 'GET') {
+                admin = 200;
+                deptManager = 200;
+                auditor = 200;
+                viewer = 200;
+                scopeRule = 'DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum';
+                csrfRequired = false;
+                auditLogged = false;
+                description = 'Kayıtlı rapor görünümlerini listeleme';
             } else {
                 admin = 200;
                 deptManager = 200;
@@ -369,7 +402,23 @@ const matrix = endpoints.map((ep, idx) => {
             csrfRequired = true;
             auditLogged = true;
 
-            if (path === '/api/stock' && httpMethod === 'POST') {
+            if (path === '/api/reports/custom' && httpMethod === 'POST') {
+                deptManager = 200;
+                auditor = 200;
+                viewer = 200;
+                csrfRequired = true;
+                auditLogged = false;
+                scopeRule = 'DEPT_MANAGER: Kendi Müdürlüğü; ADMIN/AUDITOR/VIEWER: Tüm Kurum';
+                description = 'Dinamik kolon ve filtreli özel rapor sorgulama';
+            } else if (path.startsWith('/api/reports/saved-views')) {
+                deptManager = 200;
+                auditor = 403;
+                viewer = 403;
+                csrfRequired = true;
+                auditLogged = true;
+                scopeRule = 'ADMIN ve DEPT_MANAGER';
+                description = 'Özel rapor görünüm şablonu oluşturma veya silme';
+            } else if (path === '/api/stock' && httpMethod === 'POST') {
                 deptManager = 200;
                 scopeRule = 'DEPT_MANAGER: Kendi müdürlüğü; ADMIN: Tüm ambarlar';
                 description = 'Yeni stok kartı tanımlama';

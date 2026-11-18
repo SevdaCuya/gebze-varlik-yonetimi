@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { enterpriseService } from '../../services/enterpriseService';
+import {
+  webhookService,
+  WebhookSubscription,
+  WebhookDeliveryLog,
+} from '../../services/webhookService';
+import { useToast } from '../../hooks/useToast';
 import { SystemSetting } from '../../types/settings';
 import {
   Settings,
@@ -11,14 +17,139 @@ import {
   Lock,
   Pencil,
   Check,
+  Network,
+  History,
+  Trash2,
+  Plus,
+  Send,
 } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 
 export const SettingsView: React.FC = () => {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [editingSetting, setEditingSetting] = useState<SystemSetting | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [editError, setEditError] = useState<string | null>(null);
+
+  // Webhook State
+  const [isWebhookModalOpen, setIsWebhookModalOpen] = useState(false);
+  const [editingWebhook, setEditingWebhook] = useState<WebhookSubscription | null>(null);
+  const [webhookUrl, setWebhookUrl] = useState('');
+  const [webhookSecret, setWebhookSecret] = useState('');
+  const [webhookEvents, setWebhookEvents] = useState<string[]>([
+    'ASSET_CREATED',
+    'ASSET_TRANSFERRED',
+    'DISPOSAL_DECIDED',
+    'ASSIGNMENT_CREATED',
+  ]);
+  const [webhookDesc, setWebhookDesc] = useState('');
+  const [isWebhookActive, setIsWebhookActive] = useState(true);
+
+  // Delivery Logs Modal State
+  const [selectedWebhookForLogs, setSelectedWebhookForLogs] = useState<WebhookSubscription | null>(null);
+  const [testingWebhookId, setTestingWebhookId] = useState<number | null>(null);
+
+  const { data: webhooks = [], refetch: refetchWebhooks } = useQuery<WebhookSubscription[]>({
+    queryKey: ['webhooks'],
+    queryFn: webhookService.getSubscriptions,
+  });
+
+  const { data: deliveryLogs = [], isLoading: isLogsLoading } = useQuery<WebhookDeliveryLog[]>({
+    queryKey: ['webhook-logs', selectedWebhookForLogs?.id],
+    queryFn: () => webhookService.getDeliveryLogs(selectedWebhookForLogs!.id, 50),
+    enabled: selectedWebhookForLogs != null,
+  });
+
+  const handleOpenCreateWebhook = () => {
+    setEditingWebhook(null);
+    setWebhookUrl('');
+    setWebhookSecret('');
+    setWebhookEvents(['ASSET_CREATED', 'ASSET_TRANSFERRED', 'DISPOSAL_DECIDED', 'ASSIGNMENT_CREATED']);
+    setWebhookDesc('');
+    setIsWebhookActive(true);
+    setIsWebhookModalOpen(true);
+  };
+
+  const handleOpenEditWebhook = (wh: WebhookSubscription) => {
+    setEditingWebhook(wh);
+    setWebhookUrl(wh.targetUrl);
+    setWebhookSecret('');
+    setWebhookEvents(wh.subscribedEvents.split(',').map((s) => s.trim()));
+    setWebhookDesc(wh.description || '');
+    setIsWebhookActive(wh.isActive);
+    setIsWebhookModalOpen(true);
+  };
+
+  const handleToggleEvent = (evt: string) => {
+    setWebhookEvents((prev) =>
+      prev.includes(evt) ? prev.filter((e) => e !== evt) : [...prev, evt]
+    );
+  };
+
+  const handleSaveWebhook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!webhookUrl.trim().startsWith('http')) {
+      showToast('Hedef URL http:// veya https:// ile başlamalıdır.', 'error');
+      return;
+    }
+    if (webhookEvents.length === 0) {
+      showToast('En az bir olay seçilmelidir.', 'error');
+      return;
+    }
+
+    try {
+      if (editingWebhook) {
+        await webhookService.updateSubscription(editingWebhook.id, {
+          targetUrl: webhookUrl.trim(),
+          subscribedEvents: webhookEvents.join(','),
+          description: webhookDesc.trim() || undefined,
+          isActive: isWebhookActive,
+        });
+        showToast('Webhook aboneliği güncellendi.', 'success');
+      } else {
+        await webhookService.createSubscription({
+          targetUrl: webhookUrl.trim(),
+          secretKey: webhookSecret.trim() || undefined,
+          subscribedEvents: webhookEvents.join(','),
+          description: webhookDesc.trim() || undefined,
+        });
+        showToast('Webhook aboneliği oluşturuldu.', 'success');
+      }
+      setIsWebhookModalOpen(false);
+      refetchWebhooks();
+    } catch (err: any) {
+      showToast(err.message || 'Webhook kaydedilemedi.', 'error');
+    }
+  };
+
+  const handleDeleteWebhook = async (id: number) => {
+    if (!window.confirm('Bu webhook aboneliğini ve teslimat günlüklerini silmek istediğinize emin misiniz?')) return;
+    try {
+      await webhookService.deleteSubscription(id);
+      showToast('Webhook aboneliği silindi.', 'success');
+      refetchWebhooks();
+    } catch (err: any) {
+      showToast(err.message || 'Webhook silinemedi.', 'error');
+    }
+  };
+
+  const handleTestPing = async (id: number) => {
+    setTestingWebhookId(id);
+    try {
+      const res = await webhookService.testPing(id);
+      if (res.success) {
+        showToast(`Test pingi başarılı (HTTP ${res.statusCode || 200}, ${res.durationMs || 0}ms)`, 'success');
+      } else {
+        showToast(`Test gönderildi ancak hedef yanıtı: ${res.message || 'Durum: ' + res.statusCode}`, 'warning');
+      }
+      refetchWebhooks();
+    } catch (err: any) {
+      showToast('Test pingi başarısız: ' + err.message, 'error');
+    } finally {
+      setTestingWebhookId(null);
+    }
+  };
 
   const {
     data: settings = [],
@@ -183,12 +314,12 @@ export const SettingsView: React.FC = () => {
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
                 <tr>
-                  <th className="px-4 py-3">Modül / İşlem</th>
-                  <th className="px-4 py-3 text-rose-700 font-bold">ADMIN</th>
-                  <th className="px-4 py-3 text-blue-700 font-bold">DEPT_MANAGER</th>
-                  <th className="px-4 py-3 text-teal-700 font-bold">STAFF</th>
-                  <th className="px-4 py-3 text-purple-700 font-bold">AUDITOR</th>
-                  <th className="px-4 py-3 text-slate-700 font-bold">VIEWER</th>
+                  <th scope="col" className="px-4 py-3">Modül / İşlem</th>
+                  <th scope="col" className="px-4 py-3 text-rose-700 font-bold">ADMIN</th>
+                  <th scope="col" className="px-4 py-3 text-blue-700 font-bold">DEPT_MANAGER</th>
+                  <th scope="col" className="px-4 py-3 text-teal-700 font-bold">STAFF</th>
+                  <th scope="col" className="px-4 py-3 text-purple-700 font-bold">AUDITOR</th>
+                  <th scope="col" className="px-4 py-3 text-slate-700 font-bold">VIEWER</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
@@ -205,6 +336,155 @@ export const SettingsView: React.FC = () => {
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      {/* 3. Kurumsal Webhook & Dış Sistem Entegrasyon Katmanı */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-700">
+              <Network className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                Webhook & Dış Sistem Entegrasyonları (EBYS / ERP / İK)
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">
+                  {webhooks.length} Abonelik
+                </span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Varlık yaratma, transfer, terkin ve zimmet hareketlerinde dış sistemlere HMAC-SHA256 imzalı HTTP POST bildirimleri
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleOpenCreateWebhook}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all self-start sm:self-center"
+          >
+            <Plus className="w-4 h-4" />
+            Yeni Webhook Tanımla
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200">
+              <tr>
+                <th scope="col" className="px-4 py-3">Hedef URL & Açıklama</th>
+                <th scope="col" className="px-4 py-3">Abone Olaylar</th>
+                <th scope="col" className="px-4 py-3 text-center">Durum</th>
+                <th scope="col" className="px-4 py-3">Son Teslimat</th>
+                <th scope="col" className="px-4 py-3 text-center">Hata</th>
+                <th scope="col" className="px-4 py-3 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {webhooks.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                    Kayıtlı webhook aboneliği bulunmuyor. Dış sistem entegrasyonu başlatmak için "Yeni Webhook Tanımla" butonunu kullanın.
+                  </td>
+                </tr>
+              ) : (
+                webhooks.map((wh) => (
+                  <tr key={wh.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-slate-900 truncate max-w-xs sm:max-w-md block" title={wh.targetUrl}>
+                          {wh.targetUrl}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {wh.description || 'Açıklama girilmedi'} &bull; <span className="text-slate-400">Ekleyen: {wh.createdBy}</span>
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1 max-w-xs">
+                        {wh.subscribedEvents.split(',').map((evt, i) => (
+                          <span key={i} className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            {evt.trim()}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        wh.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${wh.isActive ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                        {wh.isActive ? 'Aktif' : 'Pasif'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {wh.lastDeliveryAt ? (
+                        <div>
+                          <span className={`font-mono font-bold text-[11px] ${
+                            wh.lastStatusCode && wh.lastStatusCode >= 200 && wh.lastStatusCode < 300
+                              ? 'text-emerald-700'
+                              : 'text-rose-600'
+                          }`}>
+                            HTTP {wh.lastStatusCode}
+                          </span>
+                          <p className="text-[10px] text-slate-400">{wh.lastDeliveryAt}</p>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 text-[11px]">Henüz teslimat yok</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        wh.failureCount === 0 ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-800'
+                      }`}>
+                        {wh.failureCount}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleTestPing(wh.id)}
+                          disabled={testingWebhookId === wh.id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50"
+                          title="HMAC-SHA256 imzalı anlık PING testi gönder"
+                        >
+                          <Send className={`w-3.5 h-3.5 ${testingWebhookId === wh.id ? 'animate-spin' : ''}`} />
+                          <span>Test</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedWebhookForLogs(wh)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition-colors"
+                          title="Son 50 teslimat günlüğünü incele"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          <span>Loglar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditWebhook(wh)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                          title="Düzenle"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteWebhook(wh.id)}
+                          className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                          title="Sil"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -266,6 +546,203 @@ export const SettingsView: React.FC = () => {
             </div>
           </form>
         )}
+      </Modal>
+
+      {/* Webhook Ekleme / Güncelleme Modalı */}
+      <Modal
+        isOpen={isWebhookModalOpen}
+        onClose={() => setIsWebhookModalOpen(false)}
+        title={editingWebhook ? 'Webhook Aboneliğini Düzenle' : 'Yeni Webhook Aboneliği Tanımla'}
+        subtitle="Dış sistemlere gerçek zamanlı HMAC-SHA256 imzalı JSON olay akışı"
+        maxWidth="lg"
+      >
+        <form onSubmit={handleSaveWebhook} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Hedef Webhook URL <span className="text-rose-600">*</span>
+            </label>
+            <input
+              type="url"
+              required
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+              placeholder="https://ebys.gebze.bel.tr/api/webhooks/varlik-olaylari"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+            />
+          </div>
+
+          {!editingWebhook && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                HMAC-SHA256 Gizli Anahtarı (Secret Key)
+              </label>
+              <input
+                type="text"
+                value={webhookSecret}
+                onChange={(e) => setWebhookSecret(e.target.value)}
+                placeholder="Boş bırakılırsa sistem 256-bit güvenli rastgele anahtar üretir"
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono text-slate-700 focus:ring-2 focus:ring-teal-500 outline-none"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                Dış sistem her gelen istekte <code>X-Gebze-Signature: sha256=...</code> başlığını bu anahtarla doğrulamalıdır.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Abone Olunacak Olaylar <span className="text-rose-600">*</span>
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+              {[
+                { id: 'ASSET_CREATED', label: 'Yeni Demirbaş Girişi (ASSET_CREATED)' },
+                { id: 'ASSET_TRANSFERRED', label: 'Konum / Birim Devri (ASSET_TRANSFERRED)' },
+                { id: 'DISPOSAL_DECIDED', label: 'Hurda / Terkin Kararı (DISPOSAL_DECIDED)' },
+                { id: 'ASSIGNMENT_CREATED', label: 'Zimmet Teslimi (ASSIGNMENT_CREATED)' },
+                { id: 'MAINTENANCE_COMPLETED', label: 'Bakım Tamamlama (MAINTENANCE_COMPLETED)' },
+              ].map((ev) => (
+                <label
+                  key={ev.id}
+                  className="flex items-center gap-2 p-1.5 rounded-lg text-xs cursor-pointer select-none hover:bg-slate-100"
+                >
+                  <input
+                    type="checkbox"
+                    checked={webhookEvents.includes(ev.id)}
+                    onChange={() => handleToggleEvent(ev.id)}
+                    className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300"
+                  />
+                  <span className="font-medium text-slate-700">{ev.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Entegrasyon Açıklaması
+            </label>
+            <input
+              type="text"
+              value={webhookDesc}
+              onChange={(e) => setWebhookDesc(e.target.value)}
+              placeholder="Örn: Gebze Belediyesi EBYS Evrak Zimmetleme Servisi"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="wh-active"
+              checked={isWebhookActive}
+              onChange={(e) => setIsWebhookActive(e.target.checked)}
+              className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300"
+            />
+            <label htmlFor="wh-active" className="text-xs font-bold text-slate-700 cursor-pointer">
+              Webhook Aboneliği Aktif (Olay bildirimlerini anında ilet)
+            </label>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsWebhookModalOpen(false)}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl border border-slate-200"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs"
+            >
+              <Check className="w-4 h-4" />
+              {editingWebhook ? 'Değişiklikleri Kaydet' : 'Webhook Kaydet'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Webhook Teslimat Günlüğü Modalı */}
+      <Modal
+        isOpen={selectedWebhookForLogs != null}
+        onClose={() => setSelectedWebhookForLogs(null)}
+        title="Webhook Teslimat Günlüğü"
+        subtitle={selectedWebhookForLogs ? `Hedef: ${selectedWebhookForLogs.targetUrl}` : ''}
+        maxWidth="4xl"
+      >
+        <div className="space-y-4">
+          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+            <span>Son 50 HTTP POST teslimat girişimi gösterilmektedir.</span>
+            <span className="font-mono text-[11px] font-bold text-teal-700">
+              Abonelik ID: #{selectedWebhookForLogs?.id}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0">
+                <tr>
+                  <th scope="col" className="px-3 py-2">Zaman</th>
+                  <th scope="col" className="px-3 py-2">Olay Tipi</th>
+                  <th scope="col" className="px-3 py-2 text-center">HTTP Durumu</th>
+                  <th scope="col" className="px-3 py-2 text-right">Gecikme</th>
+                  <th scope="col" className="px-3 py-2">Hedef Yanıtı / Hata</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono">
+                {isLogsLoading ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
+                      Teslimat günlükleri yükleniyor...
+                    </td>
+                  </tr>
+                ) : deliveryLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
+                      Bu webhook için henüz tetiklenen teslimat günlüğü bulunmuyor.
+                    </td>
+                  </tr>
+                ) : (
+                  deliveryLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 text-slate-500 text-[11px] whitespace-nowrap">
+                        {log.attemptTime}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 font-sans">
+                          {log.eventType}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          log.isSuccess ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        }`}>
+                          HTTP {log.responseStatus || 500}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-600 font-sans">
+                        {log.durationMs != null ? `${log.durationMs} ms` : '-'}
+                      </td>
+                      <td className="px-3 py-2 text-[11px] text-slate-700 max-w-xs truncate" title={log.responseBody || ''}>
+                        {log.responseBody || '(Yanıt gövdesi boş)'}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setSelectedWebhookForLogs(null)}
+              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
+            >
+              Kapat
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

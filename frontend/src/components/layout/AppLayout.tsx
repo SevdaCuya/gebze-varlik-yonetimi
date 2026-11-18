@@ -36,6 +36,14 @@ export const AppLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex bg-[#f1f5f9] text-[#0f172a]">
+      {/* WCAG 2.1 AA: Klavye kullanıcıları için doğrudan ana içeriğe atlama bağlantısı */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[10001] focus:px-4 focus:py-2 focus:bg-teal-700 focus:text-white focus:rounded-xl focus:shadow-2xl focus:font-bold focus:outline-none focus:ring-2 focus:ring-white transition-all"
+      >
+        Ana İçeriğe Atla (Skip to main content)
+      </a>
+
       {/* Sol Menü */}
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
@@ -46,7 +54,7 @@ export const AppLayout: React.FC = () => {
           title={currentTitle}
         />
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1680px] w-full mx-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1680px] w-full mx-auto focus:outline-none">
           {/* Kurumsal Bilgilendirme Banner'ı */}
           <div className="mb-6 p-3.5 sm:p-4 bg-white border border-slate-200/90 border-l-4 border-l-teal-600 rounded-xl shadow-sm text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="leading-relaxed">
