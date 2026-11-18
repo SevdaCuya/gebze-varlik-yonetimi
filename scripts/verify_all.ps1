@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   GEBZE-EKYS Tüm Entegrasyon, Güvenlik, Mevzuat ve Şema Doğrulama Paketi (Master Verify Runner).
 

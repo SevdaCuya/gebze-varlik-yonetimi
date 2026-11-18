@@ -130,23 +130,30 @@ export interface AuditFullReport {
   }>;
 }
 
+/**
+ * Backend sözleşmesi: tr.gov.gebze.varlik.enterprise.DataQualityReport (GET /api/reports/data-quality)
+ * Alan adları Java record ile birebir aynı olmalıdır.
+ */
+export interface DataQualityIssueItem {
+  assetId: number;
+  assetCode: string;
+  assetName: string;
+  issueType: 'EKSIK_SERI_NO' | 'ZIMMETSIZ_AKTIF' | 'SIFIR_DEGER' | string;
+  issueSeverity: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  description: string;
+  departmentName: string;
+}
+
 export interface DataQualityReport {
   totalAssets: number;
-  healthScore: number;
+  qualityScore: number;
+  totalIssues: number;
   missingSerialNumberCount: number;
-  missingBarcodeCount: number;
-  missingBrandModelCount: number;
-  missingRoomCount: number;
-  unassignedActiveAssetsCount: number;
-  zeroCostAssetsCount: number;
-  issues: Array<{
-    assetId: number;
-    assetCode: string;
-    assetName: string;
-    departmentName: string;
-    categoryName: string;
-    missingFields: string[];
-    riskLevel: 'HIGH' | 'MEDIUM' | 'LOW';
-  }>;
+  unassignedActiveCount: number;
+  duplicateSerialCount: number;
+  zeroCostCount: number;
+  missingLocationCount: number;
+  missingCategoryCount: number;
+  issues: DataQualityIssueItem[];
 }
 

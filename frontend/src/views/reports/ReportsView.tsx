@@ -38,6 +38,12 @@ import { Department } from '../../types/hierarchy';
 
 type ActiveTab = 'depreciation' | 'form13' | 'disposal' | 'dataQuality' | 'custom';
 
+const DATA_QUALITY_ISSUE_LABELS: Record<string, string> = {
+  EKSIK_SERI_NO: 'Seri No Eksik',
+  ZIMMETSIZ_AKTIF: 'Zimmetsiz Aktif',
+  SIFIR_DEGER: 'Sıfır Bedel',
+};
+
 const AVAILABLE_COLUMNS: { id: string; label: string; group: string }[] = [
   { id: 'code', label: 'Varlık Kodu', group: 'Temel Bilgiler' },
   { id: 'barcode', label: 'Barkod / QR', group: 'Temel Bilgiler' },
@@ -750,41 +756,50 @@ export const ReportsView: React.FC = () => {
       {activeTab === 'dataQuality' && (
         <div className="space-y-6">
           {/* Kalite Skor ve Risk Kartları */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
               <div className="text-[11px] text-slate-500 font-semibold uppercase">Veri Sağlık Skoru</div>
-              <div className="text-2xl font-black text-emerald-600 mt-1">
-                %{qualityReport?.healthScore || 100}
+              <div className={`text-2xl font-black mt-1 ${
+                (qualityReport?.qualityScore ?? 100) >= 80 ? 'text-emerald-600' : (qualityReport?.qualityScore ?? 100) >= 50 ? 'text-amber-600' : 'text-rose-600'
+              }`}>
+                %{qualityReport?.qualityScore ?? 100}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Toplam {qualityReport?.totalAssets || 0} demirbaş</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Toplam {qualityReport?.totalAssets ?? 0} demirbaş</div>
             </div>
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
               <div className="text-[11px] text-slate-500 font-semibold uppercase">Seri No Eksik</div>
               <div className="text-2xl font-black text-amber-600 mt-1">
-                {qualityReport?.missingSerialNumberCount || 0}
+                {qualityReport?.missingSerialNumberCount ?? 0}
               </div>
               <div className="text-[10px] text-slate-400 mt-0.5">Fabrika seri numarası boş</div>
             </div>
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <div className="text-[11px] text-slate-500 font-semibold uppercase">Barkod Eksik</div>
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Mükerrer Seri No</div>
               <div className="text-2xl font-black text-amber-600 mt-1">
-                {qualityReport?.missingBarcodeCount || 0}
+                {qualityReport?.duplicateSerialCount ?? 0}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Fiziksel etiket tanımlanmamış</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Birden fazla kayıtta aynı seri</div>
             </div>
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
               <div className="text-[11px] text-slate-500 font-semibold uppercase">Konumu Tanımsız</div>
               <div className="text-2xl font-black text-rose-600 mt-1">
-                {qualityReport?.missingRoomCount || 0}
+                {qualityReport?.missingLocationCount ?? 0}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Oda eşleştirmesi eksik</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Bina/oda eşleştirmesi eksik</div>
             </div>
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
               <div className="text-[11px] text-slate-500 font-semibold uppercase">Zimmetsiz Aktif</div>
               <div className="text-2xl font-black text-blue-600 mt-1">
-                {qualityReport?.unassignedActiveAssetsCount || 0}
+                {qualityReport?.unassignedActiveCount ?? 0}
               </div>
               <div className="text-[10px] text-slate-400 mt-0.5">Kullanımda ama zimmetsiz</div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Sıfır Bedelli</div>
+              <div className="text-2xl font-black text-rose-600 mt-1">
+                {qualityReport?.zeroCostCount ?? 0}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Defter değeri boş veya 0</div>
             </div>
           </div>
 
@@ -797,12 +812,12 @@ export const ReportsView: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0">
                   <tr>
-                    <th className="py-2.5 px-3">Varlık Kodu</th>
-                    <th className="py-2.5 px-3">Demirbaş Adı</th>
-                    <th className="py-2.5 px-3">Harcama Birimi</th>
-                    <th className="py-2.5 px-3">Kategori</th>
-                    <th className="py-2.5 px-3">Eksik Alanlar</th>
-                    <th className="py-2.5 px-3 text-center">Risk Seviyesi</th>
+                    <th scope="col" className="py-2.5 px-3">Varlık Kodu</th>
+                    <th scope="col" className="py-2.5 px-3">Demirbaş Adı</th>
+                    <th scope="col" className="py-2.5 px-3">Harcama Birimi</th>
+                    <th scope="col" className="py-2.5 px-3">Sorun Türü</th>
+                    <th scope="col" className="py-2.5 px-3">Açıklama</th>
+                    <th scope="col" className="py-2.5 px-3 text-center">Risk Seviyesi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -817,26 +832,22 @@ export const ReportsView: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    qualityReport.issues.map((iss) => (
-                      <tr key={iss.assetId} className="hover:bg-slate-50/70">
+                    qualityReport.issues.map((iss, idx) => (
+                      <tr key={`${iss.assetId}-${iss.issueType}-${idx}`} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-3 font-mono font-bold text-slate-900">{iss.assetCode}</td>
                         <td className="py-2.5 px-3 font-medium text-slate-800">{iss.assetName}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{iss.departmentName}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{iss.categoryName}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{iss.departmentName || 'Belirtilmedi'}</td>
                         <td className="py-2.5 px-3">
-                          <div className="flex flex-wrap gap-1">
-                            {iss.missingFields.map((f, i) => (
-                              <span key={i} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                                {f}
-                              </span>
-                            ))}
-                          </div>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                            {DATA_QUALITY_ISSUE_LABELS[iss.issueType] ?? iss.issueType}
+                          </span>
                         </td>
+                        <td className="py-2.5 px-3 text-slate-600">{iss.description}</td>
                         <td className="py-2.5 px-3 text-center">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            iss.riskLevel === 'HIGH' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                            iss.issueSeverity === 'HIGH' ? 'bg-rose-100 text-rose-800' : iss.issueSeverity === 'LOW' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800'
                           }`}>
-                            {iss.riskLevel === 'HIGH' ? 'YÜKSEK' : 'ORTA'}
+                            {iss.issueSeverity === 'HIGH' ? 'YÜKSEK' : iss.issueSeverity === 'LOW' ? 'DÜŞÜK' : 'ORTA'}
                           </span>
                         </td>
                       </tr>

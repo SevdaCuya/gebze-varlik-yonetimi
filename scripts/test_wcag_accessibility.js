@@ -14,8 +14,9 @@ async function testWcagAndFeatures() {
     viewport: { width: 1440, height: 900 }
   });
   const page = await context.newPage();
+  const pageErrors = [];
   page.on('console', msg => console.log('   [PAGE LOG]', msg.type(), msg.text()));
-  page.on('pageerror', err => console.log('   [PAGE ERROR]', err.message));
+  page.on('pageerror', err => { pageErrors.push(err.message); console.log('   [PAGE ERROR]', err.message); });
 
   console.log('1. Giriş yapılıyor...');
   await page.goto('http://localhost:5173/login');
@@ -78,6 +79,27 @@ async function testWcagAndFeatures() {
   await page.waitForTimeout(500);
   const buttons = await page.$$eval('button', btns => btns.map(b => b.innerText.trim()).filter(Boolean));
   console.log('   Mevcut butonlar:', buttons);
+
+  // Regresyon: Tüm rapor sekmeleri çalışma zamanı hatası (pageerror) olmadan render edilmeli
+  console.log('   Tüm rapor sekmeleri çalışma zamanı hatası açısından taranıyor...');
+  const reportTabs = [
+    'Amortisman & Net Defter Değeri',
+    'Taşınır Sayım ve Döküm Cetveli (Form 13)',
+    'Hurda, Terkin ve Zayiat Cetveli',
+    'Veri Kalitesi & Sayıştay Denetim Uygunluğu',
+  ];
+  for (const tabLabel of reportTabs) {
+    const before = pageErrors.length;
+    await page.locator('button', { hasText: tabLabel }).first().click();
+    await page.waitForTimeout(1500);
+    const crashed = await page.locator('text=Unexpected Application Error').count();
+    if (pageErrors.length > before || crashed > 0) {
+      throw new Error(`HATA: "${tabLabel}" sekmesi çalışma zamanı hatası verdi: ${pageErrors.slice(before).join(' | ')}`);
+    }
+    console.log(`   [OK] "${tabLabel}" sekmesi hatasız render edildi.`);
+  }
+  const issueRows = await page.locator('tbody tr').count();
+  console.log(`   [OK] Veri kalitesi tablosu ${issueRows} satır ile yüklendi.`);
 
   const customTabBtn = page.locator('button:has-text("Özel Rapor Oluşturucu")').first();
   await customTabBtn.click();
