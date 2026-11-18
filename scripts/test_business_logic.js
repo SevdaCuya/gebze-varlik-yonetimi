@@ -89,7 +89,7 @@ async function run() {
   }
   console.log(`[OK] Admin oturumu açık: ${admin.user.fullName} (${admin.user.role})`);
 
-  // ADIM 2: Zimmet Oluştur ve Vekaleten Onay Testi
+  // ADIM 2: Zimmet Oluştur ve Vekaleten Onay Testi (Pozitif ve Negatif Senaryolar)
   console.log('\n2. Zimmet Akışı & Vekaleten Onay Test Ediliyor...');
   const assetsRes = await request({
     hostname: HOST,
@@ -101,7 +101,7 @@ async function run() {
   const asset = assetsRes.json.items[0];
   console.log(`- Kullanılacak Varlık: ${asset.code} - ${asset.name}`);
 
-  // Personel 2 (Ali Kaya) adına zimmet aç
+  // Personel 2 (Müdürlük 1 - Özel Kalem / Ali Kaya) adına zimmet aç
   const createAssignRes = await request(
     {
       hostname: HOST,
@@ -124,8 +124,73 @@ async function run() {
   const assignment = createAssignRes.json;
   console.log(`- Zimmet Oluşturuldu: ID ${assignment.id}, Belge: ${assignment.documentNo}, Sorumlu: ${assignment.assigneeName}`);
 
-  // Admin olarak VEKALETEN ONAYLA
-  console.log('- Yönetici (admin), personel adına vekaleten teslim onayı veriyor...');
+  // NEGATİF SENARYO 1: Saha personeli (STAFF - saha_personel) başka personelin zimmetini vekaleten onaylayamaz
+  console.log('- Negatif Test 1: Saha personeli başka personelin zimmetini onaylamayı deniyor...');
+  const staff = await login('saha_personel', DEV_PASSWORD);
+  const staffNegRes = await request(
+    {
+      hostname: HOST,
+      port: PORT,
+      path: `/api/assignments/${assignment.id}/accept`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': staff.csrfToken,
+        Cookie: makeCookieHeader(staff.cookies),
+      },
+    },
+    { notes: 'Yetkisiz personel onayı', onBehalfReason: 'Geçersiz vekalet' }
+  );
+  if (staffNegRes.status !== 403) {
+    throw new Error(`[HATA] Saha personeli vekaleten onayı 403 dönmeliydi! Dönen: HTTP ${staffNegRes.status}`);
+  }
+  console.log(`  * [BAŞARILI] Saha personeli engellendi: HTTP ${staffNegRes.status}`);
+
+  // NEGATİF SENARYO 2: Başka müdürlüğün yöneticisi (DEPT_MANAGER - fen_isleri_mudur) IDOR ile başka birimin zimmetini onaylayamaz
+  console.log('- Negatif Test 2: Başka müdürlük amiri (Fen İşleri) Özel Kalem zimmetini onaylamayı deniyor...');
+  const deptMgr = await login('fen_isleri_mudur', DEV_PASSWORD);
+  const idorNegRes = await request(
+    {
+      hostname: HOST,
+      port: PORT,
+      path: `/api/assignments/${assignment.id}/accept`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': deptMgr.csrfToken,
+        Cookie: makeCookieHeader(deptMgr.cookies),
+      },
+    },
+    { notes: 'Çapraz birim onayı', onBehalfReason: 'Yetkisiz müdür vekaleti' }
+  );
+  if (idorNegRes.status !== 403) {
+    throw new Error(`[HATA] Çapraz müdürlük yöneticisi onayı 403 dönmeliydi! Dönen: HTTP ${idorNegRes.status}`);
+  }
+  console.log(`  * [BAŞARILI] Çapraz müdürlük yöneticisi (IDOR) engellendi: HTTP ${idorNegRes.status}`);
+
+  // NEGATİF SENARYO 3: Gerekçesiz (onBehalfReason boş) vekaleten onay isteği
+  console.log('- Negatif Test 3: Admin gerekçesiz vekaleten onay vermeyi deniyor...');
+  const emptyReasonRes = await request(
+    {
+      hostname: HOST,
+      port: PORT,
+      path: `/api/assignments/${assignment.id}/accept`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': admin.csrfToken,
+        Cookie: makeCookieHeader(admin.cookies),
+      },
+    },
+    { notes: 'Gerekçe alanı boş bırakıldı', onBehalfReason: '   ' }
+  );
+  if (emptyReasonRes.status !== 400) {
+    throw new Error(`[HATA] Gerekçesiz vekaleten onay 400 dönmeliydi! Dönen: HTTP ${emptyReasonRes.status}`);
+  }
+  console.log(`  * [BAŞARILI] Gerekçesiz onay engellendi: HTTP ${emptyReasonRes.status}`);
+
+  // POZİTİF SENARYO: Admin geçerli gerekçeyle VEKALETEN ONAYLIYOR
+  console.log('- Pozitif Test: Yönetici (admin), geçerli gerekçeyle vekaleten teslim onayı veriyor...');
   const acceptRes = await request(
     {
       hostname: HOST,

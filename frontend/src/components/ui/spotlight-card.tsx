@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback, ReactNode } from 'react';
+import React, { useRef, useState, useCallback, useEffect, ReactNode } from 'react';
 
 export interface GlowCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
@@ -99,25 +99,35 @@ export const GlowCard: React.FC<GlowCardProps> = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<{ x: number; y: number } | null>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mediaQuery.matches);
+    const listener = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mediaQuery.addEventListener('change', listener);
+    return () => mediaQuery.removeEventListener('change', listener);
+  }, []);
 
   const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+    if (reducedMotion || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     setCoords({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
     });
-  }, []);
+  }, [reducedMotion]);
 
   const handlePointerEnter = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+    if (reducedMotion || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     setCoords({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
     });
     setIsHovered(true);
-  }, []);
+  }, [reducedMotion]);
 
   const handlePointerLeave = useCallback(() => {
     setIsHovered(false);
@@ -132,6 +142,8 @@ export const GlowCard: React.FC<GlowCardProps> = ({
     ...(height !== undefined ? { height: typeof height === 'number' ? `${height}px` : height } : {}),
   };
 
+  const showGlow = !reducedMotion && isHovered && coords !== null;
+
   return (
     <div
       ref={cardRef}
@@ -143,18 +155,18 @@ export const GlowCard: React.FC<GlowCardProps> = ({
         relative rounded-2xl overflow-hidden
         bg-white dark:bg-[#111c33]
         border border-slate-200/90 dark:border-slate-800
-        transition-all duration-200
+        transition-all duration-200 motion-reduce:transition-none
         ${sizeClass}
         ${className}
       `}
       {...restProps}
     >
-      {/* 21st.dev Dinamik Spotlight Border & Yüzey Parıltısı */}
+      {/* 21st.dev Dinamik Spotlight Border & Yüzey Parıltısı (prefers-reduced-motion durumunda devre dışı) */}
       <div
-        className="pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300 z-20"
+        className="pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300 z-20 motion-reduce:hidden"
         style={{
-          opacity: isHovered && coords ? 1 : 0,
-          background: coords
+          opacity: showGlow ? 1 : 0,
+          background: showGlow && coords
             ? `radial-gradient(280px circle at ${coords.x}px ${coords.y}px, ${themeConfig.border}, transparent 70%)`
             : 'none',
           WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
@@ -167,10 +179,10 @@ export const GlowCard: React.FC<GlowCardProps> = ({
 
       {/* Kart İçi Yumuşak Radial Işık (Açık temada asla karartmaz, pürüzsüz beyaz kalır) */}
       <div
-        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-10"
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-10 motion-reduce:hidden"
         style={{
-          opacity: isHovered && coords ? 1 : 0,
-          background: coords
+          opacity: showGlow ? 1 : 0,
+          background: showGlow && coords
             ? `radial-gradient(240px circle at ${coords.x}px ${coords.y}px, ${themeConfig.glow}, transparent 75%)`
             : 'none',
         }}

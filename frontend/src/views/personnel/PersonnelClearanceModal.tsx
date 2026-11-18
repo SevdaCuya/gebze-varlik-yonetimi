@@ -84,7 +84,7 @@ export const PersonnelClearanceModal: React.FC<PersonnelClearanceModalProps> = (
             <div>
               <div className="mb-1.5"><strong className="text-slate-700">Personel Adı Soyadı:</strong> <span className="font-bold text-slate-900">{personnel.fullName || `${personnel.firstName} ${personnel.lastName}`}</span></div>
               <div className="mb-1.5"><strong className="text-slate-700">Kurum Sicil Numarası:</strong> <span className="font-mono font-bold text-blue-900">{personnel.registrationNumber}</span></div>
-              <div><strong className="text-slate-700">T.C. Kimlik / Ünvan:</strong> {personnel.title || 'Belediye Personeli'}</div>
+              <div><strong className="text-slate-700">Görevi / Ünvanı:</strong> {personnel.title || 'Belediye Personeli'}</div>
             </div>
             <div>
               <div className="mb-1.5"><strong className="text-slate-700">Görev Yeri / Müdürlük:</strong> {personnel.departmentName || 'Belirtilmedi'}</div>

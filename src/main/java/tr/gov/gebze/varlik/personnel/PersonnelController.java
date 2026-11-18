@@ -70,10 +70,10 @@ public class PersonnelController {
         }
         PageResponse<Personnel> result = service.findPage(departmentId, roomId, searchQuery, isActive, sortParam, page, size);
         if (!admin) {
-            List<Personnel> maskedList = result.content().stream()
+            List<Personnel> maskedList = result.items().stream()
                     .map(Personnel::withMaskedContact)
                     .toList();
-            return PageResponse.of(maskedList, result.totalElements(), result.currentPage(), result.pageSize());
+            return PageResponse.of(maskedList, result.total(), result.page(), result.size());
         }
         return result;
     }

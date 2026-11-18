@@ -288,12 +288,42 @@ public class AssignmentService {
             acceptanceType = "DIRECT";
             isOnBehalf = 0;
         } else {
+            // Negatif Senaryo 1: Saha personeli (STAFF) başka personelin zimmetini vekaleten onaylayamaz
+            if (session != null && "STAFF".equalsIgnoreCase(session.role())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Saha personeli yalnızca kendi adına kayıtlı zimmetleri teslim alabilir; vekaleten onay yetkisi yoktur.");
+            }
+
+            // Negatif Senaryo 2: Başka müdürlüğün yöneticisi (DEPT_MANAGER) vekaleten onaylayamaz (IDOR İzolasyonu)
+            if (session != null && "DEPT_MANAGER".equalsIgnoreCase(session.role())) {
+                Long targetDeptId = null;
+                if (assignment.personnelId() != null) {
+                    var personOpt = personnelRepository.findById(assignment.personnelId());
+                    if (personOpt.isPresent()) {
+                        targetDeptId = personOpt.get().departmentId();
+                    }
+                }
+                if (targetDeptId == null && assignment.assetId() != null) {
+                    try {
+                        Asset a = assetService.findById(assignment.assetId());
+                        targetDeptId = a.departmentId();
+                    } catch (Exception ignored) {
+                    }
+                }
+                Long managerDeptId = session.departmentId() != null ? session.departmentId() : tenantQueryScope.getDepartmentId();
+                if (managerDeptId != null && targetDeptId != null && !managerDeptId.equals(targetDeptId)) {
+                    throw new ApiException(HttpStatus.FORBIDDEN, "Müdürlük yöneticisi yalnızca kendi müdürlüğüne bağlı personelin zimmetini vekaleten onaylayabilir.");
+                }
+            }
+
+            // Negatif Senaryo 3: Gerekçesiz vekaleten onay isteği kesinlikle reddedilir
+            if (req == null || req.onBehalfReason() == null || req.onBehalfReason().trim().isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Vekaleten onay için geçerli bir gerekçe belirtilmesi zorunludur.");
+            }
+
             acceptanceType = "ON_BEHALF";
             isOnBehalf = 1;
             approvedOnBehalfBy = actorName;
-            onBehalfReason = (req != null && req.onBehalfReason() != null && !req.onBehalfReason().isBlank())
-                    ? req.onBehalfReason().trim()
-                    : "Birim Yöneticisi / Yetkili Vekaleten Dijital Onayı";
+            onBehalfReason = req.onBehalfReason().trim();
         }
 
         String notes = (req != null && req.notes() != null && !req.notes().isBlank())

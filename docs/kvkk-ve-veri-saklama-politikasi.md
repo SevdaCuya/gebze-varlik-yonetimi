@@ -10,10 +10,13 @@ Bu politika, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK"), 5018 s
 
 | Veri Kategorisi | Veri Kalemleri | İşleme Amacı ve Hukuki Dayanak |
 | :--- | :--- | :--- |
-| **Kimlik Bilgisi** | Ad Soyad, T.C. Kimlik No (TCKN), Sicil No | Kamu demirbaşlarının personele zimmetlenmesi (TMY), Taşınır Kayıt ve Kontrol Yetkilisi sorumluluğu. |
+| **Kimlik Bilgisi** | Ad Soyad, Sicil No (Kurumsal Tanıtıcı) | Kamu demirbaşlarının personele zimmetlenmesi (TMY), Taşınır Kayıt ve Kontrol Yetkilisi sorumluluğu. |
 | **İletişim Bilgisi** | Kurumsal E-posta, Dahili/Cep Telefonu | Zimmet teslim bildirimi, periyodik sayım çağrısı, bakım/onarım randevuları. |
 | **Özlük / Kurumsal** | Müdürlük, Şeflik, Unvan, Görev Tanımı | Hiyerarşik yetkilendirme, dört göz onay akışı, çapraz müdürlük (IDOR) izolasyonu. |
 | **İşlem Güvenliği** | IP Adresi, Oturum ID, İşlem Zamanı, SHA-256 Dijital İmza Hash | 5651 sayılı Kanun log saklama yükümlülüğü, denetim izi (`system_audit_logs`), zimmet dijital kabul bütünlüğü. |
+
+> [!NOTE]
+> **Veri Minimizasyonu İlkesi (TCKN Politikası)**: GEBZE-EKYS veritabanında TCKN (T.C. Kimlik Numarası) alanı kasten toplanmamakta ve saklanmamaktadır. Kurumsal personel ve zimmet tanımlamalarında benzersiz tanıtıcı olarak belediye personel sicil numarası (`registration_number`) kullanılmaktadır. İleride İK merkezi entegrasyonu ile TCKN aktarımı gerekmesi halinde, veriler `KvkkMasker` üzerinden maskeli işlenecek veya Oracle TDE / AES-256 ile şifreli kolonlarda saklanacaktır.
 
 ---
 
@@ -65,6 +68,10 @@ END;
 2. 2 yılı (`SYSTIMESTAMP - INTERVAL '2' YEAR`) aşan loglar silinir veya güvenli soğuk depolamaya aktarılır.
 3. İşlem tamamlandığında bağlam kapatılır (`DBMS_SESSION.SET_CONTEXT('GEBZE_AUDIT_CTX', 'PURGE_AUTHORIZED', 'FALSE');`).
 4. Doğrudan SQL istemcisinden, web servislerinden veya uygulama kullanıcılarından gönderilen hiçbir DELETE veya UPDATE işlemi bu bağlama sahip olamayacağı için denetim izinin değiştirilemezlik (WORM) garantisi bozulmadan yasal imha gerçekleştirilir.
+
+> [!TIP]
+> **Oracle 23ai Değiştirilemez Tablo (Immutable Blockchain Table) Desteği**:
+> Sistemde kullanılan Oracle Database 23ai ortamı, yerel `CREATE IMMUTABLE BLOCKCHAIN TABLE` (NO DROP, NO DELETE) standartlarını desteklemektedir. Geliştirme ve test süreçlerinde dinamik test ortamı sıfırlama (teardown) ve Flyway migrasyon esnekliğini korumak amacıyla `trg_system_audit_logs_immutable` tetikleyicisi ve yetkili bağlam denetimi (`SYS_CONTEXT`) uygulanmıştır. Sayıştay ve Bakanlık dış denetimleri için nihai canlı (prod) ortamında `system_audit_logs` tablosunun `IMMUTABLE TABLE` olarak yapılandırılması ve logların harici bir WORM (Write-Once-Read-Many) / SIEM sunucusuna eşzamanlı kopyalanması tavsiye edilir.
 
 ---
 

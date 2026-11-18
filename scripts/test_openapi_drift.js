@@ -7,8 +7,11 @@ const openapiJsonPath = path.join(rootDir, 'docs', 'openapi.json');
 const openapiYamlPath = path.join(rootDir, 'docs', 'openapi.yaml');
 
 console.log('===============================================================');
-console.log('GEBZE-EKYS OpenAPI Drift Doğrulama Testi');
+console.log('GEBZE-EKYS OpenAPI Uç Nokta ve Güvenlik Envanteri Doğrulama Testi');
 console.log('===============================================================');
+console.log('[BİLGİ] Bu test kaynak koddaki 111 uç noktanın OpenAPI şartnamesindeki rota,');
+console.log('        HTTP metodu ve yetki haritası ile %100 örtüştüğünü doğrular.');
+console.log('        İstek/yanıt gövdeleri temel DTO modellerini temsil eder.\n');
 
 if (!fs.existsSync(matrixPath)) {
   console.error('[HATA] yetki-matrisi.json bulunamadi!');

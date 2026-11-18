@@ -24,6 +24,29 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { Modal } from '../../components/common/Modal';
 
+const CADASTRE_STATUS_MAP: Record<string, { label: string; badgeClass: string; desc: string }> = {
+  DOGRULANMADI: {
+    label: 'TAKBİS: Doğrulanmadı',
+    badgeClass: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    desc: 'Tapu ve Kadastro Bilgi Sistemi (TAKBİS) web servis entegrasyonu henüz bağlanmadı. Kayıt manuel girilmiştir.',
+  },
+  TAKBIS_BEKLIYOR: {
+    label: 'TAKBİS: Entegrasyon Bekliyor',
+    badgeClass: 'bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    desc: 'TAKBİS sorgu kuyruğunda, kurumsal doğrulama bekleniyor.',
+  },
+  DOGRULANDI: {
+    label: 'TAKBİS: Doğrulandı',
+    badgeClass: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    desc: 'TKGM TAKBİS tapu kütüğü ile çevrimiçi doğrulanmıştır.',
+  },
+};
+
+const formatCadastreStatus = (status?: string) => {
+  const normalized = (status || 'DOGRULANMADI').toUpperCase().split(' ')[0].replace(/[^A-Z_]/g, '');
+  return CADASTRE_STATUS_MAP[normalized] || CADASTRE_STATUS_MAP.DOGRULANMADI;
+};
+
 export const RealEstatesView: React.FC = () => {
   const { canWrite, canDelete } = useAuth();
   const { showToast } = useToast();
@@ -59,13 +82,13 @@ export const RealEstatesView: React.FC = () => {
     leaseEndDate: '',
     monthlyRentAmount: 0,
     annualRentAmount: 0,
-    rentIncreaseRate: 50,
-    cpiIncreaseRate: 64.77,
+    rentIncreaseRate: 0,
+    cpiIncreaseRate: undefined,
     ecrimisilStatus: '',
     lastEcrimisilAmount: 0,
     lastEcrimisilDate: '',
     documentFileUrl: '',
-    cadastreStatus: 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)',
+    cadastreStatus: 'DOGRULANMADI',
     estimatedValue: 1000000,
     notes: '',
   });
@@ -143,13 +166,13 @@ export const RealEstatesView: React.FC = () => {
       leaseEndDate: '',
       monthlyRentAmount: 0,
       annualRentAmount: 0,
-      rentIncreaseRate: 50,
-      cpiIncreaseRate: 64.77,
+      rentIncreaseRate: 0,
+      cpiIncreaseRate: undefined,
       ecrimisilStatus: '',
       lastEcrimisilAmount: 0,
       lastEcrimisilDate: '',
       documentFileUrl: '',
-      cadastreStatus: 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)',
+      cadastreStatus: 'DOGRULANMADI',
       estimatedValue: 2500000,
       notes: '',
     });
@@ -179,12 +202,12 @@ export const RealEstatesView: React.FC = () => {
       monthlyRentAmount: item.monthlyRentAmount || 0,
       annualRentAmount: item.annualRentAmount || 0,
       rentIncreaseRate: item.rentIncreaseRate || 0,
-      cpiIncreaseRate: item.cpiIncreaseRate || 64.77,
+      cpiIncreaseRate: item.cpiIncreaseRate,
       ecrimisilStatus: item.ecrimisilStatus || '',
       lastEcrimisilAmount: item.lastEcrimisilAmount || 0,
       lastEcrimisilDate: item.lastEcrimisilDate || '',
       documentFileUrl: item.documentFileUrl || '',
-      cadastreStatus: item.cadastreStatus || 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)',
+      cadastreStatus: item.cadastreStatus || 'DOGRULANMADI',
       estimatedValue: item.estimatedValue || 0,
       notes: item.notes || '',
     });
@@ -398,8 +421,9 @@ export const RealEstatesView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                 {items.map((r) => {
                   const countdown = r.isLeased === 1 ? getLeaseCountdown(r.leaseEndDate) : null;
-                  const cpiRate = r.cpiIncreaseRate ?? 64.77;
-                  const nextPeriodRent = (r.annualRentAmount || 0) * (1 + cpiRate / 100);
+                  const cpiRate = r.cpiIncreaseRate;
+                  const nextPeriodRent = cpiRate ? (r.annualRentAmount || 0) * (1 + cpiRate / 100) : null;
+                  const cadInfo = formatCadastreStatus(r.cadastreStatus);
 
                   return (
                     <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors">
@@ -411,11 +435,11 @@ export const RealEstatesView: React.FC = () => {
                         {/* TAKBİS Doğrulama Rozeti */}
                         <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                           <span
-                            title="Tapu ve Kadastro Bilgi Sistemi (TAKBİS) web servis entegrasyonu henüz bağlanmadı. Kayıt manuel girilmiştir."
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                            title={cadInfo.desc}
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${cadInfo.badgeClass}`}
                           >
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
-                            TAKBİS: Doğrulanmadı
+                            {cadInfo.label}
                           </span>
                           <a
                             href={`https://parselsorgu.tkgm.gov.tr/`}
@@ -467,14 +491,23 @@ export const RealEstatesView: React.FC = () => {
                                 </span>
                               </div>
                             )}
-                            {/* TÜFE Kira Artış Oranı ve Gelecek Dönem */}
-                            <div className="text-[10px] text-slate-500 flex items-center gap-1">
-                              <TrendingUp className="w-3 h-3 text-teal-600" />
-                              <span>TÜFE Yasal Tavan: %{cpiRate}</span>
-                              <span className="text-teal-700 dark:text-teal-400 font-semibold" title="Yıllık TÜFE tavan artışlı tahmini yeni kira">
-                                (~{formatCurrency(nextPeriodRent)})
-                              </span>
-                            </div>
+                            {/* Sözleşme Kira Artış Oranı ve Gelecek Dönem */}
+                            {cpiRate ? (
+                              <div className="text-[10px] text-slate-500 flex items-center gap-1" title="2886 sayılı Kanun ve kira sözleşmesi artış şartı; kesin artış Mali Hizmetler ve Hukuk İşleri onayına tabidir.">
+                                <TrendingUp className="w-3 h-3 text-teal-600" />
+                                <span>Sözleşme Artışı: %{cpiRate}</span>
+                                {nextPeriodRent && (
+                                  <span className="text-teal-700 dark:text-teal-400 font-semibold">
+                                    (~{formatCurrency(nextPeriodRent)})
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="text-[10px] text-slate-500 flex items-center gap-1" title="Sözleşmede belirlenen ÜFE/TÜFE endeksi esas alınır.">
+                                <TrendingUp className="w-3 h-3 text-slate-400" />
+                                <span>Artış: Sözleşme Esaslı (TÜFE/Yİ-ÜFE)</span>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="space-y-0.5">
@@ -743,15 +776,17 @@ export const RealEstatesView: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-0.5">
-                    TÜFE Yasal Artış Oranı (%)
+                    Sözleşme Artış Oranı (%)
                   </label>
                   <input
                     type="number"
                     step="0.01"
-                    value={formData.cpiIncreaseRate ?? 64.77}
-                    onChange={(e) => setFormData({ ...formData, cpiIncreaseRate: Number(e.target.value) })}
+                    placeholder="Sözleşme oranı veya boş bırakın"
+                    value={formData.cpiIncreaseRate !== undefined ? formData.cpiIncreaseRate : ''}
+                    onChange={(e) => setFormData({ ...formData, cpiIncreaseRate: e.target.value === '' ? undefined : Number(e.target.value) })}
                     className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono"
                   />
+                  <p className="text-[10px] text-slate-500 mt-0.5">2886 kapsamında sözleşme endeksi uygulanır; kesin onay Mali Hizmetler/Hukuk birimine tabidir.</p>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-0.5">
@@ -822,7 +857,7 @@ export const RealEstatesView: React.FC = () => {
               <div>
                 <span className="text-slate-400 block">TAKBİS Durumu:</span>
                 <span className="font-semibold text-amber-600">
-                  {viewDetailItem.cadastreStatus || 'DOGRULANMADI (TAKBİS Entegrasyonu Bekleniyor)'}
+                  {formatCadastreStatus(viewDetailItem.cadastreStatus).label}
                 </span>
               </div>
               <div>
@@ -846,8 +881,10 @@ export const RealEstatesView: React.FC = () => {
                   <div>Kiracı: <span className="font-semibold">{viewDetailItem.tenantName}</span></div>
                   <div>Sözleşme No: <span className="font-mono">{viewDetailItem.leaseContractNo}</span></div>
                   <div>Yıllık Kira Bedeli: <span className="font-mono font-bold text-emerald-600">{formatCurrency(viewDetailItem.annualRentAmount || 0)}</span></div>
-                  <div>TÜFE Artış Oranı: <span className="font-mono font-semibold">%{viewDetailItem.cpiIncreaseRate ?? 64.77}</span></div>
-                  <div>Tahmini Gelecek Dönem: <span className="font-mono font-bold text-teal-600">{formatCurrency((viewDetailItem.annualRentAmount || 0) * (1 + (viewDetailItem.cpiIncreaseRate ?? 64.77) / 100))}</span></div>
+                  <div>Sözleşme Artış Oranı: <span className="font-mono font-semibold">{viewDetailItem.cpiIncreaseRate ? `%${viewDetailItem.cpiIncreaseRate}` : 'Sözleşme Esaslı (TÜFE/Yİ-ÜFE)'}</span></div>
+                  {viewDetailItem.cpiIncreaseRate && (
+                    <div>Tahmini Gelecek Dönem: <span className="font-mono font-bold text-teal-600">{formatCurrency((viewDetailItem.annualRentAmount || 0) * (1 + viewDetailItem.cpiIncreaseRate / 100))}</span></div>
+                  )}
                   {viewDetailItem.leaseEndDate && (
                     <div>Kira Bitiş Tarihi: <span className="font-mono">{viewDetailItem.leaseEndDate}</span></div>
                   )}
