@@ -15,6 +15,7 @@ import tr.gov.gebze.varlik.asset.Asset;
 import tr.gov.gebze.varlik.asset.AssetService;
 import tr.gov.gebze.varlik.common.ApiException;
 import tr.gov.gebze.varlik.common.PageResponse;
+import tr.gov.gebze.varlik.common.UserSession;
 import tr.gov.gebze.varlik.lifecycle.AssetLifecycleService;
 import tr.gov.gebze.varlik.lifecycle.AssetLifecycleStatus;
 import tr.gov.gebze.varlik.movement.MovementService;
@@ -246,6 +247,11 @@ public class AssignmentService {
 
     @Transactional
     public AssetAssignment acceptAssignment(Long assignmentId, AssignmentAcceptRequest req, String actorName, String clientIp) {
+        return acceptAssignment(assignmentId, req, actorName, clientIp, null);
+    }
+
+    @Transactional
+    public AssetAssignment acceptAssignment(Long assignmentId, AssignmentAcceptRequest req, String actorName, String clientIp, UserSession session) {
         AssetAssignment assignment = findById(assignmentId);
         if (!"AKTIF".equalsIgnoreCase(assignment.status())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Yalnızca aktif zimmetler teslim alınabilir.");
@@ -254,14 +260,67 @@ public class AssignmentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Bu zimmet kaydı zaten teslim alınmış.");
         }
 
+        // Doğrudan mı vekaleten mi onaylanıyor?
+        // Eşleşme kontrolü: Kullanıcının personelId'si zimmetin personnelId'sine eşit mi,
+        // veya kullanıcının fullName'i / username'i zimmetin assigneeName'ine eşit mi?
+        boolean isDirect = false;
+        if (session != null) {
+            if (session.personnelId() != null && session.personnelId().equals(assignment.personnelId())) {
+                isDirect = true;
+            } else if (session.fullName() != null && assignment.assigneeName() != null
+                    && session.fullName().trim().equalsIgnoreCase(assignment.assigneeName().trim())) {
+                isDirect = true;
+            } else if (session.username() != null && assignment.assigneeName() != null
+                    && session.username().trim().equalsIgnoreCase(assignment.assigneeName().trim())) {
+                isDirect = true;
+            }
+        } else if (actorName != null && assignment.assigneeName() != null
+                && actorName.trim().equalsIgnoreCase(assignment.assigneeName().trim())) {
+            isDirect = true;
+        }
+
+        String acceptanceType;
+        String approvedOnBehalfBy = null;
+        int isOnBehalf = 0;
+        String onBehalfReason = null;
+
+        if (isDirect) {
+            acceptanceType = "DIRECT";
+            isOnBehalf = 0;
+        } else {
+            acceptanceType = "ON_BEHALF";
+            isOnBehalf = 1;
+            approvedOnBehalfBy = actorName;
+            onBehalfReason = (req != null && req.onBehalfReason() != null && !req.onBehalfReason().isBlank())
+                    ? req.onBehalfReason().trim()
+                    : "Birim Yöneticisi / Yetkili Vekaleten Dijital Onayı";
+        }
+
         String notes = (req != null && req.notes() != null && !req.notes().isBlank())
                 ? req.notes().trim()
-                : "Zimmetli taşınır/demirbaş fiziken sağlam olarak teslim alındı.";
+                : (isDirect
+                        ? "Zimmetli taşınır/demirbaş personel tarafından fiziken sağlam olarak teslim alındı."
+                        : "Zimmetli taşınır/demirbaş birim yöneticisi vekaleten teslim onayı ile teslim alındı.");
 
-        String payload = assignmentId + ":" + assignment.documentNo() + ":" + actorName + ":" + System.currentTimeMillis() + ":" + clientIp;
+        String payload = assignmentId + ":" + assignment.documentNo() + ":" + actorName + ":"
+                + acceptanceType + ":" + System.currentTimeMillis() + ":" + clientIp;
         String hash = computeSha256(payload);
 
-        assignmentRepository.updateAcceptance(assignmentId, "TESLIM_ALINDI", clientIp, notes, hash);
+        assignmentRepository.updateAcceptance(
+                assignmentId,
+                "TESLIM_ALINDI",
+                clientIp,
+                notes,
+                hash,
+                acceptanceType,
+                approvedOnBehalfBy,
+                isOnBehalf,
+                onBehalfReason
+        );
+
+        String auditDesc = isDirect
+                ? "Personel (" + actorName + ") dijital zimmet teslim tutanağını doğrudan onayladı. Belge: " + assignment.documentNo() + ", Hash: " + hash
+                : "Yönetici (" + actorName + "), personel (" + assignment.assigneeName() + ") adına vekaleten teslim tutanağını onayladı. Belge: " + assignment.documentNo() + ", Gerekçe: " + onBehalfReason + ", Hash: " + hash;
 
         securityAuditService.logAction(
                 "ZIMMET_DIJITAL_ONAY",
@@ -269,7 +328,7 @@ public class AssignmentService {
                 assignmentId,
                 actorName,
                 clientIp,
-                "Personel (" + actorName + ") dijital zimmet teslim tutanağını onayladı. Belge: " + assignment.documentNo() + ", Hash: " + hash
+                auditDesc
         );
 
         return findById(assignmentId);

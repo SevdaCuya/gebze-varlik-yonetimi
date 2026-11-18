@@ -74,7 +74,8 @@ public class AssignmentRepository {
                    aa.return_note, aa.note,
                    aa.acceptance_status,
                    TO_CHAR(aa.accepted_at, 'YYYY-MM-DD HH24:MI') AS accepted_at_str,
-                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash
+                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash,
+                   aa.acceptance_type, aa.approved_on_behalf_by, aa.is_on_behalf, aa.on_behalf_reason
             FROM asset_assignments aa
             JOIN assets a ON aa.asset_id = a.id
         """ + where + " ORDER BY " + orderBy + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
@@ -106,7 +107,8 @@ public class AssignmentRepository {
                    aa.return_note, aa.note,
                    aa.acceptance_status,
                    TO_CHAR(aa.accepted_at, 'YYYY-MM-DD HH24:MI') AS accepted_at_str,
-                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash
+                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash,
+                   aa.acceptance_type, aa.approved_on_behalf_by, aa.is_on_behalf, aa.on_behalf_reason
             FROM asset_assignments aa
             JOIN assets a ON aa.asset_id = a.id
             WHERE a.is_deleted = 0
@@ -147,7 +149,8 @@ public class AssignmentRepository {
                    aa.return_note, aa.note,
                    aa.acceptance_status,
                    TO_CHAR(aa.accepted_at, 'YYYY-MM-DD HH24:MI') AS accepted_at_str,
-                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash
+                   aa.accepted_ip, aa.acceptance_notes, aa.digital_signature_hash,
+                   aa.acceptance_type, aa.approved_on_behalf_by, aa.is_on_behalf, aa.on_behalf_reason
             FROM asset_assignments aa
             JOIN assets a ON aa.asset_id = a.id
             WHERE aa.id = :id
@@ -191,13 +194,22 @@ public class AssignmentRepository {
     }
 
     public void updateAcceptance(Long id, String status, String clientIp, String notes, String hash) {
+        updateAcceptance(id, status, clientIp, notes, hash, "DIRECT", null, 0, null);
+    }
+
+    public void updateAcceptance(Long id, String status, String clientIp, String notes, String hash,
+                                 String acceptanceType, String approvedOnBehalfBy, int isOnBehalf, String onBehalfReason) {
         String sql = """
             UPDATE asset_assignments SET
                 acceptance_status = :status,
                 accepted_at = CURRENT_TIMESTAMP,
                 accepted_ip = :ip,
                 acceptance_notes = :notes,
-                digital_signature_hash = :hash
+                digital_signature_hash = :hash,
+                acceptance_type = :accType,
+                approved_on_behalf_by = :onBehalfBy,
+                is_on_behalf = :isOnBehalf,
+                on_behalf_reason = :onBehalfReason
             WHERE id = :id
         """;
         jdbcClient.sql(sql)
@@ -205,6 +217,10 @@ public class AssignmentRepository {
                 .param("ip", clientIp)
                 .param("notes", notes)
                 .param("hash", hash)
+                .param("accType", acceptanceType != null ? acceptanceType : "DIRECT")
+                .param("onBehalfBy", approvedOnBehalfBy)
+                .param("isOnBehalf", isOnBehalf)
+                .param("onBehalfReason", onBehalfReason)
                 .param("id", id)
                 .update();
     }
@@ -231,7 +247,11 @@ public class AssignmentRepository {
                 rs.getString("accepted_at_str"),
                 rs.getString("accepted_ip"),
                 rs.getString("acceptance_notes"),
-                rs.getString("digital_signature_hash")
+                rs.getString("digital_signature_hash"),
+                rs.getString("acceptance_type") != null ? rs.getString("acceptance_type") : "DIRECT",
+                rs.getString("approved_on_behalf_by"),
+                rs.getInt("is_on_behalf"),
+                rs.getString("on_behalf_reason")
         );
     }
 }

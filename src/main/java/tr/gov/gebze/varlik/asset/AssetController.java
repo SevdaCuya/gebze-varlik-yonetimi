@@ -202,7 +202,7 @@ public class AssetController {
         UserSession session = authService.requireWriteAccess(token);
         tenantQueryScope.validateAssetWriteAccess(id, request.departmentId());
         Asset before = assetService.findById(id);
-        Asset updated = assetService.update(id, request);
+        Asset updated = assetService.update(id, request, session.username(), session.fullName());
         movementService.recordSystemMovement(
                 updated,
                 "BILGI_GUNCELLENDI",
@@ -214,50 +214,7 @@ public class AssetController {
                 session.fullName(),
                 "Varlık kimlik/konum bilgileri güncellendi."
         );
-
-        Map<String, Object> oldDiff = new LinkedHashMap<>();
-        Map<String, Object> newDiff = new LinkedHashMap<>();
-        checkDiff("name", before.name(), updated.name(), oldDiff, newDiff);
-        checkDiff("brandModel", before.brandModel(), updated.brandModel(), oldDiff, newDiff);
-        checkDiff("serialNumber", before.serialNumber(), updated.serialNumber(), oldDiff, newDiff);
-        checkDiff("category", before.category(), updated.category(), oldDiff, newDiff);
-        checkDiff("unit", before.unit(), updated.unit(), oldDiff, newDiff);
-        checkDiff("location", before.location(), updated.location(), oldDiff, newDiff);
-        checkDiff("condition", before.condition(), updated.condition(), oldDiff, newDiff);
-        checkDiff("estimatedValue", before.estimatedValue(), updated.estimatedValue(), oldDiff, newDiff);
-        checkDiff("status", before.status(), updated.status(), oldDiff, newDiff);
-        checkDiff("supplier", before.supplier(), updated.supplier(), oldDiff, newDiff);
-        checkDiff("notes", before.notes(), updated.notes(), oldDiff, newDiff);
-
-        if (!oldDiff.isEmpty()) {
-            String oldJson = null;
-            String newJson = null;
-            try {
-                oldJson = objectMapper.writeValueAsString(oldDiff);
-                newJson = objectMapper.writeValueAsString(newDiff);
-            } catch (Exception ignored) {}
-
-            securityAuditService.logAction(
-                    "VARLIK_GUNCELLENDI",
-                    "ASSET",
-                    String.valueOf(id),
-                    session.username(),
-                    session.fullName(),
-                    SecurityAuditService.resolveCurrentClientIp(),
-                    String.format("'%s' kodlu demirbaş güncellendi (%d alan değişti).", updated.code(), oldDiff.size()),
-                    oldJson,
-                    newJson
-            );
-        }
-
         return updated;
-    }
-
-    private void checkDiff(String field, Object oldVal, Object newVal, Map<String, Object> oldDiff, Map<String, Object> newDiff) {
-        if (!Objects.equals(oldVal, newVal)) {
-            oldDiff.put(field, oldVal != null ? oldVal : "");
-            newDiff.put(field, newVal != null ? newVal : "");
-        }
     }
 
     public record TransferRequest(

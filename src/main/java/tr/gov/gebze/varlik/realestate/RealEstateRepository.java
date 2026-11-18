@@ -75,7 +75,12 @@ public class RealEstateRepository {
                    TO_CHAR(r.lease_start_date, 'YYYY-MM-DD') AS lease_start_date_str,
                    TO_CHAR(r.lease_end_date, 'YYYY-MM-DD') AS lease_end_date_str,
                    r.monthly_rent_amount, r.annual_rent_amount, r.rent_increase_rate,
-                   r.ecrimisil_status, r.estimated_value, r.notes, r.is_active,
+                   r.ecrimisil_status, r.estimated_value, r.notes,
+                   r.cadastre_status,
+                   TO_CHAR(r.cadastre_verified_at, 'YYYY-MM-DD HH24:MI') AS cadastre_verified_at_str,
+                   r.document_file_url, r.cpi_increase_rate, r.last_ecrimisil_amount,
+                   TO_CHAR(r.last_ecrimisil_date, 'YYYY-MM-DD') AS last_ecrimisil_date_str,
+                   r.is_active,
                    TO_CHAR(r.created_at, 'YYYY-MM-DD HH24:MI') AS created_at_str,
                    r.created_by
             FROM real_estates r
@@ -103,7 +108,12 @@ public class RealEstateRepository {
                    TO_CHAR(r.lease_start_date, 'YYYY-MM-DD') AS lease_start_date_str,
                    TO_CHAR(r.lease_end_date, 'YYYY-MM-DD') AS lease_end_date_str,
                    r.monthly_rent_amount, r.annual_rent_amount, r.rent_increase_rate,
-                   r.ecrimisil_status, r.estimated_value, r.notes, r.is_active,
+                   r.ecrimisil_status, r.estimated_value, r.notes,
+                   r.cadastre_status,
+                   TO_CHAR(r.cadastre_verified_at, 'YYYY-MM-DD HH24:MI') AS cadastre_verified_at_str,
+                   r.document_file_url, r.cpi_increase_rate, r.last_ecrimisil_amount,
+                   TO_CHAR(r.last_ecrimisil_date, 'YYYY-MM-DD') AS last_ecrimisil_date_str,
+                   r.is_active,
                    TO_CHAR(r.created_at, 'YYYY-MM-DD HH24:MI') AS created_at_str,
                    r.created_by
             FROM real_estates r
@@ -119,15 +129,19 @@ public class RealEstateRepository {
                 zoning_status, ownership_status, deed_volume_page, department_id, department_name,
                 allocation_unit, allocation_date, is_leased, tenant_name, lease_contract_no,
                 lease_start_date, lease_end_date, monthly_rent_amount, annual_rent_amount,
-                rent_increase_rate, ecrimisil_status, estimated_value, notes, is_active,
-                is_deleted, created_at, updated_at, created_by
+                rent_increase_rate, ecrimisil_status, estimated_value, notes,
+                cadastre_status, cadastre_verified_at, document_file_url, cpi_increase_rate,
+                last_ecrimisil_amount, last_ecrimisil_date,
+                is_active, is_deleted, created_at, updated_at, created_by
             ) VALUES (
                 :code, :name, :propertyType, :neighborhood, :blockNumber, :parcelNumber, :areaSqm,
                 :zoningStatus, :ownershipStatus, :deedVolumePage, :departmentId, :departmentName,
                 :allocationUnit, TO_DATE(:allocationDate, 'YYYY-MM-DD'), :isLeased, :tenantName, :leaseContractNo,
                 TO_DATE(:leaseStartDate, 'YYYY-MM-DD'), TO_DATE(:leaseEndDate, 'YYYY-MM-DD'), :monthlyRentAmount, :annualRentAmount,
-                :rentIncreaseRate, :ecrimisilStatus, :estimatedValue, :notes, 1,
-                0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, :createdBy
+                :rentIncreaseRate, :ecrimisilStatus, :estimatedValue, :notes,
+                :cadastreStatus, NULL, :docUrl, :cpiRate,
+                :ecrimisilAmt, TO_DATE(:ecrimisilDate, 'YYYY-MM-DD'),
+                1, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, :createdBy
             )
         """;
         jdbcClient.sql(sql)
@@ -156,6 +170,11 @@ public class RealEstateRepository {
                 .param("ecrimisilStatus", req.ecrimisilStatus())
                 .param("estimatedValue", req.estimatedValue() != null ? req.estimatedValue() : 0)
                 .param("notes", req.notes())
+                .param("cadastreStatus", req.cadastreStatus() != null ? req.cadastreStatus() : "DOGRULANMADI")
+                .param("docUrl", req.documentFileUrl())
+                .param("cpiRate", req.cpiIncreaseRate())
+                .param("ecrimisilAmt", req.lastEcrimisilAmount())
+                .param("ecrimisilDate", req.lastEcrimisilDate())
                 .param("createdBy", actor)
                 .update();
     }
@@ -187,6 +206,11 @@ public class RealEstateRepository {
                 ecrimisil_status = :ecrimisilStatus,
                 estimated_value = :estimatedValue,
                 notes = :notes,
+                cadastre_status = :cadastreStatus,
+                document_file_url = :docUrl,
+                cpi_increase_rate = :cpiRate,
+                last_ecrimisil_amount = :ecrimisilAmt,
+                last_ecrimisil_date = TO_DATE(:ecrimisilDate, 'YYYY-MM-DD'),
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = :id AND is_deleted = 0
         """;
@@ -215,6 +239,11 @@ public class RealEstateRepository {
                 .param("ecrimisilStatus", req.ecrimisilStatus())
                 .param("estimatedValue", req.estimatedValue() != null ? req.estimatedValue() : 0)
                 .param("notes", req.notes())
+                .param("cadastreStatus", req.cadastreStatus() != null ? req.cadastreStatus() : "DOGRULANMADI")
+                .param("docUrl", req.documentFileUrl())
+                .param("cpiRate", req.cpiIncreaseRate())
+                .param("ecrimisilAmt", req.lastEcrimisilAmount())
+                .param("ecrimisilDate", req.lastEcrimisilDate())
                 .param("id", id)
                 .update();
     }
@@ -256,6 +285,12 @@ public class RealEstateRepository {
                 rs.getString("ecrimisil_status"),
                 rs.getBigDecimal("estimated_value"),
                 rs.getString("notes"),
+                rs.getString("cadastre_status") != null ? rs.getString("cadastre_status") : "DOGRULANMADI",
+                rs.getString("cadastre_verified_at_str"),
+                rs.getString("document_file_url"),
+                rs.getBigDecimal("cpi_increase_rate"),
+                rs.getBigDecimal("last_ecrimisil_amount"),
+                rs.getString("last_ecrimisil_date_str"),
                 rs.getInt("is_active"),
                 rs.getString("created_at_str"),
                 rs.getString("created_by")

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tr.gov.gebze.varlik.common.AuthService;
 import tr.gov.gebze.varlik.common.PageResponse;
 import tr.gov.gebze.varlik.common.UserSession;
+import tr.gov.gebze.varlik.security.ClientIpResolver;
 
 @RestController
 @RequestMapping("/api/real-estates")
@@ -21,10 +22,12 @@ public class RealEstateController {
 
     private final RealEstateService realEstateService;
     private final AuthService authService;
+    private final ClientIpResolver clientIpResolver;
 
-    public RealEstateController(RealEstateService realEstateService, AuthService authService) {
+    public RealEstateController(RealEstateService realEstateService, AuthService authService, ClientIpResolver clientIpResolver) {
         this.realEstateService = realEstateService;
         this.authService = authService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @GetMapping
@@ -54,7 +57,7 @@ public class RealEstateController {
             HttpServletRequest httpRequest
     ) {
         UserSession session = authService.requireWriteAccess(token);
-        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
         return realEstateService.createRealEstate(request, session.fullName(), clientIp);
     }
 
@@ -66,7 +69,7 @@ public class RealEstateController {
             HttpServletRequest httpRequest
     ) {
         UserSession session = authService.requireWriteAccess(token);
-        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
         return realEstateService.updateRealEstate(id, request, session.fullName(), clientIp);
     }
 
@@ -77,7 +80,7 @@ public class RealEstateController {
             HttpServletRequest httpRequest
     ) {
         UserSession session = authService.requireDeleteAccess(token);
-        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
         realEstateService.deleteRealEstate(id, session.fullName(), clientIp);
     }
 }

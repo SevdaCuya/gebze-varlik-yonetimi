@@ -29,6 +29,12 @@ public record RealEstate(
         String ecrimisilStatus,
         BigDecimal estimatedValue,
         String notes,
+        String cadastreStatus,
+        String cadastreVerifiedAt,
+        String documentFileUrl,
+        BigDecimal cpiIncreaseRate,
+        BigDecimal lastEcrimisilAmount,
+        String lastEcrimisilDate,
         Integer isActive,
         String createdAt,
         String createdBy

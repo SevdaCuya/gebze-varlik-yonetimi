@@ -10,9 +10,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +30,7 @@ import tr.gov.gebze.varlik.hierarchy.Room;
 import tr.gov.gebze.varlik.hierarchy.SubUnit;
 import tr.gov.gebze.varlik.movement.AssetMovement;
 import tr.gov.gebze.varlik.movement.MovementRepository;
+import tr.gov.gebze.varlik.security.SecurityAuditService;
 
 @Service
 public class AssetService {
@@ -36,15 +41,21 @@ public class AssetService {
     private final AssetRepository assetRepository;
     private final HierarchyRepository hierarchyRepository;
     private final MovementRepository movementRepository;
+    private final ObjectMapper objectMapper;
+    private final SecurityAuditService securityAuditService;
 
     public AssetService(
             AssetRepository assetRepository,
             HierarchyRepository hierarchyRepository,
-            MovementRepository movementRepository
+            MovementRepository movementRepository,
+            ObjectMapper objectMapper,
+            SecurityAuditService securityAuditService
     ) {
         this.assetRepository = assetRepository;
         this.hierarchyRepository = hierarchyRepository;
         this.movementRepository = movementRepository;
+        this.objectMapper = objectMapper;
+        this.securityAuditService = securityAuditService;
     }
 
     public PageResponse<Asset> findPage(
@@ -319,6 +330,11 @@ public class AssetService {
 
     @Transactional
     public Asset update(Long id, AssetRequest req) {
+        return update(id, req, "system", "Sistem İşlemi");
+    }
+
+    @Transactional
+    public Asset update(Long id, AssetRequest req, String actorUsername, String actorFullName) {
         Asset existing = findById(id);
         validateRequest(req);
 
@@ -378,7 +394,9 @@ public class AssetService {
         );
 
         assetRepository.update(toUpdate);
-        return findById(id);
+        Asset updated = findById(id);
+        recordFieldLevelDiff(existing, updated, "VARLIK_GUNCELLENDI", actorUsername, actorFullName);
+        return updated;
     }
 
     @Transactional
@@ -411,6 +429,9 @@ public class AssetService {
                 newUnit
         );
 
+        Asset updated = findById(assetId);
+        recordFieldLevelDiff(existing, updated, "VARLIK_KONUM_TRANSFERI", performedBy, performedBy);
+
         // Lokasyon transfer hareketini kaydet
         movementRepository.save(new AssetMovement(
                 null,
@@ -428,7 +449,7 @@ public class AssetService {
                 nowFormatted()
         ));
 
-        return findById(assetId);
+        return updated;
     }
 
     @Transactional
@@ -445,7 +466,9 @@ public class AssetService {
                 isBlank(newLocation) ? existing.location() : newLocation.trim(),
                 isBlank(newUnit) ? existing.unit() : newUnit.trim()
         );
-        return findById(id);
+        Asset updated = findById(id);
+        recordFieldLevelDiff(existing, updated, "VARLIK_ZIMMET_GUNCELLEME", "system", "Zimmet Servisi");
+        return updated;
     }
 
     @Transactional
@@ -464,7 +487,55 @@ public class AssetService {
                 isBlank(newUnit) ? existing.unit() : newUnit.trim(),
                 isBlank(newCondition) ? existing.condition() : newCondition.trim()
         );
-        return findById(id);
+        Asset updated = findById(id);
+        recordFieldLevelDiff(existing, updated, "VARLIK_IADE_GUNCELLEME", "system", "Zimmet İade Servisi");
+        return updated;
+    }
+
+    public void recordFieldLevelDiff(Asset before, Asset after, String actionType, String actorUsername, String actorFullName) {
+        if (before == null || after == null) return;
+        Map<String, Object> oldDiff = new LinkedHashMap<>();
+        Map<String, Object> newDiff = new LinkedHashMap<>();
+        checkDiff("name", before.name(), after.name(), oldDiff, newDiff);
+        checkDiff("brandModel", before.brandModel(), after.brandModel(), oldDiff, newDiff);
+        checkDiff("serialNumber", before.serialNumber(), after.serialNumber(), oldDiff, newDiff);
+        checkDiff("category", before.category(), after.category(), oldDiff, newDiff);
+        checkDiff("unit", before.unit(), after.unit(), oldDiff, newDiff);
+        checkDiff("location", before.location(), after.location(), oldDiff, newDiff);
+        checkDiff("condition", before.condition(), after.condition(), oldDiff, newDiff);
+        checkDiff("estimatedValue", before.estimatedValue(), after.estimatedValue(), oldDiff, newDiff);
+        checkDiff("status", before.status(), after.status(), oldDiff, newDiff);
+        checkDiff("supplier", before.supplier(), after.supplier(), oldDiff, newDiff);
+        checkDiff("notes", before.notes(), after.notes(), oldDiff, newDiff);
+        checkDiff("assignee", before.assignee(), after.assignee(), oldDiff, newDiff);
+
+        if (!oldDiff.isEmpty()) {
+            String oldJson = null;
+            String newJson = null;
+            try {
+                oldJson = objectMapper.writeValueAsString(oldDiff);
+                newJson = objectMapper.writeValueAsString(newDiff);
+            } catch (Exception ignored) {}
+
+            securityAuditService.logAction(
+                    actionType != null ? actionType : "VARLIK_GUNCELLENDI",
+                    "ASSET",
+                    String.valueOf(after.id()),
+                    actorUsername != null ? actorUsername : "system",
+                    actorFullName != null ? actorFullName : "Sistem İşlemi",
+                    SecurityAuditService.resolveCurrentClientIp(),
+                    String.format("'%s' kodlu demirbaş güncellendi (%d alan değişti).", after.code(), oldDiff.size()),
+                    oldJson,
+                    newJson
+            );
+        }
+    }
+
+    private void checkDiff(String field, Object oldVal, Object newVal, Map<String, Object> oldDiff, Map<String, Object> newDiff) {
+        if (!Objects.equals(oldVal, newVal)) {
+            oldDiff.put(field, oldVal != null ? oldVal : "");
+            newDiff.put(field, newVal != null ? newVal : "");
+        }
     }
 
     @Transactional

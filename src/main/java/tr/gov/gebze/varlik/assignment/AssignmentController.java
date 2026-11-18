@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tr.gov.gebze.varlik.common.AuthService;
 import tr.gov.gebze.varlik.common.PageResponse;
 import tr.gov.gebze.varlik.common.UserSession;
+import tr.gov.gebze.varlik.security.ClientIpResolver;
 import tr.gov.gebze.varlik.security.TenantQueryScope;
 
 @RestController
@@ -22,11 +23,13 @@ public class AssignmentController {
     private final AssignmentService assignmentService;
     private final AuthService authService;
     private final TenantQueryScope tenantQueryScope;
+    private final ClientIpResolver clientIpResolver;
 
-    public AssignmentController(AssignmentService assignmentService, AuthService authService, TenantQueryScope tenantQueryScope) {
+    public AssignmentController(AssignmentService assignmentService, AuthService authService, TenantQueryScope tenantQueryScope, ClientIpResolver clientIpResolver) {
         this.assignmentService = assignmentService;
         this.authService = authService;
         this.tenantQueryScope = tenantQueryScope;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @GetMapping
@@ -78,8 +81,8 @@ public class AssignmentController {
             HttpServletRequest httpRequest
     ) {
         UserSession session = authService.requireSession(token);
-        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
-        return assignmentService.acceptAssignment(id, request, session.fullName(), clientIp);
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
+        return assignmentService.acceptAssignment(id, request, session.fullName(), clientIp, session);
     }
 
     @PostMapping("/{id}/reject")
@@ -90,7 +93,7 @@ public class AssignmentController {
             HttpServletRequest httpRequest
     ) {
         UserSession session = authService.requireSession(token);
-        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : "127.0.0.1";
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
         return assignmentService.rejectAssignment(id, request, session.fullName(), clientIp);
     }
 }
