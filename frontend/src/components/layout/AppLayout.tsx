@@ -1,13 +1,47 @@
-import React, { useState, useMemo } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useLocation, useOutlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
+import { activeModalPaths, subscribeModalPaths } from '../common/Modal';
 
 export const AppLayout: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
+  const currentOutlet = useOutlet();
+  const [, setModalRevision] = useState(0);
+
+  // Desktop Keep-Alive Sayfa Önbelleği:
+  // Sadece aktif sayfayı ve üzerinde açık/küçültülmüş modal bulunan sayfaları DOM'da korur.
+  // Kullanıcı modalı kapattığında veya başka sayfaya geçtiğinde modalı olmayan sayfalar temizlenir.
+  const pageCacheRef = useRef<Record<string, React.ReactNode>>({});
+
+  useEffect(() => {
+    return subscribeModalPaths(() => {
+      let changed = false;
+      Object.keys(pageCacheRef.current).forEach((path) => {
+        if (path !== location.pathname && !activeModalPaths.has(path)) {
+          delete pageCacheRef.current[path];
+          changed = true;
+        }
+      });
+      if (changed) {
+        setModalRevision((r) => r + 1);
+      }
+    });
+  }, [location.pathname]);
+
+  if (currentOutlet) {
+    pageCacheRef.current[location.pathname] = currentOutlet;
+  }
+
+  // Modalı olmayan eski sayfaları temizle
+  Object.keys(pageCacheRef.current).forEach((path) => {
+    if (path !== location.pathname && !activeModalPaths.has(path)) {
+      delete pageCacheRef.current[path];
+    }
+  });
 
   const titleMap = useMemo<Record<string, string>>(() => ({
     [PATHS.DASHBOARD]: 'Ana Ekran & Dashboard',
@@ -66,8 +100,20 @@ export const AppLayout: React.FC = () => {
             </span>
           </div>
 
-          <div key={location.pathname} className="animate-page-enter">
-            <Outlet />
+          <div className="relative">
+            {Object.entries(pageCacheRef.current).map(([path, component]) => {
+              const isCurrent = path === location.pathname;
+              return (
+                <div
+                  key={path}
+                  style={{ display: isCurrent ? 'block' : 'none' }}
+                  className={isCurrent ? 'animate-page-enter' : ''}
+                  aria-hidden={!isCurrent}
+                >
+                  {component}
+                </div>
+              );
+            })}
           </div>
         </main>
       </div>

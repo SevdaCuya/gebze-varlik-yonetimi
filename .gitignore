@@ -68,3 +68,6 @@ frontend/.playwright/
 src/main/resources/static/*
 !src/main/resources/static/.gitkeep
 
+# Physical file uploads
+uploads/
+

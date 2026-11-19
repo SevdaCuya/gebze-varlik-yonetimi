@@ -25,16 +25,10 @@ export const documentService = {
   },
 
   upload: async (formData: FormData): Promise<AssetDocument> => {
-    const res = await fetch('/api/documents/upload', {
+    return apiRequest<AssetDocument>('/api/documents/upload', {
       method: 'POST',
       body: formData,
-      credentials: 'include',
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Belge yüklenirken bir hata oluştu.');
-    }
-    return res.json();
   },
 
   delete: (id: number): Promise<void> => {

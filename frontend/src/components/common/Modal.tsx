@@ -18,6 +18,27 @@ let activeModalCount = 0;
 const minimizedModalRegistry: string[] = [];
 const minimizedListeners = new Set<() => void>();
 
+// Açık veya küçültülmüş modalı olan sayfaların kayıt defteri (Masaüstü Çoklu Pencere Yöneticisi)
+export const activeModalPaths = new Set<string>();
+const modalPathListeners = new Set<() => void>();
+
+export function registerModalPath(path: string) {
+  activeModalPaths.add(path);
+  modalPathListeners.forEach((fn) => fn());
+}
+
+export function unregisterModalPath(path: string) {
+  activeModalPaths.delete(path);
+  modalPathListeners.forEach((fn) => fn());
+}
+
+export function subscribeModalPaths(fn: () => void) {
+  modalPathListeners.add(fn);
+  return () => {
+    modalPathListeners.delete(fn);
+  };
+}
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -33,12 +54,6 @@ export const Modal: React.FC<ModalProps> = ({
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const modalRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
-  const dragStartRef = useRef<{ startX: number; startY: number; initX: number; initY: number }>({
-    startX: 0,
-    startY: 0,
-    initX: 0,
-    initY: 0,
-  });
 
   // Modal her yeni açıldığında konumu tam merkeze sıfırla ve modları varsayılana çek
   useEffect(() => {
@@ -47,6 +62,20 @@ export const Modal: React.FC<ModalProps> = ({
       setIsMinimized(false);
       setIsInspectMode(false);
     }
+  }, [isOpen]);
+
+  // Modalı açan sayfanın yolunu kaydet (sayfa değişse de açık/küçültülmüş pencereler masaüstünde korunur)
+  const originPathRef = useRef(window.location.pathname);
+  useEffect(() => {
+    const originPath = originPathRef.current;
+    if (isOpen) {
+      registerModalPath(originPath);
+    } else {
+      unregisterModalPath(originPath);
+    }
+    return () => {
+      unregisterModalPath(originPath);
+    };
   }, [isOpen]);
 
   // Küçültülmüş pencerelerin dikey hizalama indeksi senkronizasyonu
@@ -152,45 +181,70 @@ export const Modal: React.FC<ModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isMinimized, isInspectMode, onClose]);
 
-  // Modern Pointer Capture Sürükleme Başlatıcı (Mouse & Touch Çakışmasız)
-  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+  // Rock-solid Pencere Taşıma Yöneticisi (Mouse, Touch & Pointer Unified)
+  const handleDragStart = useCallback((e: React.MouseEvent | React.TouchEvent | React.PointerEvent) => {
+    // Buton veya form elemanlarına tıklandığında taşımayı başlatma
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, select, textarea, a')) return;
+
+    const clientX = 'touches' in e && e.touches.length > 0
+      ? e.touches[0].clientX
+      : (e as React.MouseEvent).clientX;
+    const clientY = 'touches' in e && e.touches.length > 0
+      ? e.touches[0].clientY
+      : (e as React.MouseEvent).clientY;
+
+    const startX = clientX;
+    const startY = clientY;
+    const initX = dragOffset.x;
+    const initY = dragOffset.y;
 
     isDraggingRef.current = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'grabbing';
 
-    dragStartRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      initX: dragOffset.x,
-      initY: dragOffset.y,
+    const handleMove = (moveEvent: MouseEvent | TouchEvent | PointerEvent) => {
+      const curX = 'touches' in moveEvent && moveEvent.touches.length > 0
+        ? moveEvent.touches[0].clientX
+        : (moveEvent as MouseEvent).clientX;
+      const curY = 'touches' in moveEvent && moveEvent.touches.length > 0
+        ? moveEvent.touches[0].clientY
+        : (moveEvent as MouseEvent).clientY;
+
+      const deltaX = curX - startX;
+      const deltaY = curY - startY;
+
+      // Viewport güvenli sınırları: modal ekran dışına asla kaçamaz
+      const maxRangeX = Math.max(100, (window.innerWidth - 120) / 2);
+      const maxRangeY = Math.max(100, (window.innerHeight - 80) / 2);
+
+      const newX = Math.max(-maxRangeX, Math.min(maxRangeX, initX + deltaX));
+      const newY = Math.max(-maxRangeY, Math.min(maxRangeY, initY + deltaY));
+
+      setDragOffset({ x: newX, y: newY });
     };
+
+    const handleEnd = () => {
+      isDraggingRef.current = false;
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', handleEnd);
+      window.removeEventListener('touchmove', handleMove);
+      window.removeEventListener('touchend', handleEnd);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleEnd);
+      window.removeEventListener('pointercancel', handleEnd);
+    };
+
+    window.addEventListener('mousemove', handleMove, { passive: false });
+    window.addEventListener('mouseup', handleEnd);
+    window.addEventListener('touchmove', handleMove, { passive: false });
+    window.addEventListener('touchend', handleEnd);
+    window.addEventListener('pointermove', handleMove, { passive: false });
+    window.addEventListener('pointerup', handleEnd);
+    window.addEventListener('pointercancel', handleEnd);
   }, [dragOffset]);
-
-  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-
-    const deltaX = e.clientX - dragStartRef.current.startX;
-    const deltaY = e.clientY - dragStartRef.current.startY;
-
-    // Viewport güvenli sınırları: modal ekran dışına asla kaçamaz
-    const maxRangeX = Math.max(60, (window.innerWidth - 320) / 2);
-    const maxRangeY = Math.max(60, (window.innerHeight - 200) / 2);
-
-    const newX = Math.max(-maxRangeX, Math.min(maxRangeX, dragStartRef.current.initX + deltaX));
-    const newY = Math.max(-maxRangeY, Math.min(maxRangeY, dragStartRef.current.initY + deltaY));
-
-    setDragOffset({ x: newX, y: newY });
-  }, []);
-
-  const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = false;
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {
-      // Pointer capture zaten serbest bırakılmış olabilir
-    }
-  }, []);
 
   const handleResetPosition = () => {
     setDragOffset({ x: 0, y: 0 });
@@ -212,26 +266,31 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <>
-      {/* Küçültülmüş (Minimized) Durum: Arka plandaki sayfayı incelemek için sağ altta dikey sıralı çubuk */}
+      {/* Küçültülmüş (Minimized) Durum: Masaüstü Görev Çubuğu (Persistent Taskbar Dock) */}
       {isMinimized && (
         <aside
           aria-label={`Küçültülmüş Pencere: ${title}`}
           style={{ bottom: `${bottomOffsetRem}rem` }}
-          className="fixed right-5 z-[10000] flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-[#111c33] border border-teal-500/70 shadow-2xl rounded-2xl animate-page-enter text-slate-800 dark:text-slate-100 transition-all duration-200"
+          className="fixed right-5 z-[10000] flex items-center gap-3 px-4 py-2.5 bg-white/95 dark:bg-[#111c33]/95 backdrop-blur-md border border-teal-500 shadow-2xl rounded-2xl animate-page-enter text-slate-800 dark:text-slate-100 hover:ring-2 hover:ring-teal-400/50 transition-all duration-200"
         >
           <button
             type="button"
             onClick={() => setIsMinimized(false)}
-            className="flex items-center gap-2 text-left group"
-            title="Pencereyi yeniden aç ve form/işlem içeriğine devam et"
+            className="flex items-center gap-2.5 text-left group cursor-pointer"
+            title="Pencereyi ekrana geri getir ve kaldığın yerden devam et"
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse" />
-            <div className="max-w-[220px] truncate">
-              <p className="text-xs font-bold truncate text-slate-900 dark:text-white group-hover:text-teal-600">
+            <span className="relative flex h-3 w-3 shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-teal-500" />
+            </span>
+            <div className="max-w-[240px] truncate">
+              <p className="text-xs font-bold truncate text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400">
                 {title}
               </p>
-              <p className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">
-                Genişlet ve devam et
+              <p className="text-[10px] text-teal-600 dark:text-teal-400 font-semibold flex items-center gap-1">
+                <span>Masaüstü Görevi</span>
+                <span>&bull;</span>
+                <span className="underline">Tıkla ve Aç</span>
               </p>
             </div>
           </button>
@@ -240,16 +299,18 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               type="button"
               onClick={() => setIsMinimized(false)}
-              title="Genişlet"
-              className="p-1.5 text-slate-500 hover:text-teal-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              title="Genişlet / Geri Yükle"
+              aria-label="Pencereyi Genişlet"
+              className="p-1.5 text-slate-500 hover:text-teal-600 rounded-lg hover:bg-teal-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <Maximize2 className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={onClose}
-              title="Kapat"
-              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              title="Pencereyi Kapat"
+              aria-label="Pencereyi Kapat"
+              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -295,7 +356,7 @@ export const Modal: React.FC<ModalProps> = ({
             transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
             transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
           }}
-          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 flex flex-col max-h-[min(88vh,720px)] z-10 animate-page-enter select-text overflow-hidden pointer-events-auto ${
+          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 flex flex-col max-h-[min(88vh,720px)] z-10 animate-modal-enter select-text overflow-hidden pointer-events-auto ${
             isInspectMode ? 'ring-2 ring-teal-500/80 shadow-teal-900/30' : ''
           }`}
         >
@@ -318,20 +379,19 @@ export const Modal: React.FC<ModalProps> = ({
 
           {/* Sürüklenebilir Başlık Alanı (touch-none ile kaydırma çakışması önlenir, çift tıkla merkeze sıfırlanır) */}
           <div
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
+            onMouseDown={handleDragStart}
+            onTouchStart={handleDragStart}
+            onPointerDown={handleDragStart}
             onDoubleClick={handleResetPosition}
             title="Başlıktan tutarak pencereyi ekranda dilediğiniz yere sürükleyebilirsiniz (Çift tık: Merkeze sıfırla)"
             className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/90 flex items-center justify-between shrink-0 rounded-t-2xl cursor-grab active:cursor-grabbing select-none touch-none"
           >
             <div className="min-w-0 pr-3 flex items-center gap-2.5">
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-400 bg-slate-200/60 dark:bg-slate-800 shrink-0 cursor-grab"
-                title="Pencereyi Taşımak İçin Sürükleyin"
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-300/80 dark:border-teal-700/80 shrink-0 cursor-grab active:cursor-grabbing hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors shadow-xs select-none"
+                title="Pencereyi Taşımak İçin Basılı Tutup Sürükleyin (Çift tık: Merkeze sıfırla)"
               >
-                <GripHorizontal className="w-3.5 h-3.5" />
+                <GripHorizontal className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 Taşı
               </span>
               <div className="min-w-0">

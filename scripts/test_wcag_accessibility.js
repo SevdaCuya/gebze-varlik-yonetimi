@@ -123,7 +123,7 @@ async function testWcagAndFeatures() {
   console.log('   [OK] Dinamik sütun seçim paneli doğrulandı.');
 
   // Rapor sonuç tablosu kontrolü
-  const resultsTable = page.locator('table');
+  const resultsTable = page.locator('table').last();
   await resultsTable.waitFor({ state: 'visible', timeout: 5000 });
   const rowCount = await page.locator('tbody tr').count();
   console.log(`   [OK] Özel rapor tablosu başarıyla yüklendi (${rowCount} satır).`);

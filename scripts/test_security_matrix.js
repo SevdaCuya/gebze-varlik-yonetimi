@@ -260,6 +260,7 @@ async function runSecurityTests() {
     const now = Date.now();
     const tmpAssetRes = await apiCall(sessions.ADMIN, 'POST', '/api/assets', {
         code: `TEST-TMP-${now}-01`,
+        barcode: `TEST-BC-${now}-01`,
         name: 'Gecici Test Varligi',
         category: 'Bilgi İşlem Donanımları',
         categoryId: 1,
@@ -275,6 +276,7 @@ async function runSecurityTests() {
 
     const tmpDeptAssetRes = await apiCall(sessions.DEPT_MANAGER, 'POST', '/api/assets', {
         code: `TEST-TMP-${now}-11`,
+        barcode: `TEST-BC-${now}-11`,
         name: 'Gecici Fen Isleri Test Varligi',
         category: 'İnşaat ve Teknik Malzemeler',
         categoryId: 8,
