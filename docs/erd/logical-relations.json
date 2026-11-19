@@ -1,0 +1,28 @@
+{
+  "$comment": "FK kısıtı OLMAYAN mantıksal ilişkiler. generate_erd.js bu listeyi okur ve noktalı (..) çizgiyle çizer. Bir ilişki veritabanında gerçek FK olursa otomatik olarak düz çizgiye döner; bu listede kalsa bile ikinci kez çizilmez.",
+  "relations": [
+    { "from": "ASSET_MOVEMENTS.ASSET_ID", "to": "ASSETS.ID", "note": "Hareket kaydı varlığa işaret eder (FK yok)." },
+    { "from": "ASSET_MOVEMENTS.FROM_BUILDING_ID", "to": "BUILDINGS.ID", "note": "Kaynak bina" },
+    { "from": "ASSET_MOVEMENTS.TO_BUILDING_ID", "to": "BUILDINGS.ID", "note": "Hedef bina" },
+    { "from": "ASSET_MOVEMENTS.FROM_FLOOR_ID", "to": "FLOORS.ID", "note": "Kaynak kat" },
+    { "from": "ASSET_MOVEMENTS.TO_FLOOR_ID", "to": "FLOORS.ID", "note": "Hedef kat" },
+    { "from": "ASSET_MOVEMENTS.FROM_ROOM_ID", "to": "ROOMS.ID", "note": "Kaynak oda" },
+    { "from": "ASSET_MOVEMENTS.TO_ROOM_ID", "to": "ROOMS.ID", "note": "Hedef oda" },
+    {
+      "from": "APPROVAL_REQUESTS.TARGET_ID",
+      "polymorphic": true,
+      "discriminator": "TARGET_TYPE",
+      "targets": [
+        { "value": "ASSET", "to": "ASSETS.ID" }
+      ],
+      "note": "Çok biçimli (polimorfik): TARGET_TYPE değerine göre hedef tablo değişir. Kodda (ApprovalWorkflowService) şu an yalnızca TARGET_TYPE='ASSET' işleniyor; yeni hedef türleri eklenirse targets listesine eklenmelidir."
+    },
+    {
+      "from": "SYSTEM_AUDIT_LOGS.ENTITY_ID",
+      "polymorphic": true,
+      "discriminator": "ENTITY_TYPE",
+      "targets": [],
+      "note": "Çok biçimli (polimorfik), bilinçli olarak FK yok: denetim izi, silinen kayıtların izini de taşıyabilmeli. ENTITY_TYPE (ASSET, PERSONNEL, SYSTEM_USER, ...) değerine göre farklı tablolara işaret eder. Diyagramda kenar çizilmez; sütun 'polimorfik' olarak işaretlenir."
+    }
+  ]
+}

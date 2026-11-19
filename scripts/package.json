@@ -1,0 +1,16 @@
+{
+  "name": "gebze-varlik-scripts",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Yardımcı betikler (ER diyagramı üretimi vb.). Kök projeye bağımlılık eklememek için ayrı tutulur.",
+  "scripts": {
+    "erd": "node generate_erd.js",
+    "erd:verify": "node verify_erd.js"
+  },
+  "devDependencies": {
+    "@mermaid-js/layout-elk": "^1.0.2",
+    "mermaid": "^12.3.0",
+    "oracledb": "^26.0.0",
+    "svg-pan-zoom": "^3.6.2"
+  }
+}
