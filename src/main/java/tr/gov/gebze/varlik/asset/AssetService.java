@@ -24,9 +24,7 @@ import tr.gov.gebze.varlik.common.ApiException;
 import tr.gov.gebze.varlik.common.PageResponse;
 import tr.gov.gebze.varlik.hierarchy.Building;
 import tr.gov.gebze.varlik.hierarchy.Department;
-import tr.gov.gebze.varlik.hierarchy.Floor;
 import tr.gov.gebze.varlik.hierarchy.HierarchyRepository;
-import tr.gov.gebze.varlik.hierarchy.Room;
 import tr.gov.gebze.varlik.hierarchy.SubUnit;
 import tr.gov.gebze.varlik.movement.AssetMovement;
 import tr.gov.gebze.varlik.movement.MovementRepository;
@@ -35,7 +33,6 @@ import tr.gov.gebze.varlik.security.SecurityAuditService;
 @Service
 public class AssetService {
 
-    private static final Locale TR_LOCALE = Locale.forLanguageTag("tr-TR");
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final AssetRepository assetRepository;
@@ -610,9 +607,9 @@ public class AssetService {
             return Comparator.comparing((Asset a) -> a.acquisitionDate() == null ? "" : a.acquisitionDate()).reversed();
         }
         if ("name".equalsIgnoreCase(sortBy)) {
-            return Comparator.comparing(Asset::name, String.CASE_INSENSITIVE_ORDER);
+            return Comparator.comparing((Asset a) -> a.name() == null ? "" : a.name(), String.CASE_INSENSITIVE_ORDER);
         }
-        return Comparator.comparing(Asset::code);
+        return Comparator.comparing((Asset a) -> a.code() == null ? "" : a.code());
     }
 
     public static LocalDate parseDateSafe(String dateStr) {

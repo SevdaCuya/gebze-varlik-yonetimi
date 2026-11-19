@@ -1,12 +1,8 @@
 package tr.gov.gebze.varlik.asset;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -43,7 +39,6 @@ public class AssetController {
     private final TenantQueryScope tenantQueryScope;
     private final AssetLifecycleService assetLifecycleService;
     private final SecurityAuditService securityAuditService;
-    private final ObjectMapper objectMapper;
 
     public AssetController(
             AssetService assetService,
@@ -53,8 +48,7 @@ public class AssetController {
             AuthService authService,
             TenantQueryScope tenantQueryScope,
             AssetLifecycleService assetLifecycleService,
-            SecurityAuditService securityAuditService,
-            ObjectMapper objectMapper
+            SecurityAuditService securityAuditService
     ) {
         this.assetService = assetService;
         this.movementService = movementService;
@@ -64,7 +58,6 @@ public class AssetController {
         this.tenantQueryScope = tenantQueryScope;
         this.assetLifecycleService = assetLifecycleService;
         this.securityAuditService = securityAuditService;
-        this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -188,7 +181,7 @@ public class AssetController {
             @RequestHeader(value = "X-Auth-Token", required = false) String token,
             @RequestBody AssetRequest request
     ) {
-        UserSession session = authService.requireWriteAccess(token);
+        authService.requireWriteAccess(token);
         tenantQueryScope.validateAssetWriteAccess(null, request.departmentId());
         return assetService.create(request);
     }

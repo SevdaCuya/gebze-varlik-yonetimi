@@ -1,9 +1,6 @@
 package tr.gov.gebze.varlik.asset.bulkimport;
 
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -489,7 +486,7 @@ public class BulkImportService {
                 }
 
                 // Hata yoksa geçerli listesine ekle
-                if (!rowHasError) {
+                if (!rowHasError && code != null && name != null && catCode != null && deptCode != null && roomQr != null) {
                     validRows.add(new BulkImportRow(
                             rowNum,
                             code.trim(),
@@ -544,7 +541,7 @@ public class BulkImportService {
         BulkImportValidationResult validation = validateFile(file, username, userRole, userDepartmentId);
 
         if (!partialImportAllowed && validation.hasErrors()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
+            throw new ApiException(HttpStatus.valueOf(422),
                     String.format("Dosyada %d adet doğrulama hatası bulunmaktadır. Lütfen hataları düzeltiniz veya 'yalnızca geçerli satırları aktar' seçeneğini kullanınız.",
                             validation.invalidRowsCount()));
         }
