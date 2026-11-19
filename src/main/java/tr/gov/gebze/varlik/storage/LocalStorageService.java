@@ -109,7 +109,7 @@ public class LocalStorageService implements StorageService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz dosya adı.");
             }
 
-            Path file = this.rootLocation.resolve(storedFileName).normalize();
+            Path file = resolveFile(storedFileName);
             if (!file.startsWith(this.rootLocation)) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "Dizin dışı dosya erişimi engellendi.");
             }
@@ -129,7 +129,7 @@ public class LocalStorageService implements StorageService {
     public void delete(String storedFileName) {
         if (storedFileName == null || storedFileName.isBlank()) return;
         try {
-            Path file = this.rootLocation.resolve(storedFileName).normalize();
+            Path file = resolveFile(storedFileName);
             if (file.startsWith(this.rootLocation) && Files.exists(file)) {
                 Files.delete(file);
                 logger.info("Depolanan dosya silindi: {}", storedFileName);
@@ -137,6 +137,24 @@ public class LocalStorageService implements StorageService {
         } catch (Exception e) {
             logger.warn("Dosya silinirken hata: {} ({})", storedFileName, e.getMessage());
         }
+    }
+
+    private Path resolveFile(String storedFileName) {
+        Path direct = this.rootLocation.resolve(storedFileName).normalize();
+        if (Files.exists(direct)) {
+            return direct;
+        }
+        Path inSub = this.rootLocation.resolve("documents").resolve(storedFileName).normalize();
+        if (Files.exists(inSub)) {
+            return inSub;
+        }
+        try (var stream = Files.walk(this.rootLocation, 2)) {
+            var found = stream.filter(p -> p.getFileName() != null && p.getFileName().toString().equals(storedFileName)).findFirst();
+            if (found.isPresent()) {
+                return found.get().normalize();
+            }
+        } catch (IOException ignored) {}
+        return direct;
     }
 
     private void validateMagicBytes(MultipartFile file, String ext) throws IOException {

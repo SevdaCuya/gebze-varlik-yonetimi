@@ -352,9 +352,19 @@ public class EnterpriseController {
         else if (fn.endsWith(".png")) mediaType = MediaType.IMAGE_PNG;
         else if (fn.endsWith(".webp")) mediaType = MediaType.parseMediaType("image/webp");
 
+        String ext = "";
+        int dot = doc.fileName().lastIndexOf('.');
+        if (dot >= 0) {
+            ext = doc.fileName().substring(dot);
+        }
+        String cleanTitle = doc.title().replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (!cleanTitle.toLowerCase().endsWith(ext.toLowerCase())) {
+            cleanTitle += ext;
+        }
+
         return ResponseEntity.ok()
                 .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + doc.title().replaceAll("[^a-zA-Z0-9._-]", "_") + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + cleanTitle + "\"")
                 .body(resource);
     }
 
