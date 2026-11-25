@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -77,5 +78,20 @@ public class WebhookController {
     @PostMapping("/{id}/test")
     public Map<String, Object> testPing(@PathVariable Long id) {
         return webhookService.testPing(id);
+    }
+
+    @PostMapping("/mock-receiver")
+    public Map<String, Object> mockEbysReceiver(
+            @RequestHeader(value = "X-Gebze-Event", defaultValue = "UNKNOWN") String eventType,
+            @RequestHeader(value = "X-Gebze-Signature", defaultValue = "") String signature,
+            @RequestBody(required = false) String rawPayload
+    ) {
+        return Map.of(
+                "status", "EBYS_ERP_ACK_OK",
+                "receivedEvent", eventType,
+                "signatureVerified", signature.startsWith("sha256="),
+                "payloadBytes", rawPayload != null ? rawPayload.length() : 0,
+                "message", "Gebze Belediyesi Yerel EBYS/ERP Simülasyon Alıcısı bildirimi başarıyla teslim aldı."
+        );
     }
 }

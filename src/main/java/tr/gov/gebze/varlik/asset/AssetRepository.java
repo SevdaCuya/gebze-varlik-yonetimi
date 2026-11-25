@@ -20,10 +20,16 @@ public class AssetRepository {
 
     private final JdbcClient jdbcClient;
     private final TenantQueryScope tenantQueryScope;
+    private final AssetComponentRepository assetComponentRepository;
 
-    public AssetRepository(JdbcClient jdbcClient, TenantQueryScope tenantQueryScope) {
+    public AssetRepository(
+            JdbcClient jdbcClient,
+            TenantQueryScope tenantQueryScope,
+            AssetComponentRepository assetComponentRepository
+    ) {
         this.jdbcClient = jdbcClient;
         this.tenantQueryScope = tenantQueryScope;
+        this.assetComponentRepository = assetComponentRepository;
     }
 
     public PageResponse<Asset> findPage(
@@ -67,13 +73,19 @@ public class AssetRepository {
                    OR a.brand_model LIKE ?
                    OR a.serial_number LIKE ?
                    OR a.tif_code LIKE ?
+                   OR a.assignee_name LIKE ?
                    OR d.name LIKE ?
                    OR b.name LIKE ?
                    OR r.name LIKE ?
                    OR r.room_number LIKE ?
-                   OR c.name LIKE ?)
+                   OR c.name LIKE ?
+                   OR EXISTS (
+                       SELECT 1 FROM asset_components ac
+                       WHERE ac.asset_id = a.id
+                         AND (ac.component_name LIKE ? OR ac.serial_number LIKE ? OR ac.brand_model LIKE ?)
+                   ))
             """);
-            for (int i = 0; i < 11; i++) {
+            for (int i = 0; i < 15; i++) {
                 params.add(q);
             }
         }
@@ -256,13 +268,19 @@ public class AssetRepository {
                    OR a.brand_model LIKE ?
                    OR a.serial_number LIKE ?
                    OR a.tif_code LIKE ?
+                   OR a.assignee_name LIKE ?
                    OR d.name LIKE ?
                    OR b.name LIKE ?
                    OR r.name LIKE ?
                    OR r.room_number LIKE ?
-                   OR c.name LIKE ?)
+                   OR c.name LIKE ?
+                   OR EXISTS (
+                       SELECT 1 FROM asset_components ac
+                       WHERE ac.asset_id = a.id
+                         AND (ac.component_name LIKE ? OR ac.serial_number LIKE ? OR ac.brand_model LIKE ?)
+                   ))
             """);
-            for (int i = 0; i < 11; i++) {
+            for (int i = 0; i < 15; i++) {
                 params.add(q);
             }
         }
@@ -701,6 +719,9 @@ public class AssetRepository {
                 rs.getString("description")
         )).list();
 
+        List<AssetComponent> components = assetComponentRepository.findByAssetId(id);
+        List<AssetComponentHistory> componentHistory = assetComponentRepository.findHistoryByAssetId(id);
+
         return Optional.of(new AssetDossier(
                 (Long) a.get("id"),
                 (String) a.get("code"),
@@ -726,6 +747,8 @@ public class AssetRepository {
                 maintenances,
                 auditScans,
                 auditLogs,
+                components,
+                componentHistory,
                 "Taslak şablon; format ve hesap kodları Taşınır Kayıt Yetkilisi onayına tabidir."
         ));
     }

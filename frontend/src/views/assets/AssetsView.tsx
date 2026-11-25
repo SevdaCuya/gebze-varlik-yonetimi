@@ -100,6 +100,21 @@ export const AssetsView: React.FC = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [assetToEdit, setAssetToEdit] = useState<Asset | null>(null);
 
+  // TopBar veya Ctrl+K Komut Paletinden gelen ?new=1 veya ?openAssetId= parametreleriyle otomatik açılış
+  useEffect(() => {
+    if (searchParams.get('new') === '1' && canWrite) {
+      setAssetToEdit(null);
+      setIsFormOpen(true);
+      updateParams({ new: undefined });
+    }
+    const openId = searchParams.get('openAssetId');
+    if (openId && !Number.isNaN(Number(openId))) {
+      setSelectedAssetIdForDetail(Number(openId));
+      setIsDetailOpen(true);
+      updateParams({ openAssetId: undefined });
+    }
+  }, [searchParams, canWrite]);
+
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [assetToTransfer, setAssetToTransfer] = useState<Asset | null>(null);
 
@@ -452,29 +467,29 @@ export const AssetsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+    <div className="space-y-3">
+      {/* Compact Application Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
             Demirbaş ve Varlık Envanteri
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Gebze Belediyesi kurumsal taşınır demirbaş kayıtları ve 11 durumlu yaşam döngüsü yönetimi
-          </p>
+          </h2>
+          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-mono font-bold tabular-nums shrink-0">
+            {total > 10000 ? '10.000+' : total} kayıt
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             id="btn-export-assets-csv"
             data-action="export-assets-csv"
             onClick={handleExportCsv}
-            className="inline-flex items-center px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold hover:bg-slate-50 shadow-xs transition-all shrink-0"
+            className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-50 transition-colors shrink-0"
             title="Filtrelenmiş varlıkları CSV (Excel) formatında indir"
           >
-            <Download className="w-4 h-4 mr-2 text-blue-600" />
-            CSV Dışa Aktar
+            <Download className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
+            CSV Aktar
           </button>
 
           {(user?.role === 'ADMIN' || user?.role === 'DEPT_MANAGER') && (
@@ -483,10 +498,10 @@ export const AssetsView: React.FC = () => {
               id="btn-open-bulk-import"
               data-action="open-bulk-import"
               onClick={() => setIsBulkImportOpen(true)}
-              className="inline-flex items-center px-3.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold hover:bg-slate-50 shadow-xs transition-all shrink-0"
+              className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-50 transition-colors shrink-0"
             >
-              <FileSpreadsheet className="w-4 h-4 mr-2 text-emerald-600" />
-              Excel ile Toplu Aktar
+              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+              Toplu Excel
             </button>
           )}
 
@@ -498,9 +513,9 @@ export const AssetsView: React.FC = () => {
                 setAssetToEdit(null);
                 setIsFormOpen(true);
               }}
-              className="inline-flex items-center px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white text-xs sm:text-sm font-semibold hover:from-blue-700 hover:to-blue-800 shadow-sm transition-all shrink-0"
+              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs transition-colors shrink-0"
             >
-              <Plus className="w-4 h-4 mr-2" />
+              <Plus className="w-3.5 h-3.5 mr-1.5" />
               Yeni Varlık Ekle
             </button>
           )}
@@ -508,7 +523,7 @@ export const AssetsView: React.FC = () => {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+      <div className="bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Global Search */}
           <div className="relative">

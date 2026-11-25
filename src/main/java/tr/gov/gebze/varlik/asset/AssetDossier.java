@@ -32,6 +32,10 @@ public record AssetDossier(
         List<DossierAuditScanItem> auditScans,
         List<DossierAuditLogItem> auditLogs,
 
+        // Alt Bileşenler ve Yükseltme Geçmişi
+        List<AssetComponent> components,
+        List<AssetComponentHistory> componentHistory,
+
         // Hukuki Dipnot
         String legalDisclaimer
 ) {

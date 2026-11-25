@@ -1,18 +1,57 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { enterpriseService } from '../../services/enterpriseService';
+import { hierarchyService } from '../../services/hierarchyService';
+import { tasinirCodeService } from '../../services/tasinirCodeService';
 import { formatCurrency } from '../../components/common/formatters';
+import { Modal } from '../../components/common/Modal';
+import { AsyncSearchSelect, AsyncSearchSelectItem } from '../../components/common/AsyncSearchSelect';
+import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../context/ToastContext';
+import { ProcurementOrder } from '../../types/procurement';
 import {
   ShoppingCart,
   Search,
   RefreshCw,
   CheckCircle2,
   Clock,
+  Plus,
+  Landmark,
+  Download,
+  FileCheck2,
+  BookCheck,
 } from 'lucide-react';
 
 export const ProcurementView: React.FC = () => {
+  const { canWrite } = useAuth();
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [activeTab, setActiveTab] = useState<'orders' | 'accounting'>('orders');
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  // Create Order Modal state
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDeptId, setNewDeptId] = useState<string>('');
+  const [newType, setNewType] = useState('Doğrudan Temin (4734 / 22-d)');
+  const [newSupplier, setNewSupplier] = useState('DMO (Devlet Malzeme Ofisi)');
+  const [newBudget, setNewBudget] = useState<number>(0);
+  const [newDesc, setNewDesc] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Receive & Post to Accounting Modal state
+  const [orderToReceive, setOrderToReceive] = useState<ProcurementOrder | null>(null);
+  const [recAmount, setRecAmount] = useState<number>(0);
+  const [recTifCode, setRecTifCode] = useState('255.02.05.01');
+  const [recInvoiceNo, setRecInvoiceNo] = useState('');
+  const [recNotes, setRecNotes] = useState('');
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: hierarchyService.getDepartments,
+  });
 
   const {
     data: ordersData,
@@ -25,20 +64,33 @@ export const ProcurementView: React.FC = () => {
   });
   const orders = ordersData?.items || [];
 
+  const { data: accounting, isLoading: isAccLoading } = useQuery({
+    queryKey: ['procurement-accounting'],
+    queryFn: enterpriseService.getAccountingSummary,
+  });
+
+  const loadTasinirOptions = async (q: string): Promise<AsyncSearchSelectItem[]> => {
+    const res = await tasinirCodeService.search({ q: q || undefined, size: 12 });
+    return res.items.map((tc) => ({
+      id: tc.fullCode,
+      label: `${tc.fullCode} — ${tc.name}`,
+      subLabel: tc.fullPath || tc.accountGroup,
+      badge: tc.accountCode,
+    }));
+  };
+
   // KPIs
   const kpis = useMemo(() => {
     const total = orders.length;
     const delivered = orders.filter((o) => o.status === 'TESLIM_ALINDI').length;
-    const pending = orders.filter((o) => o.status === 'TALEP_EDILDI' || o.status === 'ONAYLANDI').length;
+    const pending = orders.filter((o) => o.status !== 'TESLIM_ALINDI').length;
     const totalBudget = orders.reduce((sum, o) => sum + (o.finalAmount || o.estimatedBudget || 0), 0);
     return { total, delivered, pending, totalBudget };
   }, [orders]);
 
-  // Filtered dataset
   const filteredData = useMemo(() => {
     return orders.filter((item) => {
       if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-
       if (!globalFilter) return true;
       const q = globalFilter.toLowerCase();
       return (
@@ -51,198 +103,559 @@ export const ProcurementView: React.FC = () => {
     });
   }, [orders, statusFilter, globalFilter]);
 
+  const handleCreateOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) {
+      showToast('Lütfen satın alma talep başlığını giriniz.', 'warning');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const res = await enterpriseService.createProcurementOrder({
+        title: newTitle.trim(),
+        departmentId: newDeptId ? Number(newDeptId) : undefined,
+        procurementType: newType,
+        supplierName: newSupplier.trim(),
+        estimatedBudget: newBudget,
+        description: newDesc.trim(),
+      });
+      showToast(`${res.orderNo} nolu satın alma talebi oluşturuldu.`);
+      setIsCreateOpen(false);
+      setNewTitle('');
+      setNewBudget(0);
+      setNewDesc('');
+      queryClient.invalidateQueries({ queryKey: ['procurement'] });
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Talep oluşturulamadı.', 'warning');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const openReceiveModal = (order: ProcurementOrder) => {
+    setOrderToReceive(order);
+    setRecAmount(order.finalAmount || order.estimatedBudget || 0);
+    setRecTifCode('255.02.05.01');
+    setRecInvoiceNo(`FTR-2026-${String(Date.now()).slice(-6)}`);
+    setRecNotes('');
+  };
+
+  const handleReceiveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orderToReceive) return;
+    setIsSaving(true);
+    try {
+      const res = await enterpriseService.receiveProcurementOrder(orderToReceive.id, {
+        finalAmount: recAmount,
+        tifAccountCode: recTifCode,
+        invoiceNo: recInvoiceNo,
+        notes: recNotes,
+      });
+      showToast(
+        `${orderToReceive.orderNo} teslim alındı ve ${res.voucherNo} nolu 5018/MYS Muhasebe Yevmiye Fişi oluşturuldu.`
+      );
+      setOrderToReceive(null);
+      queryClient.invalidateQueries({ queryKey: ['procurement'] });
+      queryClient.invalidateQueries({ queryKey: ['procurement-accounting'] });
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Muhasebeleştirme hatası.', 'warning');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <ShoppingCart className="w-6 h-6 text-indigo-600" />
-            Satın Alma & Tedarik Süreçleri
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Müdürlüklerin demirbaş alım talepleri, doğrudan temin/ihale sözleşmeleri ve kesin kabul süreçleri.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isRefetching}
-          className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors self-start sm:self-auto"
-          title="Yenile"
-        >
-          <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Tedarik</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total} Sipariş</div>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
-          <div className="text-xs font-semibold text-amber-600 uppercase tracking-wider flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-amber-500" />
-            Süreç Devam Eden
-          </div>
-          <div className="text-2xl font-bold text-amber-700 mt-1">{kpis.pending}</div>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
-          <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wider flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-            Teslim Alınanlar
-          </div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1">{kpis.delivered}</div>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 shadow-xs">
-          <div className="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Toplam Tedarik Bütçesi</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(kpis.totalBudget)}</div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            id="procurement-search"
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="Sipariş no, başlık, firma veya müdürlük ara..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
-
-        <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
+    <div className="space-y-3.5">
+      {/* Compact App Toolbar & Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors ${
-              statusFilter === 'ALL' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            onClick={() => setActiveTab('orders')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              activeTab === 'orders'
+                ? 'bg-teal-600 text-white shadow-2xs'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
             }`}
           >
-            Tümü
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Satın Alma & İhale Talepleri ({orders.length})
           </button>
+
           <button
             type="button"
-            onClick={() => setStatusFilter('TESLIM_ALINDI')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors ${
-              statusFilter === 'TESLIM_ALINDI' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            onClick={() => setActiveTab('accounting')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              activeTab === 'accounting'
+                ? 'bg-teal-600 text-white shadow-2xs'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
             }`}
           >
-            Teslim Alınanlar
+            <Landmark className="w-3.5 h-3.5" />
+            Muhasebe Entegrasyonu (MYS / 5018) ({accounting?.vouchers?.length || 0})
           </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {activeTab === 'accounting' && (
+            <button
+              type="button"
+              onClick={() => window.open('/api/procurement/accounting-export', '_blank')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 text-xs font-semibold"
+            >
+              <Download className="w-3.5 h-3.5 text-teal-600" />
+              MYS / Muhasebe CSV
+            </button>
+          )}
+
+          {canWrite && activeTab === 'orders' && (
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yeni Satın Alma Talebi
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => setStatusFilter('SIPARIS_VERILDI')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors ${
-              statusFilter === 'SIPARIS_VERILDI' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
-            }`}
+            onClick={() => {
+              refetch();
+              queryClient.invalidateQueries({ queryKey: ['procurement-accounting'] });
+            }}
+            disabled={isRefetching}
+            className="p-1.5 text-slate-600 hover:text-teal-700 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+            title="Yenile"
           >
-            Sipariş Verilenler
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('TALEP_EDILDI')}
-            className={`px-3 py-1 rounded-md font-medium transition-colors ${
-              statusFilter === 'TALEP_EDILDI' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            Talepler
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefetching ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-slate-500">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-600 mb-2" />
-            <span>Satın alma siparişleri yükleniyor...</span>
+      {activeTab === 'orders' ? (
+        <div className="space-y-3">
+          {/* KPI Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-blue-600">
+              <div className="text-[10.5px] font-bold text-slate-500 uppercase">Toplam Tedarik</div>
+              <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                {kpis.total} Sipariş
+              </div>
+            </div>
+            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-amber-500">
+              <div className="text-[10.5px] font-bold text-amber-600 uppercase flex items-center gap-1">
+                <Clock className="w-3 h-3" /> Süreç Devam Eden
+              </div>
+              <div className="text-xl font-extrabold text-amber-700 mt-0.5 tabular-nums">{kpis.pending}</div>
+            </div>
+            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-emerald-500">
+              <div className="text-[10.5px] font-bold text-emerald-600 uppercase flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" /> Teslim & Muhasebeleşen
+              </div>
+              <div className="text-xl font-extrabold text-emerald-700 mt-0.5 tabular-nums">{kpis.delivered}</div>
+            </div>
+            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-indigo-500">
+              <div className="text-[10.5px] font-bold text-indigo-600 uppercase">Toplam Tedarik Bütçesi</div>
+              <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                {formatCurrency(kpis.totalBudget)}
+              </div>
+            </div>
           </div>
-        ) : filteredData.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">
-            Filtrelere uygun satın alma veya tedarik kaydı bulunamadı.
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-[calc(100vh-270px)] overflow-y-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
-                <tr>
-                  <th className="px-4 py-3">Sipariş No</th>
-                  <th className="px-4 py-3">Talep / İhale Başlığı</th>
-                  <th className="px-4 py-3">Tedarik Türü</th>
-                  <th className="px-4 py-3">Tedarikçi Firma</th>
-                  <th className="px-4 py-3">Talep Eden Birim</th>
-                  <th className="px-4 py-3 text-right">Tutar / Bütçe</th>
-                  <th className="px-4 py-3">Durum</th>
-                  <th className="px-4 py-3">Tarih</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredData.map((o) => {
-                  const isDelivered = o.status === 'TESLIM_ALINDI';
-                  const isOrdered = o.status === 'SIPARIS_VERILDI';
 
-                  return (
-                    <tr key={o.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-4 py-3 font-mono font-bold text-indigo-700 bg-indigo-50/40">
-                        {o.orderNo}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{o.title}</div>
-                        {o.description && (
-                          <div className="text-slate-500 text-[11px] line-clamp-1">{o.description}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]">
-                          {o.procurementType}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-800">
-                        {o.supplierName || '—'}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        <div>{o.departmentName || '—'}</div>
-                        <div className="text-slate-400 text-[11px]">Talep: {o.requestedBy}</div>
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900">
-                        {formatCurrency(o.finalAmount || o.estimatedBudget)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                            isDelivered
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : isOrdered
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
-                        >
-                          {isDelivered ? (
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          ) : (
-                            <Clock className="w-3 h-3 text-amber-600" />
-                          )}
-                          {o.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-500 font-mono text-[11px]">
-                        <div>Sipariş: {o.orderDate}</div>
-                        {o.deliveryDate && <div>Teslim: {o.deliveryDate}</div>}
-                      </td>
+          {/* Filters */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                id="procurement-search"
+                value={globalFilter}
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                placeholder="Sipariş no, başlık, firma veya müdürlük ara..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              />
+            </div>
+
+            <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
+              {['ALL', 'TESLIM_ALINDI', 'SIPARIS_VERILDI', 'TALEP_EDILDI'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    statusFilter === st
+                      ? 'bg-teal-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {st === 'ALL'
+                    ? 'Tümü'
+                    : st === 'TESLIM_ALINDI'
+                    ? 'Teslim Alınanlar'
+                    : st === 'SIPARIS_VERILDI'
+                    ? 'Sipariş Verilenler'
+                    : 'Talepler'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Orders Table */}
+          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+            {isLoading ? (
+              <div className="p-10 text-center text-slate-500 text-xs">Satın alma siparişleri yükleniyor...</div>
+            ) : filteredData.length === 0 ? (
+              <div className="p-10 text-center text-slate-500 text-xs">Kayıt bulunamadı.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="px-3 py-2.5">Sipariş No</th>
+                      <th className="px-3 py-2.5">Talep / İhale Başlığı</th>
+                      <th className="px-3 py-2.5">Tedarik Türü</th>
+                      <th className="px-3 py-2.5">Tedarikçi Firma</th>
+                      <th className="px-3 py-2.5">Talep Eden Birim</th>
+                      <th className="px-3 py-2.5 text-right">Tutar</th>
+                      <th className="px-3 py-2.5 text-center">Durum</th>
+                      <th className="px-3 py-2.5 text-right">İşlem</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredData.map((order) => (
+                      <tr key={order.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                        <td className="px-3 py-2.5 font-mono font-bold text-teal-700 whitespace-nowrap">
+                          {order.orderNo}
+                        </td>
+                        <td className="px-3 py-2.5 font-semibold text-slate-900 dark:text-slate-100 max-w-xs truncate">
+                          {order.title}
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap text-[11px]">{order.procurementType}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">{order.supplierName}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">{order.departmentName}</td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                          {formatCurrency(order.finalAmount || order.estimatedBudget)}
+                        </td>
+                        <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              order.status === 'TESLIM_ALINDI'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : order.status === 'SIPARIS_VERILDI'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {order.status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          {order.status !== 'TESLIM_ALINDI' && canWrite ? (
+                            <button
+                              type="button"
+                              onClick={() => openReceiveModal(order)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold"
+                            >
+                              <FileCheck2 className="w-3.5 h-3.5" />
+                              Teslim Al & Muhasebeleştir
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-semibold">
+                              <BookCheck className="w-3.5 h-3.5" /> MYS İşlendi
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
+        </div>
+      ) : (
+        /* TAB 2: MUHASEBE ENTEGRASYONU (MYS / 5018 MİZAN & YEVMİYE FİŞLERİ) */
+        <div className="space-y-3.5">
+          {/* 5018 Hesap Planı Mizan Özeti */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {(accounting?.balances || []).map((b) => (
+              <div
+                key={b.accountCode}
+                className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-teal-600"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-extrabold text-teal-700 dark:text-teal-400">
+                    HESAP {b.accountCode}
+                  </span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600">
+                    {b.assetCount.toLocaleString('tr-TR')} varlık
+                  </span>
+                </div>
+                <div className="text-lg font-extrabold text-slate-900 dark:text-white font-mono mt-1 tabular-nums">
+                  {formatCurrency(b.totalBookValue)}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={b.accountTitle}>
+                  {b.accountTitle}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* MYS Yevmiye Fişleri Tablosu */}
+          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
+                  5018 / MYS Muhasebe Yevmiye ve Taşınır Entegrasyon Fişleri
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Teslim alınan satın alma siparişlerinin Borç (150/253/254/255) — Alacak (320.01 Satıcılar) yevmiye mutabakat kayıtları
+                </p>
+              </div>
+              <span className="text-xs font-mono font-bold text-teal-700">
+                Toplam Fiş: {formatCurrency(accounting?.totalVouchersAmount || 0)}
+              </span>
+            </div>
+
+            {isAccLoading ? (
+              <div className="p-8 text-center text-xs text-slate-500">Muhasebe kayıtları yükleniyor...</div>
+            ) : (accounting?.vouchers || []).length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">Henüz muhasebeleştirilmiş fiş bulunmuyor.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="px-3 py-2">Yevmiye Fiş No</th>
+                      <th className="px-3 py-2">Resmi Taşınır Kodu</th>
+                      <th className="px-3 py-2">Borç / Alacak Hesap Eşleşmesi</th>
+                      <th className="px-3 py-2">Tedarikçi & Fatura No</th>
+                      <th className="px-3 py-2 text-right">Tutar</th>
+                      <th className="px-3 py-2 text-center">MYS Durum</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {(accounting?.vouchers || []).map((v) => (
+                      <tr key={v.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          <div className="font-mono font-bold text-indigo-700">{v.voucherNo}</div>
+                          <div className="text-[10px] text-slate-400">{v.createdAt}</div>
+                        </td>
+                        <td className="px-3 py-2 font-mono font-bold text-teal-700 whitespace-nowrap">
+                          {v.tifAccountCode}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="font-semibold text-emerald-800 text-[11px]">B: {v.debitAccount}</div>
+                          <div className="text-slate-500 text-[11px]">A: {v.creditAccount}</div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="font-medium text-slate-800 dark:text-slate-200">{v.supplierName}</div>
+                          <div className="text-[10.5px] font-mono text-slate-500">Fatura: {v.invoiceNo || '-'}</div>
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                          {formatCurrency(v.amount)}
+                        </td>
+                        <td className="px-3 py-2 text-center whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            MYS ONAYLI
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal 1: Yeni Satın Alma Talebi Oluştur */}
+      <Modal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title="Yeni Satın Alma / İhale Talebi Oluştur"
+        maxWidth="lg"
+      >
+        <form onSubmit={handleCreateOrder} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Talep / Alım Başlığı *</label>
+            <input
+              type="text"
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Örn: Bilgi İşlem Müdürlüğü 25 Adet Kurumsal Laptop Alımı"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Talep Eden Müdürlük</label>
+              <select
+                value={newDeptId}
+                onChange={(e) => setNewDeptId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+              >
+                <option value="">Müdürlük Seçin...</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">4734 Tedarik Usulü</label>
+              <select
+                value={newType}
+                onChange={(e) => setNewType(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+              >
+                <option value="Doğrudan Temin (4734 / 22-d)">Doğrudan Temin (4734 / 22-d)</option>
+                <option value="DMO Katalog Alımı">DMO Katalog Alımı</option>
+                <option value="Açık İhale Usulü (4734 / 19)">Açık İhale Usulü (4734 / 19)</option>
+                <option value="Pazarlık Usulü (4734 / 21)">Pazarlık Usulü (4734 / 21)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Tedarikçi Firma</label>
+              <input
+                type="text"
+                value={newSupplier}
+                onChange={(e) => setNewSupplier(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Yaklaşık Maliyet / Bütçe (TL)</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={newBudget}
+                onChange={(e) => setNewBudget(Number(e.target.value) || 0)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Teknik Şartname / Açıklama</label>
+            <textarea
+              rows={2}
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(false)}
+              className="px-3.5 py-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold"
+            >
+              {isSaving ? 'Kaydediliyor...' : 'Satın Alma Talebini Kaydet'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal 2: Teslim Al & 5018 MYS Muhasebeleştir */}
+      <Modal
+        isOpen={Boolean(orderToReceive)}
+        onClose={() => setOrderToReceive(null)}
+        title={`Kesin Kabul & Muhasebeleştir (${orderToReceive?.orderNo || ''})`}
+        maxWidth="lg"
+      >
+        {orderToReceive && (
+          <form onSubmit={handleReceiveSubmit} className="space-y-3.5 text-xs">
+            <div className="p-3 bg-teal-50 border border-teal-200 rounded-lg text-teal-950">
+              <strong>{orderToReceive.title}</strong> — {orderToReceive.supplierName}
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Resmi Taşınır (TİF / 5018) Borç Hesap Kodu *
+              </label>
+              <AsyncSearchSelect
+                placeholder="Resmi Taşınır Kodu seçin (150 / 253 / 254 / 255)..."
+                searchPlaceholder="Kod veya malzeme adı yazın..."
+                value={recTifCode}
+                loadOptions={loadTasinirOptions}
+                onChange={(val) => setRecTifCode(val ? String(val) : '255.02.05.01')}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Fatura Numarası *</label>
+                <input
+                  type="text"
+                  required
+                  value={recInvoiceNo}
+                  onChange={(e) => setRecInvoiceNo(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Kesin Fatura Tutarı (TL) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                  value={recAmount}
+                  onChange={(e) => setRecAmount(Number(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Yevmiye / Muayene Kabul Notu</label>
+              <input
+                type="text"
+                value={recNotes}
+                onChange={(e) => setRecNotes(e.target.value)}
+                placeholder="Muayene kabul komisyonu onayı ile teslim alındı..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-300"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setOrderToReceive(null)}
+                className="px-3.5 py-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              >
+                İptal
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              >
+                {isSaving ? 'Muhasebeleştiriliyor...' : 'Teslim Al & MYS Fişi Oluştur'}
+              </button>
+            </div>
+          </form>
         )}
-      </div>
+      </Modal>
     </div>
   );
 };

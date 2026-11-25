@@ -32,9 +32,11 @@ const MaintenancesView = lazy(() => import('../views/maintenances/MaintenancesVi
 const StockView = lazy(() => import('../views/stock/StockView').then((m) => ({ default: m.StockView })));
 const FleetView = lazy(() => import('../views/fleet/FleetView').then((m) => ({ default: m.FleetView })));
 const ProcurementView = lazy(() => import('../views/procurement/ProcurementView').then((m) => ({ default: m.ProcurementView })));
+const OmisTasinirView = lazy(() => import('../views/omis/OmisTasinirView').then((m) => ({ default: m.OmisTasinirView })));
 const CountingView = lazy(() => import('../views/counting/CountingView').then((m) => ({ default: m.CountingView })));
 const ApprovalsView = lazy(() => import('../views/approvals/ApprovalsView').then((m) => ({ default: m.ApprovalsView })));
 const RealEstatesView = lazy(() => import('../views/realestate/RealEstatesView').then((m) => ({ default: m.RealEstatesView })));
+const UrbanCbsView = lazy(() => import('../views/urban/UrbanCbsView').then((m) => ({ default: m.UrbanCbsView })));
 const AuditLogsView = lazy(() => import('../views/audit/AuditLogsView').then((m) => ({ default: m.AuditLogsView })));
 const UsersView = lazy(() => import('../views/users/UsersView').then((m) => ({ default: m.UsersView })));
 const SettingsView = lazy(() => import('../views/settings/SettingsView').then((m) => ({ default: m.SettingsView })));
@@ -184,6 +186,15 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+      // OMİS E-Taşınır & Resmi Defterler (Örnek-1, 2, 7, 8, 14)
+      {
+        path: PATHS.OMIS.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <OmisTasinirView />
+          </Suspense>
+        ),
+      },
       // Counting (R4)
       {
         path: PATHS.COUNTING.replace('/', ''),
@@ -219,6 +230,15 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <RealEstatesView />
+          </Suspense>
+        ),
+      },
+      // 8.2. CBS Harita, Altyapı & Alo 153 / CİMER
+      {
+        path: PATHS.CBS_URBAN.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <UrbanCbsView />
           </Suspense>
         ),
       },

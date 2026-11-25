@@ -8,6 +8,10 @@ import {
   TransitionRequest,
   AssetDetailResponse,
   AssetDossier,
+  AssetComponent,
+  AssetComponentHistory,
+  AssetComponentRequest,
+  AssetComponentUpgradeRequest,
 } from '../types/asset';
 
 export interface AssetQueryParams {
@@ -98,6 +102,44 @@ export const assetService = {
 
   getAssetDossier: (id: number): Promise<AssetDossier> => {
     return apiRequest<AssetDossier>(`${API_ENDPOINTS.ASSETS}/${id}/dossier`);
+  },
+
+  getComponents: (id: number): Promise<{ components: AssetComponent[]; history: AssetComponentHistory[] }> => {
+    return apiRequest<{ components: AssetComponent[]; history: AssetComponentHistory[] }>(
+      `${API_ENDPOINTS.ASSETS}/${id}/components`
+    );
+  },
+
+  addComponent: (id: number, data: AssetComponentRequest): Promise<AssetComponent> => {
+    return apiRequest<AssetComponent>(`${API_ENDPOINTS.ASSETS}/${id}/components`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  upgradeComponent: (
+    id: number,
+    componentId: number,
+    data: AssetComponentUpgradeRequest
+  ): Promise<AssetComponent> => {
+    return apiRequest<AssetComponent>(`${API_ENDPOINTS.ASSETS}/${id}/components/${componentId}/upgrade`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  removeComponent: (
+    id: number,
+    componentId: number,
+    data: { disposition: string; reason?: string }
+  ): Promise<{ success: boolean; removedComponentId: number }> => {
+    return apiRequest<{ success: boolean; removedComponentId: number }>(
+      `${API_ENDPOINTS.ASSETS}/${id}/components/${componentId}/remove`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    );
   },
 
   getExportUrl: (params?: AssetQueryParams, format = 'csv'): string => {

@@ -141,7 +141,7 @@ public class WebhookService {
                 .param("events", subscribedEvents.trim().toUpperCase())
                 .param("desc", description != null ? description.trim() : null)
                 .param("user", createdBy)
-                .update(keyHolder, "id");
+                .update(keyHolder, new String[]{"ID"});
 
         Number key = keyHolder.getKey();
         Long newId = key != null ? key.longValue() : jdbcClient.sql("SELECT MAX(id) FROM webhook_subscriptions").query(Long.class).single();
@@ -262,8 +262,9 @@ public class WebhookService {
                 responseBody = responseBody.substring(0, 900) + "...";
             isSuccess = statusCode >= 200 && statusCode < 300;
         } catch (Exception ex) {
-            statusCode = 500;
-            responseBody = "İletişim hatası: " + ex.getMessage();
+            statusCode = 502;
+            String errDetail = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+            responseBody = "Hedef dış sunucuya ulaşılamadı (" + sub.targetUrl() + "): " + errDetail;
             if (responseBody.length() > 900)
                 responseBody = responseBody.substring(0, 900);
             isSuccess = false;
@@ -306,6 +307,7 @@ public class WebhookService {
                 "success", isSuccess,
                 "statusCode", statusCode,
                 "durationMs", duration,
+                "message", responseBody,
                 "response", responseBody,
                 "signatureSent", "sha256=" + signature);
     }

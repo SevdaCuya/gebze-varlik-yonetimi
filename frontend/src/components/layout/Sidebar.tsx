@@ -23,7 +23,10 @@ import {
   ShieldAlert,
   UserCog,
   Settings,
+  MapPin,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { PATHS } from '../../router/paths';
@@ -45,19 +48,26 @@ interface NavGroup {
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
+  onClose,
+  collapsed,
+  onToggleCollapse,
+}) => {
   const { user } = useAuth();
   const role = user?.role || 'VIEWER';
 
   const groups: NavGroup[] = [
     {
-      label: '📌 GENEL BAKIŞ',
+      label: 'GENEL BAKIŞ',
       items: [
         { name: 'Ana Ekran', path: PATHS.DASHBOARD, icon: <LayoutDashboard className="w-4 h-4" /> },
         {
-          name: 'Kurumsal & Fiziksel Ağaç',
+          name: 'Kurumsal Ağaç',
           path: PATHS.TREE,
           icon: <Network className="w-4 h-4" />,
           forbiddenRoles: ['STAFF'],
@@ -65,31 +75,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       ],
     },
     {
-      label: '🏛️ KURUMSAL YAPI',
+      label: 'KURUMSAL YAPI',
       items: [
         { name: 'Binalar & Odalar', path: PATHS.LOCATIONS, icon: <Building2 className="w-4 h-4" /> },
-        { name: 'Taşınmaz Yönetimi (Tapu/2886)', path: PATHS.REAL_ESTATES, icon: <Building className="w-4 h-4" /> },
+        { name: 'Taşınmazlar (2886)', path: PATHS.REAL_ESTATES, icon: <Building className="w-4 h-4" /> },
+        { name: 'CBS Harita & Alo 153', path: PATHS.CBS_URBAN, icon: <MapPin className="w-4 h-4" /> },
         { name: 'Müdürlükler', path: PATHS.DEPARTMENTS, icon: <Landmark className="w-4 h-4" /> },
-        { name: 'Personel Yönetimi', path: PATHS.PERSONNEL, icon: <Users className="w-4 h-4" /> },
+        { name: 'Personel', path: PATHS.PERSONNEL, icon: <Users className="w-4 h-4" /> },
       ],
     },
     {
-      label: '📦 DEMİRBAŞ & VARLIK',
+      label: 'DEMİRBAŞ & VARLIK',
       items: [
-        { name: 'Varlıklar', path: PATHS.ASSETS, icon: <Package className="w-4 h-4" /> },
+        { name: 'Varlık Envanteri', path: PATHS.ASSETS, icon: <Package className="w-4 h-4" /> },
+        { name: 'OMİS E-Taşınır & Defterler', path: PATHS.OMIS, icon: <ClipboardCheck className="w-4 h-4" /> },
         { name: 'Kategoriler', path: PATHS.CATEGORIES, icon: <Tags className="w-4 h-4" /> },
-        { name: 'Zimmet', path: PATHS.ASSIGNMENTS, icon: <Handshake className="w-4 h-4" /> },
+        { name: 'Zimmet İşlemleri', path: PATHS.ASSIGNMENTS, icon: <Handshake className="w-4 h-4" /> },
         {
           name: 'Bakım & Onarım',
           path: PATHS.MAINTENANCES,
           icon: <Wrench className="w-4 h-4" />,
           forbiddenRoles: ['STAFF'],
         },
-        { name: 'Hareketler & Transfer', path: PATHS.MOVEMENTS, icon: <History className="w-4 h-4" /> },
+        { name: 'Hareket & Transfer', path: PATHS.MOVEMENTS, icon: <History className="w-4 h-4" /> },
       ],
     },
     {
-      label: '🏬 LOJİSTİK & FİLO',
+      label: 'LOJİSTİK & FİLO',
       items: [
         {
           name: 'Depo & Stok',
@@ -104,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           forbiddenRoles: ['STAFF'],
         },
         {
-          name: 'Satın Alma & Tedarik',
+          name: 'Satın Alma',
           path: PATHS.PROCUREMENT,
           icon: <ShoppingCart className="w-4 h-4" />,
           forbiddenRoles: ['STAFF'],
@@ -112,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       ],
     },
     {
-      label: '📋 DENETİM & KONTROL',
+      label: 'DENETİM & SİSTEM',
       items: [
         {
           name: 'Sayım & Kontrol',
@@ -125,16 +137,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           path: PATHS.APPROVALS,
           icon: <ShieldAlert className="w-4 h-4" />,
         },
-        { name: 'QR Kod & Etiketler', path: PATHS.QRCODES, icon: <QrCode className="w-4 h-4" /> },
-        { name: 'Belge Yönetimi', path: PATHS.DOCUMENTS, icon: <FolderArchive className="w-4 h-4" /> },
+        { name: 'QR & Etiketler', path: PATHS.QRCODES, icon: <QrCode className="w-4 h-4" /> },
+        { name: 'Belge Arşivi', path: PATHS.DOCUMENTS, icon: <FolderArchive className="w-4 h-4" /> },
         {
-          name: 'Raporlama & Analiz',
+          name: 'Raporlama',
           path: PATHS.REPORTS,
           icon: <BarChart3 className="w-4 h-4" />,
           forbiddenRoles: ['STAFF'],
         },
         {
-          name: 'Denetim & Onay',
+          name: 'Denetim Günlüğü',
           path: PATHS.AUDIT,
           icon: <ShieldCheck className="w-4 h-4" />,
           allowedRoles: ['ADMIN', 'AUDITOR'],
@@ -143,9 +155,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           name: 'Kullanıcılar',
           path: PATHS.USERS,
           icon: <UserCog className="w-4 h-4" />,
-          allowedRoles: ['ADMIN'], // YALNIZCA ADMIN
+          allowedRoles: ['ADMIN'],
         },
-        { name: 'Sistem Yönetimi', path: PATHS.SETTINGS, icon: <Settings className="w-4 h-4" /> },
+        { name: 'Sistem Ayarları', path: PATHS.SETTINGS, icon: <Settings className="w-4 h-4" /> },
       ],
     },
   ];
@@ -155,41 +167,51 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       {/* Mobil Karartma Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/60 z-40 lg:hidden backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 bg-slate-950/60 z-40 lg:hidden backdrop-blur-xs transition-opacity"
           onClick={onClose}
         />
       )}
 
-      {/* Sidebar Çekmecesi */}
+      {/* Uygulama Sol Navigasyon Paneli (Daraltılabilir Rail) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-900 text-slate-200 border-r border-navy-800/80 shadow-xl flex flex-col transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 bg-navy-950 text-slate-300 border-r border-navy-800/90 flex flex-col transition-all duration-200 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
+          isOpen ? 'translate-x-0 w-[236px]' : '-translate-x-full'
+        } ${collapsed ? 'lg:w-[58px]' : 'lg:w-[232px]'}`}
       >
-        {/* Başlık / Logo */}
-        <div className="flex items-center justify-between p-4 border-b border-navy-800/90 bg-navy-950/60">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-teal-700 rounded-xl flex items-center justify-center font-extrabold text-white shadow-md ring-1 ring-teal-400/30">
+        {/* Uygulama Marka Başlığı (48px - TopBar ile hizalı) */}
+        <div
+          className={`h-12 flex items-center border-b border-navy-800/90 bg-navy-950 shrink-0 ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-3'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 bg-gradient-to-br from-teal-500 to-teal-700 rounded-lg flex items-center justify-center font-black text-xs text-white shadow-sm ring-1 ring-teal-400/30 shrink-0">
               GB
             </div>
-            <div>
-              <div className="text-[10px] font-bold tracking-widest text-teal-400 uppercase">T.C. KOCAELİ</div>
-              <div className="text-sm font-extrabold text-white tracking-wide leading-tight">GEBZE BELEDİYESİ</div>
-              <div className="text-[11px] font-medium text-slate-300">Varlık Yönetim Sistemi</div>
-            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-white tracking-wide leading-tight truncate">
+                  GEBZE EKYS
+                </div>
+                <div className="text-[10px] font-medium text-slate-400 leading-tight truncate">
+                  Kurumsal Varlık Uygulaması
+                </div>
+              </div>
+            )}
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg lg:hidden"
+            className="p-1 text-slate-400 hover:text-white rounded-md lg:hidden"
             aria-label="Kapat"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Navigasyon Grupları */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 pb-8 space-y-5 scrollbar-thin">
+        <nav className={`flex-1 overflow-y-auto py-2.5 space-y-3.5 ${collapsed ? 'px-1.5' : 'px-2'}`}>
           {groups.map((group) => {
             const visibleItems = group.items.filter((item) => {
               if (item.allowedRoles && !item.allowedRoles.includes(role)) return false;
@@ -200,26 +222,47 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             if (visibleItems.length === 0) return null;
 
             return (
-              <div key={group.label} className="space-y-1">
-                <div className="px-3 text-[10px] font-extrabold text-slate-400/90 tracking-widest uppercase">
-                  {group.label}
-                </div>
-                <div className="mt-1 space-y-0.5">
+              <div key={group.label} className="space-y-0.5">
+                {!collapsed ? (
+                  <div className="px-2.5 pb-1 text-[10px] font-bold text-slate-500 tracking-wider uppercase select-none">
+                    {group.label}
+                  </div>
+                ) : (
+                  <div className="mx-2 my-1 border-t border-navy-800/80 first:hidden" />
+                )}
+
+                <div className="space-y-0.5">
                   {visibleItems.map((item) => (
                     <NavLink
                       key={item.path}
                       to={item.path}
                       onClick={onClose}
+                      title={collapsed ? item.name : undefined}
                       className={({ isActive }) =>
-                        `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 ${
+                        `group relative flex items-center rounded-lg text-[12.5px] font-medium transition-colors duration-100 ${
+                          collapsed ? 'justify-center p-2' : 'gap-2.5 px-2.5 py-1.5'
+                        } ${
                           isActive
-                            ? 'bg-gradient-to-r from-teal-600 to-teal-500 text-white font-semibold shadow-md shadow-teal-950/40 ring-1 ring-teal-400/30'
-                            : 'text-slate-300 hover:bg-navy-800/80 hover:text-white hover:translate-x-0.5'
+                            ? 'bg-teal-600/20 text-teal-300 font-semibold ring-1 ring-teal-500/30'
+                            : 'text-slate-300 hover:bg-navy-800/80 hover:text-white'
                         }`
                       }
                     >
-                      <span className="flex-shrink-0">{item.icon}</span>
-                      <span className="truncate">{item.name}</span>
+                      {({ isActive }) => (
+                        <>
+                          {isActive && !collapsed && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-teal-400" />
+                          )}
+                          <span
+                            className={`flex-shrink-0 ${
+                              isActive ? 'text-teal-400' : 'text-slate-400 group-hover:text-slate-200'
+                            }`}
+                          >
+                            {item.icon}
+                          </span>
+                          {!collapsed && <span className="truncate">{item.name}</span>}
+                        </>
+                      )}
                     </NavLink>
                   ))}
                 </div>
@@ -227,6 +270,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             );
           })}
         </nav>
+
+        {/* Alt Daraltma / Genişletme Butonu (Desktop) */}
+        <div className="hidden lg:flex items-center justify-center p-2 border-t border-navy-800/90 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? 'Menüyü Genişlet (Ctrl+B)' : 'Menüyü Daralt (Ctrl+B)'}
+            className={`w-full flex items-center rounded-lg py-1.5 text-[11px] font-medium text-slate-400 hover:text-white hover:bg-navy-800/80 transition-colors ${
+              collapsed ? 'justify-center px-1' : 'justify-between px-2.5'
+            }`}
+          >
+            {!collapsed && <span>Menüyü Daralt</span>}
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4 text-teal-400" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+        </div>
       </aside>
     </>
   );

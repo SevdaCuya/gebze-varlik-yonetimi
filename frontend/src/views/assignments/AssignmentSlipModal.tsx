@@ -1,6 +1,8 @@
 import React from 'react';
-import { X, Printer, ShieldCheck } from 'lucide-react';
+import { X, Printer, ShieldCheck, Cpu } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { AssetAssignment } from '../../types/assignment';
+import { assetService } from '../../services/assetService';
 
 interface AssignmentSlipModalProps {
   isOpen: boolean;
@@ -13,6 +15,12 @@ export const AssignmentSlipModal: React.FC<AssignmentSlipModalProps> = ({
   onClose,
   assignment,
 }) => {
+  const { data: compData } = useQuery({
+    queryKey: ['asset-components', assignment?.assetId],
+    queryFn: () => assetService.getComponents(assignment!.assetId),
+    enabled: isOpen && Boolean(assignment?.assetId),
+  });
+
   if (!isOpen || !assignment) return null;
 
   const handlePrint = () => {
@@ -21,6 +29,8 @@ export const AssignmentSlipModal: React.FC<AssignmentSlipModalProps> = ({
 
   const docNo = assignment.documentNo || `ZMT-2026-${String(assignment.id).padStart(6, '0')}`;
   const assignDate = assignment.assignedAt || new Date().toLocaleDateString('tr-TR');
+  const activeComponents = (compData?.components || []).filter((c) => c.status === 'AKTIF_TAKILI');
+  const upgrades = (compData?.history || []).filter((h) => h.actionType !== 'ILK_TANIM');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -80,8 +90,8 @@ export const AssignmentSlipModal: React.FC<AssignmentSlipModalProps> = ({
             </div>
           </div>
 
-          {/* Table */}
-          <table className="w-full text-left text-xs border-collapse border border-slate-300 mb-6">
+          {/* Main Asset Table */}
+          <table className="w-full text-left text-xs border-collapse border border-slate-300 mb-5">
             <thead>
               <tr className="bg-slate-100 print:bg-slate-200">
                 <th className="border border-slate-300 px-3 py-2 text-center w-12">S.No</th>
@@ -110,9 +120,52 @@ export const AssignmentSlipModal: React.FC<AssignmentSlipModalProps> = ({
             </tbody>
           </table>
 
+          {/* Sub-Components & Hardware Specs Section on Assignment Slip */}
+          {activeComponents.length > 0 && (
+            <div className="mb-6">
+              <div className="text-xs font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+                <Cpu className="w-3.5 h-3.5 text-indigo-600" />
+                Zimmetlenen Varlığın Cihaz İçi Donanım / Alt Bileşen Muhteviyatı ({activeComponents.length} Parça)
+              </div>
+              <table className="w-full text-left text-[11px] border-collapse border border-slate-300">
+                <thead>
+                  <tr className="bg-slate-50 print:bg-slate-100">
+                    <th className="border border-slate-300 px-2.5 py-1.5 w-36">Bileşen Türü</th>
+                    <th className="border border-slate-300 px-2.5 py-1.5">Takılı Parça / Kapasite</th>
+                    <th className="border border-slate-300 px-2.5 py-1.5 w-28">Yuva / Slot</th>
+                    <th className="border border-slate-300 px-2.5 py-1.5 w-44">Marka & Seri No</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeComponents.map((c) => (
+                    <tr key={c.id}>
+                      <td className="border border-slate-300 px-2.5 py-1 font-semibold">{c.componentType}</td>
+                      <td className="border border-slate-300 px-2.5 py-1 font-bold text-slate-900">{c.componentName}</td>
+                      <td className="border border-slate-300 px-2.5 py-1 text-slate-600">{c.slotOrPosition || 'Dahili'}</td>
+                      <td className="border border-slate-300 px-2.5 py-1 font-mono">
+                        {c.brandModel || '-'} {c.serialNumber ? `(${c.serialNumber})` : ''}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {upgrades.length > 0 && (
+                <div className="mt-2 p-2.5 bg-amber-50/60 border border-amber-200 rounded-lg text-[10px] text-amber-950 print:bg-white print:border-slate-300">
+                  <strong>Donanım Yükseltme / Revizyon Şerhi:</strong> Bu cihazda yapılan son bileşen değişiklikleri:{' '}
+                  {upgrades.map((u, idx) => (
+                    <span key={u.id}>
+                      {idx > 0 ? ' • ' : ''}
+                      [{u.componentType}: {u.oldValue} ➔ <strong>{u.newValue}</strong> ({u.performedAt})]
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Commitment Text */}
           <div className="text-[10px] text-slate-600 leading-relaxed mb-6 p-3 bg-slate-50 border border-slate-200 rounded-lg text-justify print:bg-white print:border-slate-300">
-            <strong>Taahhütname:</strong> Yukarıda marka, model, seri numarası ve barkodu belirtilen taşınır mal / demirbaş, belediyemizdeki görevim süresince kullanılmak ve muhafaza edilmek üzere tarafıma eksiksiz ve çalışır vaziyette teslim edilmiştir. Görevimden ayrılmam, birim değiştirmem veya idarece talep edilmesi halinde söz konusu taşınırı kurum içi taşınır yönergeleri doğrultusunda aynen ve noksansız olarak ambar / taşınır kayıt yetkilisine teslim etmeyi kabul ve taahhüt ederim.
+            <strong>Taahhütname:</strong> Yukarıda marka, model, seri numarası, barkodu ve alt donanım bileşenleri (RAM, disk, ekran kartı, modül vb.) belirtilen taşınır mal / demirbaş, belediyemizdeki görevim süresince kullanılmak ve muhafaza edilmek üzere tarafıma eksiksiz ve çalışır vaziyette teslim edilmiştir. Görevimden ayrılmam, birim değiştirmem veya idarece talep edilmesi halinde söz konusu taşınırı tüm bileşenleriyle birlikte aynen ve noksansız olarak ambar / taşınır kayıt yetkilisine teslim etmeyi kabul ve taahhüt ederim.
           </div>
 
           {/* Signatures */}

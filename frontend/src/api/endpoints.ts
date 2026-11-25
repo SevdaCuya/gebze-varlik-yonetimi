@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
   PERSONNEL_IMPORT_VALIDATE: '/api/personnel/import/validate',
   PERSONNEL_IMPORT_COMMIT: '/api/personnel/import/commit',
   CATEGORIES: '/api/categories',
+  TASINIR_CODES: '/api/tasinir-codes',
 
   // Assets & Lifecycle
   ASSETS: '/api/assets',

@@ -68,11 +68,11 @@ public class SecurityConfig {
         });
 
         http
-            // 1. SPA CSRF YAPILANDIRMASI (Logout dahil korunur, Login muaf tutulur)
+            // 1. SPA CSRF YAPILANDIRMASI (Logout dahil korunur, Login ve harici Webhook alıcısı muaf tutulur)
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
                 .csrfTokenRequestHandler(requestHandler)
-                .ignoringRequestMatchers("/api/auth/login", "/api/auth/demo-users")
+                .ignoringRequestMatchers("/api/auth/login", "/api/auth/demo-users", "/api/webhooks/mock-receiver")
             )
             // 2. SESSION FIXATION KORUMASI
             .sessionManagement(session -> session
@@ -139,7 +139,8 @@ public class SecurityConfig {
                     "/api/buildings", "/api/buildings/*",
                     "/api/floors", "/api/floors/*",
                     "/api/rooms", "/api/rooms/*", "/api/rooms/qr/*",
-                    "/api/categories"
+                    "/api/categories",
+                    "/api/tasinir-codes", "/api/tasinir-codes/**"
                 ).hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/rooms").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.PUT, "/api/rooms/*").hasRole("ADMIN")
@@ -163,14 +164,23 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/audit-logs").hasAnyRole("ADMIN", "AUDITOR")
                 .requestMatchers(HttpMethod.GET,
                     "/api/stock", "/api/stock/transactions",
-                    "/api/fleet",
-                    "/api/procurement",
+                    "/api/fleet", "/api/fleet/operations",
+                    "/api/procurement", "/api/procurement/accounting-summary", "/api/procurement/accounting-export",
+                    "/api/omis/**",
+                    "/api/urban/**",
+                    "/api/maintenances/sla-contracts",
                     "/api/audits", "/api/audits/*/scans", "/api/audits/*/reconciliation", "/api/audits/*/report",
                     "/api/documents", "/api/documents/*", "/api/documents/*/file",
                     "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality", "/api/reports/maintenance-cost",
                     "/api/reports/saved-views",
                     "/api/alerts"
                 ).hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.POST, "/api/procurement", "/api/procurement/*/receive").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/omis/**").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/urban/**").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/fleet/operations").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.GET, "/api/system/backup-export").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/system/integration-check").hasAnyRole("ADMIN", "AUDITOR")
                 .requestMatchers(HttpMethod.POST, "/api/reports/custom").hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/reports/saved-views").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.DELETE, "/api/reports/saved-views/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
@@ -181,6 +191,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/documents/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.7.0 Webhook Entegrasyon Katmanı
+                .requestMatchers(HttpMethod.POST, "/api/webhooks/mock-receiver").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/webhooks", "/api/webhooks/*", "/api/webhooks/*/logs").hasAnyRole("ADMIN", "AUDITOR")
                 .requestMatchers(HttpMethod.POST, "/api/webhooks", "/api/webhooks/*/test").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/webhooks/*").hasRole("ADMIN")
@@ -191,13 +202,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/approvals").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/approvals/*/decide").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
-                // 5.8. Varlıklar (Assets)
+                // 5.8. Varlıklar (Assets & Alt Bileşenler)
                 .requestMatchers(HttpMethod.GET, "/api/assets/export").hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.GET, "/api/assets/export-template").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/assets/import/validate", "/api/assets/import/commit").hasAnyRole("ADMIN", "DEPT_MANAGER")
-                .requestMatchers(HttpMethod.GET, "/api/assets", "/api/assets/*", "/api/assets/*/transitions", "/api/assets/lookup", "/api/assets/*/dossier").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.GET, "/api/assets", "/api/assets/*", "/api/assets/*/transitions", "/api/assets/lookup", "/api/assets/*/dossier", "/api/assets/*/components").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.DELETE, "/api/assets/*").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/assets", "/api/assets/*/transfer", "/api/assets/*/transition").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/assets", "/api/assets/*/transfer", "/api/assets/*/transition", "/api/assets/*/components", "/api/assets/*/components/**").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.PUT, "/api/assets/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.9. Zimmet (Assignments)

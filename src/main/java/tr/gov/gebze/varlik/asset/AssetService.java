@@ -36,6 +36,7 @@ public class AssetService {
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final AssetRepository assetRepository;
+    private final AssetComponentService assetComponentService;
     private final HierarchyRepository hierarchyRepository;
     private final MovementRepository movementRepository;
     private final ObjectMapper objectMapper;
@@ -43,12 +44,14 @@ public class AssetService {
 
     public AssetService(
             AssetRepository assetRepository,
+            AssetComponentService assetComponentService,
             HierarchyRepository hierarchyRepository,
             MovementRepository movementRepository,
             ObjectMapper objectMapper,
             SecurityAuditService securityAuditService
     ) {
         this.assetRepository = assetRepository;
+        this.assetComponentService = assetComponentService;
         this.hierarchyRepository = hierarchyRepository;
         this.movementRepository = movementRepository;
         this.objectMapper = objectMapper;
@@ -304,6 +307,10 @@ public class AssetService {
         );
 
         Long newId = assetRepository.save(toSave);
+
+        if (req.initialComponents() != null && !req.initialComponents().isEmpty()) {
+            assetComponentService.saveInitialComponents(newId, req.initialComponents(), assignee, "Sistem Yöneticisi");
+        }
 
         // İlk envanter giriş hareketini kaydet
         movementRepository.save(new AssetMovement(

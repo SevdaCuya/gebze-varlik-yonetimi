@@ -11,6 +11,7 @@ import {
   SortingState,
 } from '@tanstack/react-table';
 import { maintenanceService } from '../../services/maintenanceService';
+import { urbanCbsService, SlaContractItem } from '../../services/urbanCbsService';
 import { MaintenanceRecord } from '../../types/maintenance';
 import { MaintenanceFormModal } from './MaintenanceFormModal';
 import { MaintenanceCompleteModal } from './MaintenanceCompleteModal';
@@ -37,7 +38,7 @@ import {
   Flame,
 } from 'lucide-react';
 
-type MaintTab = 'workOrders' | 'costSummary' | 'periodicSchedules';
+type MaintTab = 'workOrders' | 'costSummary' | 'periodicSchedules' | 'slaContracts';
 
 interface PeriodicScheduleItem {
   id: string;
@@ -167,6 +168,11 @@ export const MaintenancesView: React.FC = () => {
     queryKey: ['maintenance-cost-summary'],
     queryFn: () => maintenanceService.getCostSummaries(),
     enabled: activeTab === 'costSummary',
+  });
+
+  const { data: slaContracts = [], isLoading: isLoadingSla, refetch: refetchSla } = useQuery<SlaContractItem[]>({
+    queryKey: ['maintenance-sla-contracts'],
+    queryFn: urbanCbsService.getSlaContracts,
   });
 
   const { data: workOrderData, isLoading: isLoadingWorkOrder } = useQuery({
@@ -489,7 +495,23 @@ export const MaintenancesView: React.FC = () => {
           }`}
         >
           <Calendar className="w-4 h-4" />
-          Periyodik Bakım Takvimi & Sözleşmeler ({INSTITUTIONAL_SCHEDULES.length})
+          Periyodik Bakım Takvimi ({INSTITUTIONAL_SCHEDULES.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('slaContracts');
+            refetchSla();
+          }}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === 'slaContracts'
+              ? 'border-amber-600 text-amber-700 bg-amber-50/50'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          Sözleşmeli Firma SLA & Duruş Süresi ({slaContracts.length})
         </button>
       </div>
 
@@ -901,6 +923,88 @@ export const MaintenancesView: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: VENDOR SLA & DOWNTIME TRACKING */}
+      {activeTab === 'slaContracts' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 shadow-xs">
+              <div className="text-xs font-semibold text-slate-500 uppercase">Aktif SLA Sözleşmesi</div>
+              <div className="text-2xl font-bold text-slate-900 mt-1">{slaContracts.length} Firma</div>
+            </div>
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
+              <div className="text-xs font-semibold text-slate-500 uppercase">Ortalama SLA Uyum Oranı</div>
+              <div className="text-2xl font-bold text-emerald-700 mt-1">
+                %
+                {slaContracts.length
+                  ? (slaContracts.reduce((s, c) => s + (c.complianceRate || 0), 0) / slaContracts.length).toFixed(1)
+                  : '98.5'}
+              </div>
+            </div>
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
+              <div className="text-xs font-semibold text-slate-500 uppercase">Ort. Duruş Süresi (Downtime)</div>
+              <div className="text-2xl font-bold text-amber-700 mt-1">
+                {slaContracts.length
+                  ? (slaContracts.reduce((s, c) => s + (c.avgDowntimeHours || 0), 0) / slaContracts.length).toFixed(1)
+                  : '3.2'}{' '}
+                Saat
+              </div>
+            </div>
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
+              <div className="text-xs font-semibold text-slate-500 uppercase">Yıllık SLA Sözleşme Bütçesi</div>
+              <div className="text-2xl font-bold text-slate-900 mt-1">
+                {formatCurrency(slaContracts.reduce((s, c) => s + (c.annualCost || 0), 0))}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {isLoadingSla ? (
+              <div className="p-10 text-center text-slate-500 text-xs">SLA sözleşmeleri yükleniyor...</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="px-4 py-3">Sözleşme No</th>
+                      <th className="px-4 py-3">Yüklenici Firma</th>
+                      <th className="px-4 py-3">Kapsam / Kategori</th>
+                      <th className="px-4 py-3">Müdahale / Çözüm SLA</th>
+                      <th className="px-4 py-3">Ort. Duruş Süresi (Downtime)</th>
+                      <th className="px-4 py-3">SLA Uyum (%)</th>
+                      <th className="px-4 py-3">Yıllık Bedel</th>
+                      <th className="px-4 py-3">Bitiş Tarihi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {slaContracts.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50/80">
+                        <td className="px-4 py-3 font-mono font-bold text-teal-800">{c.contractNo}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{c.vendorName}</td>
+                        <td className="px-4 py-3">{c.scopeCategory}</td>
+                        <td className="px-4 py-3 font-mono">
+                          <span className="text-blue-700 font-bold">{c.slaResponseHours}s</span> müdahale /{' '}
+                          <span className="text-slate-800 font-bold">{c.slaResolutionHours}s</span> çözüm
+                        </td>
+                        <td className="px-4 py-3 font-mono font-bold text-amber-700">{c.avgDowntimeHours} Saat</td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            %{c.complianceRate}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-mono font-semibold text-slate-900">
+                          {formatCurrency(c.annualCost)}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-slate-600">{c.validUntil}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}

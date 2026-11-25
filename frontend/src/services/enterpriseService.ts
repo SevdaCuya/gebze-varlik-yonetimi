@@ -40,7 +40,7 @@ export const enterpriseService = {
     });
   },
 
-  // Procurement
+  // Procurement & Accounting (MYS / 5018)
   getProcurement: (params?: PageParams & {
     departmentId?: number;
     status?: string;
@@ -54,6 +54,62 @@ export const enterpriseService = {
     if (params?.status) searchParams.set('status', params.status);
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
     return apiRequest<PageResponse<ProcurementOrder>>(`${API_ENDPOINTS.PROCUREMENT}${query}`);
+  },
+
+  createProcurementOrder: (payload: {
+    title: string;
+    departmentId?: number;
+    procurementType?: string;
+    supplierName?: string;
+    estimatedBudget?: number;
+    description?: string;
+  }): Promise<{ success: boolean; id: number; orderNo: string }> => {
+    return apiRequest<{ success: boolean; id: number; orderNo: string }>(API_ENDPOINTS.PROCUREMENT, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  receiveProcurementOrder: (
+    id: number,
+    payload: {
+      finalAmount?: number;
+      tifAccountCode?: string;
+      invoiceNo?: string;
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; voucherNo: string; invoiceNo: string; tifAccountCode: string; amount: number }> => {
+    return apiRequest<{ success: boolean; voucherNo: string; invoiceNo: string; tifAccountCode: string; amount: number }>(
+      `${API_ENDPOINTS.PROCUREMENT}/${id}/receive`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  getAccountingSummary: (): Promise<{
+    balances: Array<{ accountCode: string; accountTitle: string; assetCount: number; totalBookValue: number }>;
+    vouchers: Array<{
+      id: number;
+      voucherNo: string;
+      procurementOrderId?: number;
+      tifAccountCode: string;
+      debitAccount: string;
+      creditAccount: string;
+      amount: number;
+      departmentName: string;
+      supplierName: string;
+      invoiceNo?: string;
+      mysSyncStatus: string;
+      description?: string;
+      createdBy: string;
+      createdAt: string;
+    }>;
+    totalAssetsBookValue: number;
+    totalVouchersAmount: number;
+  }> => {
+    return apiRequest(`${API_ENDPOINTS.PROCUREMENT}/accounting-summary`);
   },
 
   // Audits & Physical Counting

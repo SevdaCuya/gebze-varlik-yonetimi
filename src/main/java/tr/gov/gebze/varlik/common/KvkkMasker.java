@@ -57,4 +57,22 @@ public final class KvkkMasker {
         }
         return name.charAt(0) + "***" + name.charAt(name.length() - 1) + "@" + domain;
     }
+
+    /**
+     * Ad ve soyad bilgisini KVKK uyumlu olarak baş harfleri açık kalacak biçimde maskeler.
+     * Örn: "Mehmet Yılmaz" -> "M*** Y***"
+     */
+    public static String maskFullName(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "V*** B***";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (!sb.isEmpty()) sb.append(" ");
+            sb.append(p.charAt(0)).append("***");
+        }
+        return sb.toString();
+    }
 }

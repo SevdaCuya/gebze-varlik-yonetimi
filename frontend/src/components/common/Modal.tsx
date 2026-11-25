@@ -9,6 +9,7 @@ interface ModalProps {
   subtitle?: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl';
+  variant?: 'dialog' | 'drawer';
 }
 
 // Birden fazla modal üst üste bindiğinde sayfa kaydırma kilidini senkronize tutan sayaç
@@ -46,6 +47,7 @@ export const Modal: React.FC<ModalProps> = ({
   subtitle,
   children,
   maxWidth = 'lg',
+  variant = 'dialog',
 }) => {
   const modalId = useId();
   const [isMinimized, setIsMinimized] = useState(false);
@@ -326,39 +328,46 @@ export const Modal: React.FC<ModalProps> = ({
         - İnceleme Modunda (isInspectMode): Arkaplan karartması kalkar ve arkaplandaki sayfa serbestçe kaydırılabilir
       */}
       <div
-        className={`fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 overflow-hidden ${
-          isMinimized ? 'hidden pointer-events-none' : ''
-        } ${isInspectMode ? 'pointer-events-none' : ''}`}
+        className={`fixed inset-0 z-[9999] flex overflow-hidden ${
+          variant === 'drawer'
+            ? 'items-stretch justify-end p-0'
+            : 'items-center justify-center p-3 sm:p-5'
+        } ${isMinimized ? 'hidden pointer-events-none' : ''} ${
+          isInspectMode ? 'pointer-events-none' : ''
+        }`}
         role="presentation"
         aria-hidden={isMinimized}
       >
         {/* Arka Plan Karartma (İnceleme modunda saydamlaşır ve tıklanabilirliği engellemez) */}
         <div
-          className={`fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transition-opacity duration-200 ${
+          className={`fixed inset-0 bg-slate-950/45 backdrop-blur-[1px] transition-opacity duration-200 ${
             isInspectMode ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
           }`}
           onClick={onClose}
           aria-hidden="true"
         />
 
-        {/* 
-          Sürüklenebilir ve Ekrana Kusursuz Sığan Modal Kutusu:
-          - max-h-[min(88vh,720px)]: Ekrana kesinlikle sığar
-          - translate3d ile akıcı sürükleme
-          - İnceleme modunda pointer-events-auto ile etkileşim korunur
+        {/*
+          Pencere veya Sağdan Açılan Slide-Over Drawer:
         */}
         <div
           ref={modalRef}
           role="dialog"
           aria-modal={!isMinimized && !isInspectMode}
           aria-labelledby="modal-title"
-          style={{
-            transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
-            transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
-          }}
-          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 flex flex-col max-h-[min(88vh,720px)] z-10 animate-modal-enter select-text overflow-hidden pointer-events-auto ${
-            isInspectMode ? 'ring-2 ring-teal-500/80 shadow-teal-900/30' : ''
-          }`}
+          style={
+            variant === 'drawer'
+              ? undefined
+              : {
+                  transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
+                  transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
+                }
+          }
+          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] shadow-2xl border-slate-200/90 dark:border-slate-700/80 flex flex-col z-10 select-text overflow-hidden pointer-events-auto ${
+            variant === 'drawer'
+              ? 'h-full max-h-screen border-l animate-drawer-enter rounded-none'
+              : 'rounded-xl border max-h-[min(88vh,740px)] animate-modal-enter'
+          } ${isInspectMode ? 'ring-2 ring-teal-500/80 shadow-teal-900/30' : ''}`}
         >
           {/* İnceleme Modu Bilgilendirme Şeridi */}
           {isInspectMode && (

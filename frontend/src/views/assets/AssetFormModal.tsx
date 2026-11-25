@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -7,11 +7,18 @@ import { Modal } from '../../components/common/Modal';
 import { assetService } from '../../services/assetService';
 import { hierarchyService } from '../../services/hierarchyService';
 import { personnelService } from '../../services/personnelService';
+import { tasinirCodeService } from '../../services/tasinirCodeService';
 import { AsyncSearchSelect, AsyncSearchSelectItem } from '../../components/common/AsyncSearchSelect';
-import { Asset, AssetRequest } from '../../types/asset';
+import {
+  Asset,
+  AssetRequest,
+  AssetComponentRequest,
+  COMPONENT_TYPE_OPTIONS,
+  getPresetsForCategory,
+} from '../../types/asset';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
-import { RefreshCw, Save } from 'lucide-react';
+import { Cpu, Plus, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react';
 
 const optionalNumber = z.preprocess(
   (val) => (val === '' || val === null || val === undefined || Number.isNaN(Number(val)) ? null : Number(val)),
@@ -65,6 +72,9 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   const { showToast } = useToast();
   const isEdit = Boolean(assetToEdit);
 
+  // Initial components state for newly created assets (Laptop RAM, SSD, GPU, Battery, etc.)
+  const [initialComponents, setInitialComponents] = useState<AssetComponentRequest[]>([]);
+
   // Lookups Queries
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
@@ -94,6 +104,16 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     }));
   };
 
+  const loadTasinirCodeOptions = async (query: string): Promise<AsyncSearchSelectItem[]> => {
+    const res = await tasinirCodeService.search({ q: query || undefined, size: 15 });
+    return res.items.map((tc) => ({
+      id: tc.fullCode,
+      label: `${tc.fullCode} — ${tc.name}`,
+      subLabel: tc.fullPath || tc.accountGroup,
+      badge: tc.accountCode,
+    }));
+  };
+
   const {
     register,
     handleSubmit,
@@ -111,6 +131,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     },
   });
 
+  const selectedCategory = watch('category');
   const selectedDeptId = watch('departmentId');
   const selectedBuildingId = watch('buildingId');
   const selectedFloorId = watch('floorId');
@@ -143,6 +164,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   // Prepopulate form when opened / assetToEdit changes
   useEffect(() => {
     if (isOpen) {
+      setInitialComponents([]);
       if (assetToEdit) {
         reset({
           code: assetToEdit.code,
@@ -193,8 +215,50 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     }
   }, [isOpen, assetToEdit, user, reset]);
 
+  const handleLoadCategoryPresets = (catName?: string) => {
+    const presets = getPresetsForCategory(catName ?? selectedCategory);
+    setInitialComponents(
+      presets.map((p) => ({
+        componentType: p.componentType,
+        componentName: '',
+        slotOrPosition: p.slotOrPosition,
+        brandModel: '',
+        serialNumber: '',
+        condition: 'Çok İyi',
+      }))
+    );
+  };
+
+  const handleAddEmptyComponentRow = () => {
+    setInitialComponents((prev) => [
+      ...prev,
+      {
+        componentType: 'RAM / Bellek',
+        componentName: '',
+        slotOrPosition: `Slot ${prev.length + 1}`,
+        brandModel: '',
+        serialNumber: '',
+        condition: 'Çok İyi',
+      },
+    ]);
+  };
+
+  const handleUpdateComponentRow = (idx: number, field: keyof AssetComponentRequest, value: string) => {
+    setInitialComponents((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleRemoveComponentRow = (idx: number) => {
+    setInitialComponents((prev) => prev.filter((_, i) => i !== idx));
+  };
+
   const onSubmit = async (data: AssetFormValues) => {
     try {
+      const validComponents = initialComponents.filter(
+        (c) => c.componentType.trim() !== '' && c.componentName.trim() !== ''
+      );
+
       const payload: AssetRequest = {
         code: data.code?.trim() || undefined,
         name: data.name.trim(),
@@ -210,12 +274,16 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         barcode: data.barcode?.trim() || undefined,
         tifCode: data.tifCode?.trim() || undefined,
         condition: data.condition || 'Çok İyi',
-        estimatedValue: data.estimatedValue !== null && data.estimatedValue !== undefined ? Number(data.estimatedValue) : 0,
+        estimatedValue:
+          data.estimatedValue !== null && data.estimatedValue !== undefined
+            ? Number(data.estimatedValue)
+            : 0,
         acquisitionDate: data.acquisitionDate?.trim() || undefined,
         warrantyEndDate: data.warrantyEndDate?.trim() || undefined,
         supplier: data.supplier?.trim() || undefined,
         assignee: data.assignee?.trim() || undefined,
         notes: data.notes?.trim() || undefined,
+        initialComponents: !isEdit && validComponents.length > 0 ? validComponents : undefined,
       };
 
       let result: Asset;
@@ -224,7 +292,9 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         showToast(`'${result.name}' varlık kaydı başarıyla güncellendi.`);
       } else {
         result = await assetService.create(payload);
-        showToast(`'${result.name}' varlık kaydı başarıyla oluşturuldu (${result.code}).`);
+        showToast(
+          `'${result.name}' varlık kaydı${validComponents.length > 0 ? ` ve ${validComponents.length} alt bileşeni` : ''} başarıyla oluşturuldu (${result.code}).`
+        );
       }
       onSuccess(result);
       onClose();
@@ -272,8 +342,9 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
             <select
               {...register('category')}
               onChange={(e) => {
-                setValue('category', e.target.value);
-                const selectedCat = categories.find((c) => c.name === e.target.value);
+                const val = e.target.value;
+                setValue('category', val);
+                const selectedCat = categories.find((c) => c.name === val);
                 if (selectedCat) setValue('categoryId', selectedCat.id);
               }}
               className={`w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 ${
@@ -320,12 +391,15 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">TİF Hesap Kodu</label>
-            <input
-              type="text"
-              {...register('tifCode')}
-              placeholder="Örn: 255.02.01.01"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 font-mono"
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Resmi Taşınır (TİF) Hesap Kodu
+            </label>
+            <AsyncSearchSelect
+              placeholder="Taşınır kodu ara (Örn: 255.02, Dizüstü, Yazıcı)..."
+              searchPlaceholder="Resmi kod veya malzeme adı yazın..."
+              value={watch('tifCode')}
+              loadOptions={loadTasinirCodeOptions}
+              onChange={(val) => setValue('tifCode', val ? String(val) : '', { shouldValidate: true })}
             />
           </div>
         </div>
@@ -516,6 +590,127 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
             />
           </div>
         </div>
+
+        {/* Initial Hardware / Sub-Components Section (For New Asset Creation) */}
+        {!isEdit && (
+          <div className="p-4 bg-indigo-50/50 rounded-xl border border-indigo-200/80 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                  <Cpu className="w-4 h-4 text-indigo-600" />
+                  Cihaz İçi Donanım & Alt Bileşenler (RAM, SSD, Ekran Kartı, Akü, Modül vb.)
+                </h4>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  Cihazın içindeki parçaları şimdiden tanımlayabilirsiniz. Daha sonra zimmetteyken bileşen yükseltmesi (Örn: 8 GB RAM ➔ 16 GB RAM) yapılabilir.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleLoadCategoryPresets(selectedCategory)}
+                  className="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-50 transition-colors shadow-2xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1 text-indigo-600" />
+                  Kategori Şablonunu Yükle
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddEmptyComponentRow}
+                  className="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  Parça / Bileşen Ekle
+                </button>
+              </div>
+            </div>
+
+            {initialComponents.length === 0 ? (
+              <div className="text-center py-3 px-4 bg-white/80 rounded-lg border border-dashed border-indigo-200 text-xs text-slate-500">
+                Henüz alt bileşen eklenmedi. Laptop/Bilgisayar, Araç, Yazıcı veya Kamera gibi cihazların iç donanımlarını eklemek için{' '}
+                <button
+                  type="button"
+                  onClick={() => handleLoadCategoryPresets(selectedCategory)}
+                  className="text-indigo-700 font-semibold underline hover:text-indigo-900"
+                >
+                  Kategori Şablonunu Yükle
+                </button>{' '}
+                veya <strong>Parça / Bileşen Ekle</strong> butonuna tıklayın.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {initialComponents.map((comp, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-indigo-100 shadow-2xs"
+                  >
+                    <div className="sm:col-span-3">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                        Bileşen Türü
+                      </label>
+                      <select
+                        value={comp.componentType}
+                        onChange={(e) => handleUpdateComponentRow(idx, 'componentType', e.target.value)}
+                        className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-indigo-600"
+                      >
+                        {COMPONENT_TYPE_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-4">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                        Özellik / Kapasite / Model Tanımı *
+                      </label>
+                      <input
+                        type="text"
+                        value={comp.componentName}
+                        onChange={(e) => handleUpdateComponentRow(idx, 'componentName', e.target.value)}
+                        placeholder="Örn: 8 GB DDR4 3200MHz RAM / 512 GB SSD"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-indigo-600"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                        Yuva / Slot
+                      </label>
+                      <input
+                        type="text"
+                        value={comp.slotOrPosition || ''}
+                        onChange={(e) => handleUpdateComponentRow(idx, 'slotOrPosition', e.target.value)}
+                        placeholder="Örn: Slot 1"
+                        className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-indigo-600"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                        Parça Seri No / Marka
+                      </label>
+                      <input
+                        type="text"
+                        value={comp.serialNumber || ''}
+                        onChange={(e) => handleUpdateComponentRow(idx, 'serialNumber', e.target.value)}
+                        placeholder="Örn: Kingston / SN-12"
+                        className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 focus:outline-none focus:border-indigo-600 font-mono"
+                      />
+                    </div>
+                    <div className="sm:col-span-1 flex justify-end pt-4">
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveComponentRow(idx)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        title="Satırı Kaldır"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Notes */}
         <div>

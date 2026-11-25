@@ -32,6 +32,7 @@ import tr.gov.gebze.varlik.security.TenantQueryScope;
 public class AssetController {
 
     private final AssetService assetService;
+    private final AssetComponentService assetComponentService;
     private final MovementService movementService;
     private final AssignmentService assignmentService;
     private final MaintenanceService maintenanceService;
@@ -42,6 +43,7 @@ public class AssetController {
 
     public AssetController(
             AssetService assetService,
+            AssetComponentService assetComponentService,
             MovementService movementService,
             AssignmentService assignmentService,
             MaintenanceService maintenanceService,
@@ -51,6 +53,7 @@ public class AssetController {
             SecurityAuditService securityAuditService
     ) {
         this.assetService = assetService;
+        this.assetComponentService = assetComponentService;
         this.movementService = movementService;
         this.assignmentService = assignmentService;
         this.maintenanceService = maintenanceService;
@@ -172,8 +175,67 @@ public class AssetController {
                 "movements", movementService.findAll(asset.id(), null),
                 "assignments", assignmentService.findAll(asset.id(), null),
                 "maintenances", maintenanceService.findAll(asset.id(), null),
-                "availableTransitions", assetLifecycleService.getAvailableTransitions(asset.id())
+                "availableTransitions", assetLifecycleService.getAvailableTransitions(asset.id()),
+                "components", assetComponentService.getComponents(asset.id()),
+                "componentHistory", assetComponentService.getHistory(asset.id())
         );
+    }
+
+    @GetMapping("/{id}/components")
+    public Map<String, Object> getAssetComponents(@PathVariable Long id) {
+        tenantQueryScope.validateAssetReadAccess(id);
+        return Map.of(
+                "components", assetComponentService.getComponents(id),
+                "history", assetComponentService.getHistory(id)
+        );
+    }
+
+    @PostMapping("/{id}/components")
+    public AssetComponent addAssetComponent(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @RequestBody AssetComponentRequest request
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        tenantQueryScope.validateAssetWriteAccess(id, null);
+        return assetComponentService.addComponent(id, request, session.username(), session.fullName());
+    }
+
+    @PostMapping("/{id}/components/{componentId}/upgrade")
+    public AssetComponent upgradeAssetComponent(
+            @PathVariable Long id,
+            @PathVariable Long componentId,
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @RequestBody AssetComponentUpgradeRequest request
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        tenantQueryScope.validateAssetWriteAccess(id, null);
+        return assetComponentService.upgradeOrReplaceComponent(id, componentId, request, session.username(), session.fullName());
+    }
+
+    public record RemoveComponentRequest(
+            String disposition,
+            String reason
+    ) {}
+
+    @PostMapping("/{id}/components/{componentId}/remove")
+    public Map<String, Object> removeAssetComponent(
+            @PathVariable Long id,
+            @PathVariable Long componentId,
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @RequestBody(required = false) RemoveComponentRequest request
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        tenantQueryScope.validateAssetWriteAccess(id, null);
+        assetComponentService.removeComponent(
+                id,
+                componentId,
+                request != null ? request.disposition() : "Yedek Parça Deposuna Alındı",
+                request != null ? request.reason() : null,
+                session.username(),
+                session.fullName()
+        );
+        return Map.of("success", true, "removedComponentId", componentId);
     }
 
     @PostMapping

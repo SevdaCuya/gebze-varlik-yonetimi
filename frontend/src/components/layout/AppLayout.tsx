@@ -1,20 +1,133 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useLocation, useOutlet } from 'react-router-dom';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { WorkspaceTabs, WorkspaceTab } from './WorkspaceTabs';
+import { StatusBar } from './StatusBar';
+import { CommandPalette } from './CommandPalette';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
 import { activeModalPaths, subscribeModalPaths } from '../common/Modal';
 
 export const AppLayout: React.FC = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('gebze_ekys_sidebar_collapsed') === 'true';
+  });
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('gebze_ekys_theme') === 'dark';
+  });
+
   const location = useLocation();
+  const navigate = useNavigate();
   const currentOutlet = useOutlet();
   const [, setModalRevision] = useState(0);
 
-  // Desktop Keep-Alive Sayfa Önbelleği:
-  // Sadece aktif sayfayı ve üzerinde açık/küçültülmüş modal bulunan sayfaları DOM'da korur.
-  // Kullanıcı modalı kapattığında veya başka sayfaya geçtiğinde modalı olmayan sayfalar temizlenir.
+  // Sync theme to document root
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+      localStorage.setItem('gebze_ekys_theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('gebze_ekys_theme', 'light');
+    }
+  }, [isDark]);
+
+  // Persist sidebar collapsed state
+  const toggleSidebarCollapse = useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem('gebze_ekys_sidebar_collapsed', String(next));
+      return next;
+    });
+  }, []);
+
+  // Global keyboard shortcuts: Ctrl+K (Command Palette) & Ctrl+B (Toggle Sidebar)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebarCollapse();
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [toggleSidebarCollapse]);
+
+  const titleMap = useMemo<Record<string, string>>(
+    () => ({
+      [PATHS.DASHBOARD]: 'Ana Ekran',
+      [PATHS.TREE]: 'Kurumsal Ağaç',
+      [PATHS.LOCATIONS]: 'Binalar & Odalar',
+      [PATHS.REAL_ESTATES]: 'Taşınmazlar',
+      [PATHS.CBS_URBAN]: 'CBS Harita & Kent Varlıkları',
+      [PATHS.DEPARTMENTS]: 'Müdürlükler',
+      [PATHS.PERSONNEL]: 'Personel',
+      [PATHS.ASSETS]: 'Varlık Envanteri',
+      [PATHS.OMIS]: 'OMİS E-Taşınır & Defterler',
+      [PATHS.CATEGORIES]: 'Kategoriler',
+      [PATHS.ASSIGNMENTS]: 'Zimmet İşlemleri',
+      [PATHS.MAINTENANCES]: 'Bakım & Onarım',
+      [PATHS.MOVEMENTS]: 'Hareket & Transfer',
+      [PATHS.STOCK]: 'Depo & Stok',
+      [PATHS.FLEET]: 'Araç & Filo',
+      [PATHS.PROCUREMENT]: 'Satın Alma',
+      [PATHS.COUNTING]: 'Sayım & Kontrol',
+      [PATHS.APPROVALS]: 'Dört Göz Onayları',
+      [PATHS.QRCODES]: 'QR & Etiketler',
+      [PATHS.DOCUMENTS]: 'Belge Arşivi',
+      [PATHS.REPORTS]: 'Raporlama',
+      [PATHS.AUDIT]: 'Denetim Günlüğü',
+      [PATHS.USERS]: 'Kullanıcılar',
+      [PATHS.SETTINGS]: 'Sistem Ayarları',
+    }),
+    []
+  );
+
+  const currentTitle = titleMap[location.pathname] || 'Gebze EKYS';
+
+  // Multi-Tab Workspace State
+  const [openTabs, setOpenTabs] = useState<WorkspaceTab[]>(() => [
+    { path: location.pathname, title: titleMap[location.pathname] || 'Ana Ekran' },
+  ]);
+
+  useEffect(() => {
+    const title = titleMap[location.pathname] || 'Gebze EKYS';
+    setOpenTabs((prev) => {
+      if (prev.some((t) => t.path === location.pathname)) {
+        return prev;
+      }
+      const next = [...prev, { path: location.pathname, title }];
+      return next.length > 10 ? next.slice(next.length - 10) : next;
+    });
+  }, [location.pathname, titleMap]);
+
+  const handleCloseTab = (pathToClose: string) => {
+    setOpenTabs((prev) => {
+      if (prev.length <= 1) return prev;
+      const idx = prev.findIndex((t) => t.path === pathToClose);
+      const next = prev.filter((t) => t.path !== pathToClose);
+      if (pathToClose === location.pathname) {
+        const fallback = next[Math.max(0, idx - 1)] || next[0];
+        if (fallback) navigate(fallback.path);
+      }
+      return next;
+    });
+  };
+
+  const handleCloseOtherTabs = () => {
+    setOpenTabs([{ path: location.pathname, title: currentTitle }]);
+  };
+
+  // Desktop Keep-Alive Page Cache (preserves open modals across tab switches)
   const pageCacheRef = useRef<Record<string, React.ReactNode>>({});
 
   useEffect(() => {
@@ -36,91 +149,91 @@ export const AppLayout: React.FC = () => {
     pageCacheRef.current[location.pathname] = currentOutlet;
   }
 
-  // Modalı olmayan eski sayfaları temizle
   Object.keys(pageCacheRef.current).forEach((path) => {
     if (path !== location.pathname && !activeModalPaths.has(path)) {
       delete pageCacheRef.current[path];
     }
   });
 
-  const titleMap = useMemo<Record<string, string>>(() => ({
-    [PATHS.DASHBOARD]: 'Ana Ekran & Dashboard',
-    [PATHS.TREE]: 'Kurumsal & Fiziksel Ağaç',
-    [PATHS.LOCATIONS]: 'Binalar, Katlar ve Odalar',
-    [PATHS.DEPARTMENTS]: 'Kurumsal Müdürlükler',
-    [PATHS.PERSONNEL]: 'Personel Yönetimi',
-    [PATHS.ASSETS]: 'Demirbaş ve Varlık Envanteri',
-    [PATHS.CATEGORIES]: 'Varlık Kategorileri',
-    [PATHS.ASSIGNMENTS]: 'Zimmet İşlemleri ve Fişler',
-    [PATHS.MAINTENANCES]: 'Bakım & Onarım İş Emirleri',
-    [PATHS.MOVEMENTS]: 'Hareketler ve Konum Transferi',
-    [PATHS.STOCK]: 'Depo ve Stok Yönetimi',
-    [PATHS.FLEET]: 'Araç & Filo (İş Makineleri Dahil)',
-    [PATHS.PROCUREMENT]: 'Satın Alma & Tedarik Süreçleri',
-    [PATHS.COUNTING]: 'Fiziksel Sayım & Kontrol',
-    [PATHS.QRCODES]: 'QR Kod & Etiket Yönetimi',
-    [PATHS.DOCUMENTS]: 'Belge & Evrak Arşivi',
-    [PATHS.REPORTS]: 'Raporlama & Amortisman Analizi',
-    [PATHS.AUDIT]: 'Sistem Denetim ve Onay Günlüğü',
-    [PATHS.USERS]: 'Kullanıcı Yönetimi & Hesap Güvenliği',
-    [PATHS.SETTINGS]: 'Sistem Ayarları & Yetki Matrisi',
-  }), []);
-
-  const currentTitle = titleMap[location.pathname] || 'Gebze EKYS';
-
   return (
-    <div className="min-h-screen flex bg-[#f1f5f9] text-[#0f172a]">
-      {/* WCAG 2.1 AA: Klavye kullanıcıları için doğrudan ana içeriğe atlama bağlantısı */}
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0b1120] text-[#0f172a] dark:text-slate-100">
+      {/* WCAG 2.1 AA Skip Link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[10001] focus:px-4 focus:py-2 focus:bg-teal-700 focus:text-white focus:rounded-xl focus:shadow-2xl focus:font-bold focus:outline-none focus:ring-2 focus:ring-white transition-all"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10001] focus:px-3 focus:py-1.5 focus:bg-teal-700 focus:text-white focus:rounded-lg focus:shadow-xl focus:font-bold"
       >
-        Ana İçeriğe Atla (Skip to main content)
+        Ana İçeriğe Atla
       </a>
 
-      {/* Sol Menü */}
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-
-      {/* Sağ Çalışma Alanı */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        <TopBar
-          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-          title={currentTitle}
+      {/* Ana Uygulama Gövdesi: Sol Rail + Sağ Çalışma Alanı */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <Sidebar
+          isOpen={isMobileSidebarOpen}
+          onClose={() => setIsMobileSidebarOpen(false)}
+          collapsed={isSidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapse}
         />
 
-        <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1680px] w-full mx-auto focus:outline-none">
-          {/* Kurumsal Bilgilendirme Banner'ı */}
-          <div className="mb-6 p-3.5 sm:p-4 bg-white border border-slate-200/90 border-l-4 border-l-teal-600 rounded-xl shadow-sm text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="leading-relaxed">
-              <strong className="text-slate-900 font-bold">Gebze Belediyesi Kurumsal Envanter Altyapısı:</strong> Kurumsal müdürlükler, hizmet binaları, şantiyeler, katlar, odalar ve varlık kategorileri Oracle 23ai veritabanında hiyerarşik olarak yönetilmektedir.
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-teal-50 border border-teal-200 text-teal-800 font-semibold rounded-lg text-[11px] whitespace-nowrap self-start sm:self-center">
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-600 animate-pulse" />
-              T.C. Gebze Belediyesi &bull; Resmi Envanter Platformu
-            </span>
-          </div>
+        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+          <TopBar
+            onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+            onOpenCommandPalette={() => setIsCommandOpen(true)}
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+            title={currentTitle}
+          />
 
-          <div className="relative">
-            {Object.entries(pageCacheRef.current).map(([path, component]) => {
-              const isCurrent = path === location.pathname;
-              return (
-                <div
-                  key={path}
-                  style={{ display: isCurrent ? 'block' : 'none' }}
-                  className={isCurrent ? 'animate-page-enter' : ''}
-                  aria-hidden={!isCurrent}
-                >
-                  {component}
-                </div>
-              );
-            })}
-          </div>
-        </main>
+          <WorkspaceTabs
+            tabs={openTabs}
+            activePath={location.pathname}
+            onSelect={(path) => navigate(path)}
+            onClose={handleCloseTab}
+            onCloseOthers={handleCloseOtherTabs}
+          />
+
+          {/* Bağımsız Kaydırılabilir Uygulama Çalışma Alanı */}
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-5 py-3.5 focus:outline-none"
+          >
+            <div className="relative w-full">
+              {Object.entries(pageCacheRef.current).map(([path, component]) => {
+                const isCurrent = path === location.pathname;
+                return (
+                  <div
+                    key={path}
+                    style={{ display: isCurrent ? 'block' : 'none' }}
+                    className={isCurrent ? 'animate-page-enter' : ''}
+                    aria-hidden={!isCurrent}
+                  >
+                    {component}
+                  </div>
+                );
+              })}
+            </div>
+          </main>
+        </div>
       </div>
+
+      {/* Alt Uygulama Durum Çubuğu */}
+      <StatusBar
+        openTabsCount={openTabs.length}
+        onOpenCommandPalette={() => setIsCommandOpen(true)}
+        onToggleSidebar={toggleSidebarCollapse}
+      />
+
+      {/* Global Komut Paleti (Ctrl+K) */}
+      <CommandPalette
+        isOpen={isCommandOpen}
+        onClose={() => setIsCommandOpen(false)}
+        onToggleSidebarCollapse={toggleSidebarCollapse}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+        isDark={isDark}
+      />
 
       {/* Zorunlu Şifre Değiştirme Modalı */}
       <ChangePasswordModal />
     </div>
   );
 };
-
