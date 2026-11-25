@@ -3,6 +3,7 @@ package tr.gov.gebze.varlik.common;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,11 +16,21 @@ import tr.gov.gebze.varlik.security.TenantQueryScope;
 @RequestMapping("/api/dashboard")
 public class DashboardController {
 
+    private static final long CACHE_TTL_MS = 15_000L;
+
+    private record CachedSummary(long expiresAt, Map<String, Object> payload) {}
+
+    private final ConcurrentHashMap<String, CachedSummary> summaryCache = new ConcurrentHashMap<>();
+
     private final JdbcClient jdbcClient;
     private final MovementRepository movementRepository;
     private final TenantQueryScope tenantQueryScope;
 
-    public DashboardController(JdbcClient jdbcClient, MovementRepository movementRepository, TenantQueryScope tenantQueryScope) {
+    public DashboardController(
+            JdbcClient jdbcClient,
+            MovementRepository movementRepository,
+            TenantQueryScope tenantQueryScope
+    ) {
         this.jdbcClient = jdbcClient;
         this.movementRepository = movementRepository;
         this.tenantQueryScope = tenantQueryScope;
@@ -27,32 +38,80 @@ public class DashboardController {
 
     @GetMapping
     public Map<String, Object> getSummary() {
+        String scopeKey = buildScopeCacheKey();
+        long now = System.currentTimeMillis();
+        CachedSummary cached = summaryCache.get(scopeKey);
+        if (cached != null && cached.expiresAt() > now) {
+            return cached.payload();
+        }
+
+        Map<String, Object> fresh = computeSummary();
+        summaryCache.put(scopeKey, new CachedSummary(now + CACHE_TTL_MS, fresh));
+        return fresh;
+    }
+
+    private String buildScopeCacheKey() {
+        if (tenantQueryScope.isFullScope()) {
+            return "FULL";
+        }
+        if (tenantQueryScope.isDeptManager() || tenantQueryScope.isViewer()) {
+            return "DEPT:" + tenantQueryScope.getDepartmentId();
+        }
+        if (tenantQueryScope.isStaff()) {
+            return "STAFF:" + tenantQueryScope.getPersonnelId();
+        }
+        return "ANON";
+    }
+
+    private Map<String, Object> computeSummary() {
         String assetScope = tenantQueryScope.getAssetFilterClause("a");
 
-        // 1. ÖZET SAYILAR (TAMAMI ORACLE VERİTABANINDAN)
-        long totalAssets = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND (" + assetScope + ")");
-        long totalBuildings = queryCount("SELECT COUNT(*) FROM buildings WHERE is_active = 1");
-        long totalDepartments = queryCount("SELECT COUNT(*) FROM departments WHERE is_active = 1");
-        long totalSubUnits = queryCount("SELECT COUNT(*) FROM sub_units WHERE is_active = 1");
-        long totalFloors = queryCount("SELECT COUNT(*) FROM floors WHERE is_active = 1");
-        long totalRooms = queryCount("SELECT COUNT(*) FROM rooms WHERE is_active = 1");
+        // 1. TEK GEÇİŞTE VARLIK KPI ÖZETİ (8 ayrı tam tablo taraması yerine tek sorgu)
+        Map<String, Object> assetKpis = jdbcClient.sql("""
+            SELECT COUNT(*) AS total_assets,
+                   COALESCE(SUM(CASE WHEN a.status IN ('Aktif', 'Zimmetli') THEN 1 ELSE 0 END), 0) AS active_count,
+                   COALESCE(SUM(CASE WHEN a.status = 'Depoda' THEN 1 ELSE 0 END), 0) AS storage_count,
+                   COALESCE(SUM(CASE WHEN a.status = 'Bakımda' THEN 1 ELSE 0 END), 0) AS maint_count,
+                   COALESCE(SUM(CASE WHEN a.status IN ('Kullanım Dışı', 'Hurda') THEN 1 ELSE 0 END), 0) AS inactive_count,
+                   COALESCE(SUM(a.estimated_value), 0) AS total_val,
+                   COALESCE(SUM(CASE WHEN a.acquisition_date < ADD_MONTHS(TRUNC(SYSDATE), -60) THEN 1 ELSE 0 END), 0) AS aging_count
+            FROM assets a
+            WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + ")")
+                .query((rs, rn) -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("totalAssets", rs.getLong("total_assets"));
+                    m.put("activeCount", rs.getLong("active_count"));
+                    m.put("inStorageCount", rs.getLong("storage_count"));
+                    m.put("maintenanceCount", rs.getLong("maint_count"));
+                    m.put("inactiveCount", rs.getLong("inactive_count"));
+                    m.put("totalEstimatedValue", rs.getDouble("total_val"));
+                    m.put("agingAssetsCount", rs.getLong("aging_count"));
+                    return m;
+                }).single();
 
-        long activeCount = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND (a.status = 'Aktif' OR a.status = 'Zimmetli') AND (" + assetScope + ")");
-        long inStorageCount = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND a.status = 'Depoda' AND (" + assetScope + ")");
-        long maintenanceCount = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND a.status = 'Bakımda' AND (" + assetScope + ")");
-        long inactiveCount = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND (a.status = 'Kullanım Dışı' OR a.status = 'Hurda') AND (" + assetScope + ")");
+        // 1.1 TEK SORGUDA KURUMSAL SAYILAR
+        Map<String, Object> metaCounts = jdbcClient.sql("""
+            SELECT (SELECT COUNT(*) FROM buildings WHERE is_active = 1) AS bld_cnt,
+                   (SELECT COUNT(*) FROM departments WHERE is_active = 1) AS dept_cnt,
+                   (SELECT COUNT(*) FROM sub_units WHERE is_active = 1) AS sub_cnt,
+                   (SELECT COUNT(*) FROM floors WHERE is_active = 1) AS flr_cnt,
+                   (SELECT COUNT(*) FROM rooms WHERE is_active = 1) AS room_cnt,
+                   (SELECT COUNT(*) FROM approval_requests WHERE status = 'PENDING') AS pending_cnt,
+                   COALESCE((SELECT ROUND(AVG(CASE WHEN total_expected > 0 THEN (total_scanned * 100.0 / total_expected) ELSE 100.0 END), 1) FROM inventory_audits), 94.5) AS audit_rate
+            FROM dual
+        """).query((rs, rn) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("totalBuildings", rs.getLong("bld_cnt"));
+            m.put("totalDepartments", rs.getLong("dept_cnt"));
+            m.put("totalSubUnits", rs.getLong("sub_cnt"));
+            m.put("totalFloors", rs.getLong("flr_cnt"));
+            m.put("totalRooms", rs.getLong("room_cnt"));
+            m.put("pendingApprovalsCount", rs.getLong("pending_cnt"));
+            m.put("auditComplianceRate", rs.getDouble("audit_rate"));
+            return m;
+        }).single();
 
-        Double totalEstimatedValue = jdbcClient.sql("SELECT COALESCE(SUM(a.estimated_value), 0) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND (" + assetScope + ")")
-                .query(Double.class).single();
-
-        long agingAssetsCount = queryCount("SELECT COUNT(*) FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND a.acquisition_date < ADD_MONTHS(SYSDATE, -60) AND (" + assetScope + ")");
-        long pendingApprovalsCount = queryCount("SELECT COUNT(*) FROM approval_requests WHERE status = 'PENDING'");
-        Double auditComplianceRate = jdbcClient.sql("""
-            SELECT ROUND(AVG(CASE WHEN total_expected > 0 THEN (total_scanned * 100.0 / total_expected) ELSE 100.0 END), 1)
-            FROM inventory_audits
-        """).query(Double.class).optional().orElse(94.5);
-
-        // 2. MÜDÜRLÜKLER VE VARLIK DAĞILIMI
+        // 2. MÜDÜRLÜKLER VE VARLIK DAĞILIMI (Ön-toplamlı Hash Join, sıfır alt-sorgu döngüsü)
         String deptFilter = " 1=1 ";
         if (tenantQueryScope.isDeptManager()) {
             Long deptId = tenantQueryScope.getDepartmentId();
@@ -63,23 +122,50 @@ public class DashboardController {
         }
 
         List<Map<String, Object>> departmentsSummary = jdbcClient.sql("""
-            SELECT d.id, d.code, d.name,
-                   COALESCE(
-                       (SELECT p.full_name FROM personnel p WHERE p.department_id = d.id AND p.is_deleted = 0 AND p.is_active = 1 AND (LOWER(p.title) LIKE '%müdür%' OR LOWER(p.title) LIKE '%mudur%' OR LOWER(p.title) LIKE '%başkan%' OR LOWER(p.title) LIKE '%müşavir%') ORDER BY p.id FETCH FIRST 1 ROWS ONLY),
-                       (SELECT p.full_name FROM personnel p WHERE p.department_id = d.id AND p.is_deleted = 0 AND p.is_active = 1 AND (LOWER(p.title) LIKE '%amir%' OR LOWER(p.title) LIKE '%şef%') ORDER BY p.id FETCH FIRST 1 ROWS ONLY),
-                       d.manager_name
-                   ) AS manager_name,
-                   COUNT(a.id) AS total_count,
-                   SUM(CASE WHEN a.status = 'Aktif' OR a.status = 'Zimmetli' THEN 1 ELSE 0 END) AS active_count,
-                   SUM(CASE WHEN a.status = 'Depoda' THEN 1 ELSE 0 END) AS storage_count,
-                   SUM(CASE WHEN a.status = 'Bakımda' THEN 1 ELSE 0 END) AS maintenance_count,
-                   COALESCE(SUM(a.estimated_value), 0) AS total_value
-            FROM departments d
-            LEFT JOIN assets a ON a.department_id = d.id AND a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
+            WITH dept_assets AS (
+                SELECT a.department_id,
+                       COUNT(*) AS total_count,
+                       SUM(CASE WHEN a.status IN ('Aktif', 'Zimmetli') THEN 1 ELSE 0 END) AS active_count,
+                       SUM(CASE WHEN a.status = 'Depoda' THEN 1 ELSE 0 END) AS storage_count,
+                       SUM(CASE WHEN a.status = 'Bakımda' THEN 1 ELSE 0 END) AS maintenance_count,
+                       COALESCE(SUM(a.estimated_value), 0) AS total_value
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
+                )
+                GROUP BY a.department_id
+            ),
+            dept_mgr AS (
+                SELECT department_id, full_name
+                FROM (
+                    SELECT p.department_id, p.full_name,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY p.department_id
+                               ORDER BY CASE
+                                   WHEN LOWER(p.title) LIKE '%müdür%' OR LOWER(p.title) LIKE '%mudur%'
+                                     OR LOWER(p.title) LIKE '%başkan%' OR LOWER(p.title) LIKE '%müşavir%' THEN 1
+                                   ELSE 2
+                               END, p.id
+                           ) AS rn
+                    FROM personnel p
+                    WHERE p.is_deleted = 0 AND p.is_active = 1
+                      AND (LOWER(p.title) LIKE '%müdür%' OR LOWER(p.title) LIKE '%mudur%'
+                        OR LOWER(p.title) LIKE '%başkan%' OR LOWER(p.title) LIKE '%müşavir%'
+                        OR LOWER(p.title) LIKE '%amir%' OR LOWER(p.title) LIKE '%şef%')
+                )
+                WHERE rn = 1
             )
+            SELECT d.id, d.code, d.name,
+                   COALESCE(dm.full_name, d.manager_name) AS manager_name,
+                   COALESCE(da.total_count, 0) AS total_count,
+                   COALESCE(da.active_count, 0) AS active_count,
+                   COALESCE(da.storage_count, 0) AS storage_count,
+                   COALESCE(da.maintenance_count, 0) AS maintenance_count,
+                   COALESCE(da.total_value, 0) AS total_value
+            FROM departments d
+            LEFT JOIN dept_assets da ON da.department_id = d.id
+            LEFT JOIN dept_mgr dm ON dm.department_id = d.id
             WHERE d.is_active = 1 AND (""" + deptFilter + """
             )
-            GROUP BY d.id, d.code, d.name, d.manager_name, d.display_order
             ORDER BY d.display_order ASC, d.id ASC
         """).query((rs, rowNum) -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -96,17 +182,24 @@ public class DashboardController {
             return m;
         }).list();
 
-        // 3. BİNALARA GÖRE DAĞILIM
+        // 3. BİNALARA GÖRE DAĞILIM (Kartezyen çarpım engellendi)
         List<Map<String, Object>> buildingsDistribution = jdbcClient.sql("""
             SELECT b.id, b.code, b.name, b.building_type,
-                   COUNT(DISTINCT r.id) AS room_count,
-                   COUNT(DISTINCT a.id) AS asset_count
+                   COALESCE(rc.room_count, 0) AS room_count,
+                   COALESCE(ac.asset_count, 0) AS asset_count
             FROM buildings b
-            LEFT JOIN rooms r ON r.building_id = b.id AND r.is_active = 1
-            LEFT JOIN assets a ON a.building_id = b.id AND a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
-            )
+            LEFT JOIN (
+                SELECT building_id, COUNT(*) AS room_count
+                FROM rooms WHERE is_active = 1 GROUP BY building_id
+            ) rc ON rc.building_id = b.id
+            LEFT JOIN (
+                SELECT a.building_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
+                )
+                GROUP BY a.building_id
+            ) ac ON ac.building_id = b.id
             WHERE b.is_active = 1
-            GROUP BY b.id, b.code, b.name, b.building_type
             ORDER BY asset_count DESC, b.id ASC
         """).query((rs, rowNum) -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -119,16 +212,20 @@ public class DashboardController {
             return m;
         }).list();
 
-        // 4. KATEGORİLERE GÖRE DAĞILIM (16 ANA KATEGORİ)
+        // 4. KATEGORİLERE GÖRE DAĞILIM (category_id üzerinden doğrudan Hash Join)
         List<Map<String, Object>> categoriesDistribution = jdbcClient.sql("""
             SELECT c.id, c.code, c.name, c.icon,
-                   COUNT(a.id) AS count,
-                   COALESCE(SUM(a.estimated_value), 0) AS total_value
+                   COALESCE(ac.cnt, 0) AS count,
+                   COALESCE(ac.total_value, 0) AS total_value
             FROM asset_categories c
-            LEFT JOIN assets a ON (a.category_id = c.id OR a.category = c.name) AND a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
-            )
+            LEFT JOIN (
+                SELECT a.category_id, COUNT(*) AS cnt, COALESCE(SUM(a.estimated_value), 0) AS total_value
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
+                )
+                GROUP BY a.category_id
+            ) ac ON ac.category_id = c.id
             WHERE c.is_active = 1
-            GROUP BY c.id, c.code, c.name, c.icon
             ORDER BY c.code ASC
         """).query((rs, rowNum) -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -150,7 +247,7 @@ public class DashboardController {
         jdbcClient.sql("SELECT a.condition_status, COUNT(*) AS cnt FROM assets a WHERE a.is_active = 1 AND a.is_deleted = 0 AND (" + assetScope + ") GROUP BY a.condition_status ORDER BY cnt DESC")
                 .query((rs, r) -> byCondition.put(rs.getString("condition_status"), rs.getLong("cnt"))).list();
 
-        // 5.1 YAŞAM DÖNGÜSÜ (11 DURUM) DAĞILIMI
+        // 5.1 YAŞAM DÖNGÜSÜ DAĞILIMI
         List<Map<String, Object>> lifecycleDistribution = jdbcClient.sql("""
             SELECT a.lifecycle_status, COUNT(*) AS cnt, COALESCE(SUM(a.estimated_value), 0) AS total_val
             FROM assets a
@@ -166,19 +263,19 @@ public class DashboardController {
             return m;
         }).list();
 
-        // 5.2 YILLIK EDİNİM TRENDİ (SON 10 YIL)
+        // 5.2 YILLIK EDİNİM TRENDİ
         List<Map<String, Object>> acquisitionTrends = jdbcClient.sql("""
-            SELECT TO_CHAR(a.acquisition_date, 'YYYY') AS acq_year,
+            SELECT EXTRACT(YEAR FROM a.acquisition_date) AS acq_year,
                    COUNT(*) AS asset_count,
                    COALESCE(SUM(a.estimated_value), 0) AS total_val
             FROM assets a
             WHERE a.is_deleted = 0 AND a.acquisition_date IS NOT NULL AND (""" + assetScope + """
             )
-            GROUP BY TO_CHAR(a.acquisition_date, 'YYYY')
+            GROUP BY EXTRACT(YEAR FROM a.acquisition_date)
             ORDER BY acq_year ASC
         """).query((rs, rowNum) -> {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("year", rs.getString("acq_year"));
+            m.put("year", String.valueOf(rs.getInt("acq_year")));
             m.put("count", rs.getLong("asset_count"));
             m.put("totalValue", rs.getDouble("total_val"));
             return m;
@@ -186,13 +283,18 @@ public class DashboardController {
 
         // 6. EN ÇOK DEMİRBAŞ BULUNAN ODALAR
         List<Map<String, Object>> topRooms = jdbcClient.sql("""
-            SELECT r.id, r.room_number, r.name, r.room_type, b.name AS bld_name, COUNT(a.id) AS asset_count
+            SELECT r.id, r.room_number, r.name, r.room_type, b.name AS bld_name,
+                   COALESCE(ac.cnt, 0) AS asset_count
             FROM rooms r
             JOIN buildings b ON r.building_id = b.id
-            LEFT JOIN assets a ON a.room_id = r.id AND a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
-            )
+            LEFT JOIN (
+                SELECT a.room_id, COUNT(*) AS cnt
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
+                )
+                GROUP BY a.room_id
+            ) ac ON ac.room_id = r.id
             WHERE r.is_active = 1
-            GROUP BY r.id, r.room_number, r.name, r.room_type, b.name
             ORDER BY asset_count DESC
             FETCH FIRST 10 ROWS ONLY
         """).query((rs, rowNum) -> {
@@ -213,7 +315,7 @@ public class DashboardController {
             FROM assets a
             WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
               ) AND a.warranty_end_date IS NOT NULL
-              AND a.warranty_end_date <= (CURRENT_DATE + 90)
+              AND a.warranty_end_date <= (TRUNC(SYSDATE) + 90)
             ORDER BY a.warranty_end_date ASC
             FETCH FIRST 10 ROWS ONLY
         """).query((rs, rowNum) -> {
@@ -232,7 +334,7 @@ public class DashboardController {
             SELECT a.id, a.code, a.name, a.unit_name, a.location_info, a.condition_status
             FROM assets a
             WHERE a.is_active = 1 AND a.is_deleted = 0 AND (""" + assetScope + """
-              ) AND (a.condition_status = 'Onarım Gerekli' OR a.condition_status = 'Orta')
+              ) AND a.condition_status IN ('Onarım Gerekli', 'Orta')
             ORDER BY a.id DESC
             FETCH FIRST 10 ROWS ONLY
         """).query((rs, rowNum) -> {
@@ -246,26 +348,12 @@ public class DashboardController {
             return m;
         }).list();
 
-        // 9. SON HAREKETLER
-        List<AssetMovement> recentMovements = movementRepository.findAll(null, null).stream().limit(10).toList();
+        // 9. SON 10 HAREKET (Keyset FETCH FIRST 10 ile tam tablo okuması engellendi)
+        List<AssetMovement> recentMovements = movementRepository.findMovementsKeyset(null, 10, null, null, null);
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("totalAssets", totalAssets);
-        response.put("totalBuildings", totalBuildings);
-        response.put("totalDepartments", totalDepartments);
-        response.put("totalSubUnits", totalSubUnits);
-        response.put("totalFloors", totalFloors);
-        response.put("totalRooms", totalRooms);
-        response.put("activeCount", activeCount);
-        response.put("inStorageCount", inStorageCount);
-        response.put("maintenanceCount", maintenanceCount);
-        response.put("inactiveCount", inactiveCount);
-        response.put("totalEstimatedValue", totalEstimatedValue);
-        response.put("agingAssetsCount", agingAssetsCount);
-        response.put("pendingApprovalsCount", pendingApprovalsCount);
-        response.put("auditComplianceRate", auditComplianceRate != null ? auditComplianceRate : 94.5);
-
-        // Grafikler ve Listeler
+        response.putAll(assetKpis);
+        response.putAll(metaCounts);
         response.put("byCategory", categoriesDistribution);
         response.put("byStatus", byStatus);
         response.put("byCondition", byCondition);
@@ -279,10 +367,5 @@ public class DashboardController {
         response.put("recentMovements", recentMovements);
 
         return response;
-    }
-
-    private long queryCount(String sql) {
-        Long c = jdbcClient.sql(sql).query(Long.class).single();
-        return c == null ? 0 : c;
     }
 }

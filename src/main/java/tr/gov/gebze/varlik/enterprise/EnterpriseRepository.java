@@ -1379,6 +1379,7 @@ public class EnterpriseRepository {
                 WHERE a.status != 'Kullanım Dışı' AND a.is_active = 1 AND a.is_deleted = 0
                   AND """ + assetFilter + """
                     ORDER BY a.estimated_value DESC
+                    FETCH FIRST 1500 ROWS ONLY
                 """).query((rs, rowNum) -> {
             long assetId = rs.getLong("id");
             String code = rs.getString("code");

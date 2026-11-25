@@ -31,8 +31,13 @@ spring:
       initialization-fail-timeout: ${DB_INIT_FAIL_TIMEOUT:-1}
       data-source-properties:
         oracle.jdbc.timezoneAsRegion: "false"
+        oracle.jdbc.defaultRowPrefetch: "250"
         oracle.net.CONNECT_TIMEOUT: ${DB_CONNECT_TIMEOUT_MS:10000}
         oracle.jdbc.ReadTimeout: ${DB_READ_TIMEOUT_MS:30000}
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate.jdbc.fetch_size: 250
 
   flyway:
     enabled: ${DB_MIGRATION_ENABLED:true}
@@ -46,6 +51,10 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: native
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,image/svg+xml
   servlet:
     session:
       timeout: 30m

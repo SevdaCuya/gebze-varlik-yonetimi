@@ -4,6 +4,7 @@ import { PATHS } from './paths';
 import { ProtectedRoute } from './ProtectedRoute';
 import { AppLayout } from '../components/layout/AppLayout';
 import { LoginView } from '../views/auth/LoginView';
+import { DashboardView } from '../views/dashboard/DashboardView';
 
 // Loading fallback component
 const PageLoader: React.FC = () => (
@@ -15,8 +16,7 @@ const PageLoader: React.FC = () => (
   </div>
 );
 
-// Route-based Lazy Loaded Views
-const DashboardView = lazy(() => import('../views/dashboard/DashboardView').then((m) => ({ default: m.DashboardView })));
+// Route-based Lazy Loaded Views (DashboardView is eager for instant startup)
 const TreeView = lazy(() => import('../views/tree/TreeView').then((m) => ({ default: m.TreeView })));
 const LocationsView = lazy(() => import('../views/locations/LocationsView').then((m) => ({ default: m.LocationsView })));
 const DepartmentsView = lazy(() => import('../views/departments/DepartmentsView').then((m) => ({ default: m.DepartmentsView })));
@@ -59,14 +59,10 @@ export const router = createBrowserRouter([
         index: true,
         element: <Navigate to={PATHS.DASHBOARD} replace />,
       },
-      // 1. Dashboard
+      // 1. Dashboard (Eagerly loaded — zero chunk waterfall on launch)
       {
         path: PATHS.DASHBOARD.replace('/', ''),
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <DashboardView />
-          </Suspense>
-        ),
+        element: <DashboardView />,
       },
       // 2. Tree (STAFF excluded)
       {

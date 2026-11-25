@@ -26,18 +26,40 @@ public class HierarchyRepository {
     public List<Department> findAllDepartments() {
         String assetFilter = tenantQueryScope.getAssetFilterClause("a");
         String sql = """
+            WITH dept_assets AS (
+                SELECT a.department_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.department_id
+            ),
+            dept_mgr AS (
+                SELECT department_id, full_name
+                FROM (
+                    SELECT p.department_id, p.full_name,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY p.department_id
+                               ORDER BY CASE
+                                   WHEN LOWER(p.title) LIKE '%müdür%' OR LOWER(p.title) LIKE '%mudur%'
+                                     OR LOWER(p.title) LIKE '%başkan%' OR LOWER(p.title) LIKE '%müşavir%' THEN 1
+                                   ELSE 2
+                               END, p.id
+                           ) AS rn
+                    FROM personnel p
+                    WHERE p.is_deleted = 0 AND p.is_active = 1
+                      AND (LOWER(p.title) LIKE '%müdür%' OR LOWER(p.title) LIKE '%mudur%'
+                        OR LOWER(p.title) LIKE '%başkan%' OR LOWER(p.title) LIKE '%müşavir%'
+                        OR LOWER(p.title) LIKE '%amir%' OR LOWER(p.title) LIKE '%şef%')
+                )
+                WHERE rn = 1
+            )
             SELECT d.id, d.code, d.name,
-                   COALESCE(
-                       (SELECT p.full_name FROM personnel p WHERE p.department_id = d.id AND p.is_deleted = 0 AND p.is_active = 1 AND (LOWER(p.title) LIKE '%müdür%' OR LOWER(p.title) LIKE '%mudur%' OR LOWER(p.title) LIKE '%başkan%' OR LOWER(p.title) LIKE '%müşavir%') ORDER BY p.id FETCH FIRST 1 ROWS ONLY),
-                       (SELECT p.full_name FROM personnel p WHERE p.department_id = d.id AND p.is_deleted = 0 AND p.is_active = 1 AND (LOWER(p.title) LIKE '%amir%' OR LOWER(p.title) LIKE '%şef%') ORDER BY p.id FETCH FIRST 1 ROWS ONLY),
-                       d.manager_name
-                   ) AS manager_name,
+                   COALESCE(dm.full_name, d.manager_name) AS manager_name,
                    d.phone, d.email, d.display_order, d.is_active,
-                   COUNT(a.id) AS asset_count
+                   COALESCE(da.asset_count, 0) AS asset_count
             FROM departments d
-            LEFT JOIN assets a ON a.department_id = d.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN dept_assets da ON da.department_id = d.id
+            LEFT JOIN dept_mgr dm ON dm.department_id = d.id
             WHERE d.is_active = 1
-            GROUP BY d.id, d.code, d.name, d.manager_name, d.phone, d.email, d.display_order, d.is_active
             ORDER BY d.display_order ASC, d.id ASC
             """;
         return jdbcClient.sql(sql).query(this::mapDepartment).list();
@@ -123,13 +145,16 @@ public class HierarchyRepository {
         String sql = """
             SELECT s.id, s.department_id, d.name AS dept_name, s.parent_unit_id, s.code, s.name,
                    s.unit_type, s.manager_name, s.phone, s.description, s.is_active,
-                   COUNT(a.id) AS asset_count
+                   COALESCE(ac.asset_count, 0) AS asset_count
             FROM sub_units s
             JOIN departments d ON s.department_id = d.id
-            LEFT JOIN assets a ON a.sub_unit_id = s.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN (
+                SELECT a.sub_unit_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.sub_unit_id
+            ) ac ON ac.sub_unit_id = s.id
             WHERE s.is_active = 1 AND (:deptId IS NULL OR s.department_id = :deptId)
-            GROUP BY s.id, s.department_id, d.name, s.parent_unit_id, s.code, s.name,
-                     s.unit_type, s.manager_name, s.phone, s.description, s.is_active
             ORDER BY s.department_id ASC, s.name ASC
             """;
         return jdbcClient.sql(sql)
@@ -220,13 +245,20 @@ public class HierarchyRepository {
         String sql = """
             SELECT b.id, b.code, b.name, b.building_type, b.address, b.phone, b.total_floors,
                    b.description, b.is_active,
-                   COUNT(DISTINCT a.id) AS asset_count,
-                   COUNT(DISTINCT r.id) AS room_count
+                   COALESCE(ac.asset_count, 0) AS asset_count,
+                   COALESCE(rc.room_count, 0) AS room_count
             FROM buildings b
-            LEFT JOIN rooms r ON r.building_id = b.id AND r.is_active = 1
-            LEFT JOIN assets a ON a.building_id = b.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN (
+                SELECT building_id, COUNT(*) AS room_count
+                FROM rooms WHERE is_active = 1 GROUP BY building_id
+            ) rc ON rc.building_id = b.id
+            LEFT JOIN (
+                SELECT a.building_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.building_id
+            ) ac ON ac.building_id = b.id
             WHERE b.is_active = 1
-            GROUP BY b.id, b.code, b.name, b.building_type, b.address, b.phone, b.total_floors, b.description, b.is_active
             ORDER BY b.id ASC
             """;
         return jdbcClient.sql(sql).query(this::mapBuilding).list();
@@ -237,13 +269,20 @@ public class HierarchyRepository {
         String sql = """
             SELECT b.id, b.code, b.name, b.building_type, b.address, b.phone, b.total_floors,
                    b.description, b.is_active,
-                   COUNT(DISTINCT a.id) AS asset_count,
-                   COUNT(DISTINCT r.id) AS room_count
+                   COALESCE(ac.asset_count, 0) AS asset_count,
+                   COALESCE(rc.room_count, 0) AS room_count
             FROM buildings b
-            LEFT JOIN rooms r ON r.building_id = b.id AND r.is_active = 1
-            LEFT JOIN assets a ON a.building_id = b.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN (
+                SELECT building_id, COUNT(*) AS room_count
+                FROM rooms WHERE is_active = 1 AND building_id = :id GROUP BY building_id
+            ) rc ON rc.building_id = b.id
+            LEFT JOIN (
+                SELECT a.building_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.building_id = :id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.building_id
+            ) ac ON ac.building_id = b.id
             WHERE b.id = :id
-            GROUP BY b.id, b.code, b.name, b.building_type, b.address, b.phone, b.total_floors, b.description, b.is_active
             """;
         return jdbcClient.sql(sql).param("id", id).query(this::mapBuilding).optional();
     }
@@ -311,14 +350,21 @@ public class HierarchyRepository {
         String sql = """
             SELECT f.id, f.building_id, b.name AS bld_name, f.floor_code, f.floor_name,
                    f.floor_order, f.description, f.is_active,
-                   COUNT(DISTINCT r.id) AS room_count,
-                   COUNT(DISTINCT a.id) AS asset_count
+                   COALESCE(rc.room_count, 0) AS room_count,
+                   COALESCE(ac.asset_count, 0) AS asset_count
             FROM floors f
             JOIN buildings b ON f.building_id = b.id
-            LEFT JOIN rooms r ON r.floor_id = f.id AND r.is_active = 1
-            LEFT JOIN assets a ON a.floor_id = f.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN (
+                SELECT floor_id, COUNT(*) AS room_count
+                FROM rooms WHERE is_active = 1 GROUP BY floor_id
+            ) rc ON rc.floor_id = f.id
+            LEFT JOIN (
+                SELECT a.floor_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.floor_id
+            ) ac ON ac.floor_id = f.id
             WHERE f.is_active = 1 AND (:bldId IS NULL OR f.building_id = :bldId)
-            GROUP BY f.id, f.building_id, b.name, f.floor_code, f.floor_name, f.floor_order, f.description, f.is_active
             ORDER BY f.floor_order ASC, f.id ASC
             """;
         return jdbcClient.sql(sql)
@@ -405,22 +451,23 @@ public class HierarchyRepository {
                    r.room_number, r.name, r.room_type, r.department_id, d.name AS dept_name,
                    r.sub_unit_id, s.name AS sub_name, r.responsible_person, r.capacity,
                    r.qr_code, r.description, r.is_active,
-                   COUNT(a.id) AS asset_count
+                   COALESCE(ac.asset_count, 0) AS asset_count
             FROM rooms r
             JOIN buildings b ON r.building_id = b.id
             JOIN floors f ON r.floor_id = f.id
             LEFT JOIN departments d ON r.department_id = d.id
             LEFT JOIN sub_units s ON r.sub_unit_id = s.id
-            LEFT JOIN assets a ON a.room_id = r.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN (
+                SELECT a.room_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.room_id
+            ) ac ON ac.room_id = r.id
             WHERE r.is_active = 1
               AND (:bldId IS NULL OR r.building_id = :bldId)
               AND (:flrId IS NULL OR r.floor_id = :flrId)
               AND (:deptId IS NULL OR r.department_id = :deptId)
               AND (:rType IS NULL OR r.room_type = :rType)
-            GROUP BY r.id, r.building_id, b.id, b.name, r.floor_id, f.floor_name, f.floor_order,
-                     r.room_number, r.name, r.room_type, r.department_id, d.name,
-                     r.sub_unit_id, s.name, r.responsible_person, r.capacity,
-                     r.qr_code, r.description, r.is_active
             ORDER BY b.id ASC, f.floor_order ASC, r.room_number ASC
             """;
         return jdbcClient.sql(sql)
@@ -557,11 +604,15 @@ public class HierarchyRepository {
         String assetFilter = tenantQueryScope.getAssetFilterClause("a");
         String sql = """
             SELECT c.id, c.parent_id, c.code, c.name, c.icon, c.description, c.is_active,
-                   COUNT(a.id) AS asset_count
+                   COALESCE(ac.asset_count, 0) AS asset_count
             FROM asset_categories c
-            LEFT JOIN assets a ON a.category_id = c.id AND a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+            LEFT JOIN (
+                SELECT a.category_id, COUNT(*) AS asset_count
+                FROM assets a
+                WHERE a.is_active = 1 AND a.is_deleted = 0 AND """ + assetFilter + """
+                GROUP BY a.category_id
+            ) ac ON ac.category_id = c.id
             WHERE c.is_active = 1
-            GROUP BY c.id, c.parent_id, c.code, c.name, c.icon, c.description, c.is_active
             ORDER BY c.code ASC
             """;
         return jdbcClient.sql(sql).query(this::mapCategory).list();

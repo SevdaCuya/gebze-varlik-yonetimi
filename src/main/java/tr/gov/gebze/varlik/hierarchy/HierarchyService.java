@@ -399,19 +399,25 @@ public class HierarchyService {
 
     public HierarchyTreeNode getFullPhysicalHierarchyTree() {
         List<Building> buildings = hierarchyRepository.findAllBuildings();
+        List<Floor> allFloors = hierarchyRepository.findFloorsByBuilding(null);
         List<Room> allRooms = hierarchyRepository.findAllRooms(null, null, null, null);
+
+        Map<Long, List<Floor>> floorsByBuilding = allFloors.stream()
+                .filter(f -> f.buildingId() != null)
+                .collect(java.util.stream.Collectors.groupingBy(Floor::buildingId, LinkedHashMap::new, java.util.stream.Collectors.toList()));
+        Map<Long, List<Room>> roomsByFloor = allRooms.stream()
+                .filter(r -> r.floorId() != null)
+                .collect(java.util.stream.Collectors.groupingBy(Room::floorId, LinkedHashMap::new, java.util.stream.Collectors.toList()));
 
         List<HierarchyTreeNode> buildingNodes = new ArrayList<>();
         long grandTotalAssets = 0;
 
         for (Building b : buildings) {
-            List<Floor> floors = hierarchyRepository.findFloorsByBuilding(b.id());
+            List<Floor> floors = floorsByBuilding.getOrDefault(b.id(), List.of());
             List<HierarchyTreeNode> floorNodes = new ArrayList<>();
 
             for (Floor f : floors) {
-                List<Room> floorRooms = allRooms.stream()
-                        .filter(r -> java.util.Objects.equals(r.floorId(), f.id()))
-                        .toList();
+                List<Room> floorRooms = roomsByFloor.getOrDefault(f.id(), List.of());
 
                 List<HierarchyTreeNode> roomNodes = new ArrayList<>();
                 for (Room r : floorRooms) {
@@ -516,12 +522,18 @@ public class HierarchyService {
             Long deptId = tenantQueryScope.getDepartmentId();
             departments = departments.stream().filter(d -> java.util.Objects.equals(d.id(), deptId)).toList();
         }
+        List<SubUnit> allSubUnits = hierarchyRepository.findAllSubUnits(null);
         List<Room> allRooms = hierarchyRepository.findAllRooms(null, null, null, null);
+
+        Map<Long, List<SubUnit>> subUnitsByDept = allSubUnits.stream()
+                .filter(s -> s.departmentId() != null)
+                .collect(java.util.stream.Collectors.groupingBy(SubUnit::departmentId, LinkedHashMap::new, java.util.stream.Collectors.toList()));
+
         List<HierarchyTreeNode> deptNodes = new ArrayList<>();
         long grandTotalAssets = 0;
 
         for (Department d : departments) {
-            List<SubUnit> subUnits = hierarchyRepository.findAllSubUnits(d.id());
+            List<SubUnit> subUnits = subUnitsByDept.getOrDefault(d.id(), List.of());
             List<HierarchyTreeNode> deptChildren = new ArrayList<>();
 
             for (SubUnit s : subUnits) {

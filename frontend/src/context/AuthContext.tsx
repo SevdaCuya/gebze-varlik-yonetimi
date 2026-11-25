@@ -31,11 +31,27 @@ export interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const USER_CACHE_KEY = 'gebze_user_hint';
+
+function readCachedUser(): UserSession | null {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserSession;
+    return parsed && parsed.username && parsed.role ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserSession | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialCached = useMemo(() => readCachedUser(), []);
+  const [user, setUser] = useState<UserSession | null>(initialCached);
+  const [isLoading, setIsLoading] = useState<boolean>(initialCached === null);
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(null);
-  const [mustChangePassword, setMustChangePassword] = useState<boolean>(false);
+  const [mustChangePassword, setMustChangePassword] = useState<boolean>(
+    Boolean(initialCached?.mustChangePassword)
+  );
   const { showToast } = useToast();
 
   const permissions = useMemo<Permissions>(() => {
@@ -63,12 +79,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const session = await authService.getCurrentUser();
       setUser(session);
       sessionStorage.setItem('gebze_auth_active', '1');
+      try {
+        localStorage.setItem(USER_CACHE_KEY, JSON.stringify(session));
+      } catch {
+        // ignore storage quota errors
+      }
       if (session.mustChangePassword) {
         setMustChangePassword(true);
       }
       return session;
     } catch {
       setUser(null);
+      localStorage.removeItem(USER_CACHE_KEY);
       if (sessionStorage.getItem('gebze_auth_active') === '1') {
         sessionStorage.removeItem('gebze_auth_active');
         const msg = 'Oturum süreniz doldu. Lütfen tekrar giriş yapınız.';
@@ -89,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const handleSessionExpired = (e: Event) => {
       const customEvent = e as CustomEvent<{ message?: string }>;
       const msg = customEvent.detail?.message || 'Oturum süreniz doldu. Lütfen tekrar giriş yapınız.';
+      localStorage.removeItem(USER_CACHE_KEY);
       setUser(null);
       setSessionExpiredMessage(msg);
       showToast(msg, 'error');
@@ -113,6 +136,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const session = await authService.login(username, password);
     setUser(session);
     sessionStorage.setItem('gebze_auth_active', '1');
+    try {
+      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(session));
+    } catch {
+      // ignore storage quota errors
+    }
     if (session.mustChangePassword) {
       setMustChangePassword(true);
     }
@@ -126,6 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Logout hatası olsa bile istemci durumunu sıfırla
     } finally {
       sessionStorage.removeItem('gebze_auth_active');
+      localStorage.removeItem(USER_CACHE_KEY);
       setUser(null);
       setMustChangePassword(false);
       setSessionExpiredMessage(null);

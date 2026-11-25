@@ -7,6 +7,16 @@ import path from 'path';
 export default defineConfig({
   base: '/',
   plugins: [react()],
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      '@tanstack/react-query',
+      '@tanstack/react-table',
+      'lucide-react',
+    ],
+  },
   build: {
     assetsDir: 'app-assets',
     sourcemap: false,
