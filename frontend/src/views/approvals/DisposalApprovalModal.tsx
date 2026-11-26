@@ -31,6 +31,27 @@ export const DisposalApprovalModal: React.FC<DisposalApprovalModalProps> = ({
     enabled: isOpen && !!reqId,
   });
 
+  const { data: commissionSteps = [] } = useQuery({
+    queryKey: ['approval-commission', reqId],
+    queryFn: () => (reqId ? approvalService.getCommissionSignatures(reqId) : Promise.resolve([])),
+    enabled: isOpen && !!reqId,
+  });
+
+  const signCommissionMutation = useMutation({
+    mutationFn: ({ stepOrder, approve, notes }: { stepOrder: number; approve: boolean; notes?: string }) => {
+      if (!reqId) throw new Error('Talep bulunamadı.');
+      return approvalService.signCommissionStep(reqId, { stepOrder, approve, notes });
+    },
+    onSuccess: () => {
+      showToast('Komisyon imza adımı kaydedildi.', 'success');
+      queryClient.invalidateQueries({ queryKey: ['approval-commission', reqId] });
+      queryClient.invalidateQueries({ queryKey: ['approval-requests'] });
+    },
+    onError: (err: Error) => {
+      showToast(err?.message || 'Komisyon imzası kaydedilemedi.', 'error');
+    },
+  });
+
   const decideMutation = useMutation({
     mutationFn: ({ approve, reason }: { approve: boolean; reason?: string }) => {
       if (!reqId) throw new Error('Talep bulunamadı.');
@@ -49,7 +70,7 @@ export const DisposalApprovalModal: React.FC<DisposalApprovalModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       onClose();
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showToast(err?.message || 'Karar verilirken bir hata oluştu.', 'error');
     },
   });
@@ -263,27 +284,115 @@ export const DisposalApprovalModal: React.FC<DisposalApprovalModalProps> = ({
             <strong>Yasal Uyarı / Şerh:</strong> Taşınır Mal Yönetmeliği uyarınca düzenlenmiş taslak tutanaktır. Belge formatı ve hesap kodları Taşınır Kayıt Yetkilisi onayına tabidir.
           </div>
 
-          {/* Signatures (Komisyon) */}
-          <div className="grid grid-cols-4 gap-4 pt-6 border-t border-slate-300 text-center text-xs">
-            <div>
-              <div className="font-bold text-slate-900 mb-1">Teklif Eden / Birim Sorumlusu</div>
-              <div className="text-[11px] text-slate-500 mb-12">{approvalRequest.requesterName}</div>
-              <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">İmza / Tarih</div>
+          {/* Signatures (Çok Üyeli Komisyon İmza Adımları) */}
+          <div className="pt-6 border-t border-slate-300 text-xs">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-3">
+              Kayıttan Düşme / Hurda Komisyonu Çok Üyeli İmza Akışı
             </div>
-            <div>
-              <div className="font-bold text-slate-900 mb-1">Taşınır Kayıt Yetkilisi</div>
-              <div className="text-[11px] text-slate-500 mb-12">Mali Hizmetler</div>
-              <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">İmza / Tarih</div>
-            </div>
-            <div>
-              <div className="font-bold text-slate-900 mb-1">Taşınır Kontrol Yetkilisi</div>
-              <div className="text-[11px] text-slate-500 mb-12">İç Denetim / Kontrol</div>
-              <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">İmza / Tarih</div>
-            </div>
-            <div>
-              <div className="font-bold text-slate-900 mb-1">Harcama Yetkilisi (Onay)</div>
-              <div className="text-[11px] text-slate-500 mb-12">{approvalRequest.approverName || 'Harcama Yetkilisi'}</div>
-              <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">Tasdik / Kaşe</div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                <div className="font-bold text-slate-900 mb-1">Teklif Eden / Birim</div>
+                <div className="text-[11px] text-slate-600 mb-3">{approvalRequest.requesterName}</div>
+                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  TALEP OLUŞTURULDU
+                </div>
+              </div>
+              {commissionSteps.length > 0 ? (
+                commissionSteps.map((step) => {
+                  const isApproved = step.decision === 'ONAYLANDI';
+                  const isRejected = step.decision === 'REDDEDILDI';
+                  const canSignStep =
+                    step.decision === 'BEKLIYOR' &&
+                    isPending &&
+                    !isRequester &&
+                    (user?.role === 'ADMIN' || user?.role === 'DEPT_MANAGER');
+                  return (
+                    <div
+                      key={step.id || step.stepOrder}
+                      className={`p-3 rounded-xl border ${
+                        isApproved
+                          ? 'border-emerald-200 bg-emerald-50/50'
+                          : isRejected
+                          ? 'border-rose-200 bg-rose-50/50'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <div className="font-bold text-slate-900 mb-0.5">
+                        {step.stepOrder}. {step.signerTitle || step.memberRole}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mb-2">
+                        {step.signerName || 'Atama / İmza Bekliyor'}
+                      </div>
+                      <div className="mb-2">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            isApproved
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : isRejected
+                              ? 'bg-rose-100 text-rose-800 border-rose-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          {isApproved && <CheckCircle2 className="w-3 h-3" />}
+                          {isRejected && <XCircle className="w-3 h-3" />}
+                          {step.decision}
+                        </span>
+                      </div>
+                      {step.signedAt && (
+                        <div className="text-[10px] text-slate-400 font-mono truncate" title={step.signatureHash || ''}>
+                          {step.signedAt}
+                        </div>
+                      )}
+                      {canSignStep && (
+                        <div className="mt-2 flex items-center justify-center gap-1.5 print:hidden">
+                          <button
+                            type="button"
+                            disabled={signCommissionMutation.isPending}
+                            onClick={() =>
+                              signCommissionMutation.mutate({ stepOrder: step.stepOrder, approve: true })
+                            }
+                            className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-[10px] font-bold transition-colors"
+                          >
+                            İmzala
+                          </button>
+                          <button
+                            type="button"
+                            disabled={signCommissionMutation.isPending}
+                            onClick={() =>
+                              signCommissionMutation.mutate({
+                                stepOrder: step.stepOrder,
+                                approve: false,
+                                notes: 'Komisyon üyesi tarafından şerh/ret verildi.',
+                              })
+                            }
+                            className="px-2 py-1 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-lg text-[10px] font-bold transition-colors"
+                          >
+                            Reddet
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <>
+                  <div>
+                    <div className="font-bold text-slate-900 mb-1">Taşınır Kayıt Yetkilisi</div>
+                    <div className="text-[11px] text-slate-500 mb-12">Mali Hizmetler</div>
+                    <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">İmza / Tarih</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-900 mb-1">Teknik Üye / Kontrol</div>
+                    <div className="text-[11px] text-slate-500 mb-12">İç Denetim / Teknik</div>
+                    <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">İmza / Tarih</div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-900 mb-1">Komisyon Başkanı (Harcama Yetkilisi)</div>
+                    <div className="text-[11px] text-slate-500 mb-12">{approvalRequest.approverName || 'Harcama Yetkilisi'}</div>
+                    <div className="border-t border-dashed border-slate-400 pt-1 text-[11px] text-slate-400">Tasdik / Kaşe</div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

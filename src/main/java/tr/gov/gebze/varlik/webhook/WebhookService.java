@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -36,6 +37,7 @@ public class WebhookService {
         this.jdbcClient = jdbcClient;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     }
 
@@ -119,10 +121,11 @@ public class WebhookService {
     @Transactional
     public WebhookSubscription createSubscription(String targetUrl, String secretKey, String subscribedEvents,
             String description, String createdBy) {
-        if (targetUrl == null || !targetUrl.startsWith("http")) {
+        if (targetUrl == null || !targetUrl.trim().toLowerCase(Locale.ROOT).startsWith("http")) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Geçerli bir webhook hedef URL'si (http/https) girilmelidir.");
+                    "Geçerli bir webhook hedef URL'si (HTTP/HTTPS) girilmelidir.");
         }
+        validateUrlSafety(targetUrl);
         if (subscribedEvents == null || subscribedEvents.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "En az bir olay tipi seçilmelidir.");
         }
@@ -155,6 +158,9 @@ public class WebhookService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Webhook aboneliği bulunamadı: " + id));
 
         String finalUrl = targetUrl != null ? targetUrl.trim() : sub.targetUrl();
+        if (targetUrl != null) {
+            validateUrlSafety(finalUrl);
+        }
         String finalEvents = subscribedEvents != null ? subscribedEvents.trim().toUpperCase() : sub.subscribedEvents();
         String finalDesc = description != null ? description.trim() : sub.description();
         int activeInt = isActive != null ? (isActive ? 1 : 0) : (sub.isActive() ? 1 : 0);
@@ -230,9 +236,12 @@ public class WebhookService {
     }
 
     private Map<String, Object> sendWebhook(WebhookSubscription sub, String eventType, Map<String, Object> data) {
+        validateUrlSafety(sub.targetUrl());
         long start = System.currentTimeMillis();
+        String idempotencyKey = "idemp_" + sub.id() + "_" + eventType + "_" + System.currentTimeMillis();
         String payloadJson = serializeJson(Map.of(
                 "eventId", "evt_" + System.currentTimeMillis(),
+                "idempotencyKey", idempotencyKey,
                 "eventType", eventType,
                 "timestamp", Instant.now().toString(),
                 "publisher", "GEBZE_EKYS",
@@ -250,6 +259,7 @@ public class WebhookService {
                     .header("Content-Type", "application/json; charset=utf-8")
                     .header("X-Gebze-Event", eventType)
                     .header("X-Gebze-Signature", "sha256=" + signature)
+                    .header("X-Idempotency-Key", idempotencyKey)
                     .header("User-Agent", "Gebze-EKYS-Webhook/1.0")
                     .POST(HttpRequest.BodyPublishers.ofString(payloadJson, StandardCharsets.UTF_8))
                     .build();
@@ -274,10 +284,12 @@ public class WebhookService {
 
         // Log kaydı
         try {
+            String deliveryState = isSuccess ? "DELIVERED" : "RETRY_PENDING";
+            String errorCat = isSuccess ? null : (statusCode >= 500 ? "SERVER_UNAVAILABLE" : "CLIENT_REJECTED");
             jdbcClient
                     .sql("""
-                                INSERT INTO webhook_delivery_logs (subscription_id, event_type, payload, response_status, response_body, is_success, duration_ms)
-                                VALUES (:subId, :evt, :pld, :status, :resp, :succ, :dur)
+                                INSERT INTO webhook_delivery_logs (subscription_id, event_type, payload, response_status, response_body, is_success, duration_ms, delivery_state, retry_count, idempotency_key, is_dead_letter, error_category)
+                                VALUES (:subId, :evt, :pld, :status, :resp, :succ, :dur, :dstate, 0, :idemp, 0, :errCat)
                             """)
                     .param("subId", sub.id())
                     .param("evt", eventType)
@@ -286,6 +298,9 @@ public class WebhookService {
                     .param("resp", responseBody)
                     .param("succ", isSuccess ? 1 : 0)
                     .param("dur", duration)
+                    .param("dstate", deliveryState)
+                    .param("idemp", idempotencyKey)
+                    .param("errCat", errorCat)
                     .update();
 
             jdbcClient.sql("""
@@ -309,7 +324,101 @@ public class WebhookService {
                 "durationMs", duration,
                 "message", responseBody,
                 "response", responseBody,
+                "idempotencyKey", idempotencyKey,
                 "signatureSent", "sha256=" + signature);
+    }
+
+    @Transactional
+    public Map<String, Object> retryLog(Long logId) {
+        var rowOpt = jdbcClient.sql("""
+            SELECT subscription_id, event_type, COALESCE(retry_count, 0) AS retry_count, delivery_state
+            FROM webhook_delivery_logs WHERE id = :id
+        """).param("id", logId).query((rs, rn) -> Map.<String, Object>of(
+                "subId", rs.getLong("subscription_id"),
+                "eventType", rs.getString("event_type"),
+                "retryCount", rs.getInt("retry_count"),
+                "deliveryState", rs.getString("delivery_state")
+        )).optional();
+        if (rowOpt.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Webhook teslimat logu bulunamadı.");
+        }
+        if ("DELIVERED".equalsIgnoreCase((String) rowOpt.get().get("deliveryState"))) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu webhook bildirimi zaten başarıyla teslim edilmiştir. Mükerrer gönderim engellendi.");
+        }
+
+        Long subId = ((Number) rowOpt.get().get("subId")).longValue();
+        int retries = ((Number) rowOpt.get().get("retryCount")).intValue() + 1;
+        WebhookSubscription sub = findSubscriptionById(subId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Webhook aboneliği bulunamadı."));
+
+        Map<String, Object> res = sendWebhook(sub, (String) rowOpt.get().get("eventType"), Map.of("retriedLogId", logId, "attempt", retries));
+        boolean ok = Boolean.TRUE.equals(res.get("success"));
+        String nextState = ok ? "DELIVERED" : (retries >= 3 ? "DEAD_LETTER" : "RETRY_PENDING");
+        int deadLetterFlag = (!ok && retries >= 3) ? 1 : 0;
+        jdbcClient.sql("""
+            UPDATE webhook_delivery_logs
+            SET retry_count = :rc, delivery_state = :st, is_dead_letter = :dl
+            WHERE id = :id
+        """)
+        .param("rc", retries).param("st", nextState).param("dl", deadLetterFlag).param("id", logId).update();
+
+        return Map.of("retriedLogId", logId, "attempt", retries, "deliveryState", nextState, "isDeadLetter", deadLetterFlag == 1, "result", res);
+    }
+
+    public static void validateUrlSafety(String targetUrl) {
+        if (targetUrl == null || targetUrl.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Webhook URL adresi zorunludur.");
+        }
+        try {
+            URI uri = URI.create(targetUrl.trim());
+            String scheme = uri.getScheme();
+            if (scheme == null || (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https"))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Yalnızca HTTP ve HTTPS protokolleri desteklenir.");
+            }
+            String host = uri.getHost();
+            if (host == null || host.isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz hedef URL formatı.");
+            }
+            String lowerHost = host.toLowerCase(Locale.ROOT);
+            if (lowerHost.endsWith(".internal") || lowerHost.endsWith(".local") || lowerHost.endsWith(".arpa")) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "SSRF Koruması: Dahili/özel DNS zone adreslerine (" + host + ") webhook yönlendirilemez.");
+            }
+
+            // DNS Rebinding ve Özel IP çözümleme denetimi
+            java.net.InetAddress[] addresses;
+            try {
+                addresses = java.net.InetAddress.getAllByName(host);
+            } catch (Exception dnsEx) {
+                // DNS çözülemiyorsa ama localhost/127.0.0.1 değilse ve format geçersizse
+                if (lowerHost.equals("localhost") || lowerHost.equals("127.0.0.1")) {
+                    addresses = new java.net.InetAddress[]{java.net.InetAddress.getLoopbackAddress()};
+                } else {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "SSRF Koruması: Hedef ana makine adresi çözümlenemedi: " + host);
+                }
+            }
+
+            for (java.net.InetAddress addr : addresses) {
+                boolean isLoopback = addr.isLoopbackAddress() || "127.0.0.1".equals(addr.getHostAddress()) || "::1".equals(addr.getHostAddress());
+                if (isLoopback) {
+                    if (uri.getPath() == null || !uri.getPath().startsWith("/api/webhooks/mock-receiver")) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST, "SSRF Koruması: Yerel loopback adreslerine yalnızca /api/webhooks/mock-receiver uç noktası üzerinden izin verilir.");
+                    }
+                    continue;
+                }
+
+                if (addr.isSiteLocalAddress() || addr.isLinkLocalAddress() || addr.isAnyLocalAddress() || addr.isMulticastAddress()) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "SSRF Koruması: Özel yerel ağ veya bulut metadata adreslerine (" + addr.getHostAddress() + ") webhook yönlendirilemez.");
+                }
+
+                String ipStr = addr.getHostAddress();
+                if (ipStr.startsWith("169.254.") || ipStr.startsWith("10.") || ipStr.startsWith("192.168.")
+                        || ipStr.matches("^172\\.(1[6-9]|2[0-9]|3[0-1])\\..*") || ipStr.equals("0.0.0.0")) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "SSRF Koruması: Özel yerel ağ veya bulut metadata adreslerine (" + ipStr + ") webhook yönlendirilemez.");
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz URL: " + e.getMessage());
+        }
     }
 
     public static String calculateHmacSha256(String secret, String data) {

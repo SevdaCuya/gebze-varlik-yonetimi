@@ -161,7 +161,9 @@ export const ReportsView: React.FC = () => {
           if (parsedFilters.status) setCustomStatus(parsedFilters.status);
           if (parsedFilters.departmentId) setCustomDeptId(String(parsedFilters.departmentId));
         }
-      } catch {}
+      } catch {
+        /* geçersiz JSON filtre kriteri yoksayılır */
+      }
       showToast(`'${view.viewName}' görünümü yüklendi.`, 'info');
     }
   };
@@ -202,8 +204,9 @@ export const ReportsView: React.FC = () => {
       setNewViewDesc('');
       await refetchSavedViews();
       setSelectedSavedViewId(created.id);
-    } catch (err: any) {
-      showToast(err.message || 'Görünüm kaydedilemedi.', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Görünüm kaydedilemedi.';
+      showToast(msg, 'error');
     }
   };
 
@@ -214,8 +217,9 @@ export const ReportsView: React.FC = () => {
       showToast('Kayıtlı görünüm silindi.', 'success');
       await refetchSavedViews();
       setSelectedSavedViewId('');
-    } catch (err: any) {
-      showToast(err.message || 'Görünüm silinemedi.', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Görünüm silinemedi.';
+      showToast(msg, 'error');
     }
   };
 

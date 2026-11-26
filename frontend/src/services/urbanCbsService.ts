@@ -57,10 +57,33 @@ export interface SlaContractItem {
   slaResponseHours: number;
   slaResolutionHours: number;
   avgDowntimeHours: number;
+  avgResponseHours?: number;
   complianceRate: number;
+  workOrderCount?: number;
+  completedWorkOrders?: number;
+  calculatedFromWorkOrders?: boolean;
   annualCost: number;
   validUntil: string;
   status: string;
+}
+
+export interface PmScheduleItem {
+  id: number;
+  scheduleCode: string;
+  name: string;
+  category: string;
+  triggerType: string;
+  frequency: string;
+  intervalDays: number;
+  intervalMeter?: number;
+  department: string;
+  vendor: string;
+  lastDone: string;
+  nextDue: string;
+  daysRemaining: number;
+  priority: 'KRITIK' | 'NORMAL' | 'PLANLI' | string;
+  standard: string;
+  checklistItems?: string;
 }
 
 export const urbanCbsService = {
@@ -91,9 +114,11 @@ export const urbanCbsService = {
 
   getSlaContracts: (): Promise<SlaContractItem[]> => apiRequest('/api/maintenances/sla-contracts'),
 
+  getPmSchedules: (): Promise<PmScheduleItem[]> => apiRequest('/api/maintenances/pm-schedules'),
+
   checkNationalIntegrations: (): Promise<{
     checkedService: string;
     timestamp: string;
-    integrations: Array<{ code: string; name: string; status: string; latencyMs: number }>;
+    integrations: Array<{ code: string; name: string; status: string; mode?: string; note?: string; latencyMs: number }>;
   }> => apiRequest('/api/system/integration-check', { method: 'POST', body: JSON.stringify({ service: 'ALL' }) }),
 };

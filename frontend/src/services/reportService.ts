@@ -22,7 +22,7 @@ export interface CustomReportResult {
   totalCost: number;
   totalNetBookValue: number;
   columns: string[];
-  rows: Record<string, any>[];
+  rows: Record<string, unknown>[];
 }
 
 export interface SavedReportView {

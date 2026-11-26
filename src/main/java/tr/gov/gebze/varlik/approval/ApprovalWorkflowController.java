@@ -51,6 +51,31 @@ public class ApprovalWorkflowController {
         return workflowService.decideRequest(id, decision, currentUser.getId(), currentUser.getUsername(), httpRequest.getRemoteAddr());
     }
 
+    @GetMapping("/{id}/commission")
+    public java.util.List<java.util.Map<String, Object>> getCommission(@PathVariable Long id) {
+        return workflowService.getCommissionSignatures(id);
+    }
+
+    public record CommissionSignRequest(Integer stepOrder, Boolean approve, String notes) {}
+
+    @PostMapping("/{id}/commission/sign")
+    public java.util.List<java.util.Map<String, Object>> signCommission(
+            @PathVariable Long id,
+            @RequestBody CommissionSignRequest body,
+            HttpServletRequest httpRequest
+    ) {
+        SystemUserDetails currentUser = getCurrentUser();
+        int step = (body != null && body.stepOrder() != null) ? body.stepOrder() : 2;
+        boolean approve = body == null || body.approve() == null || body.approve();
+        String notes = body != null ? body.notes() : null;
+        return workflowService.signCommissionStep(
+                id, step, approve, notes,
+                currentUser.getId(),
+                currentUser.getFullName() != null ? currentUser.getFullName() : currentUser.getUsername(),
+                httpRequest.getRemoteAddr()
+        );
+    }
+
     private SystemUserDetails getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof SystemUserDetails userDetails)) {

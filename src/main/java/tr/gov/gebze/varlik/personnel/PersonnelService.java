@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tr.gov.gebze.varlik.common.ApiException;
+import tr.gov.gebze.varlik.common.KvkkMasker;
 import tr.gov.gebze.varlik.common.PageResponse;
 
 @Service
@@ -85,6 +86,9 @@ public class PersonnelService {
             return findById(existingId);
         }
 
+        String maskedTckn = (req.tckn() != null && !req.tckn().isBlank())
+                ? KvkkMasker.maskTckn(req.tckn())
+                : null;
         Personnel p = new Personnel(
                 null,
                 reg,
@@ -101,7 +105,9 @@ public class PersonnelService {
                 null,
                 req.phone(),
                 req.email(),
-                1
+                1,
+                maskedTckn,
+                maskedTckn != null ? "SIMULASYON_DOGRULANDI" : "BEKLEMEDE"
         );
         Long id = repository.save(p);
         return findById(id);
@@ -156,6 +162,44 @@ public class PersonnelService {
         repository.delete(id);
 
         // Bağlı kullanıcı hesabı varsa onu da pasife al
+        jdbcClient.sql("UPDATE system_users SET is_active = 0 WHERE personnel_id = :id")
+                .param("id", id)
+                .update();
+    }
+
+    public int activeAssignmentCount(Long id) {
+        Personnel existing = findById(id);
+        Integer activeCount = jdbcClient.sql("""
+            SELECT COUNT(*) FROM asset_assignments aa
+            WHERE aa.status = 'AKTIF'
+              AND (aa.personnel_id = :id OR (aa.personnel_id IS NULL AND aa.assignee_name = :fullName))
+        """)
+        .param("id", id)
+        .param("fullName", existing.fullName())
+        .query(Integer.class)
+        .single();
+        return activeCount != null ? activeCount : 0;
+    }
+
+    @Transactional
+    public void markOffboarded(Long id, String clearanceNo) {
+        int count = activeAssignmentCount(id);
+        if (count > 0) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "Üzerinde " + count + " adet aktif zimmet bulunan personelin ilişiği kesilemez. Önce zimmetli demirbaşları iade alınız.");
+        }
+        jdbcClient.sql("""
+            UPDATE personnel
+            SET employment_status = 'AYRILDI_ILISIK_KESILDI',
+                termination_clearance_no = :cNo,
+                terminated_at = CURRENT_TIMESTAMP,
+                is_active = 0
+            WHERE id = :id
+        """)
+        .param("cNo", clearanceNo)
+        .param("id", id)
+        .update();
+
         jdbcClient.sql("UPDATE system_users SET is_active = 0 WHERE personnel_id = :id")
                 .param("id", id)
                 .update();

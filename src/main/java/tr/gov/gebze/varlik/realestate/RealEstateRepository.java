@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -255,6 +256,52 @@ public class RealEstateRepository {
 
     public long count() {
         return jdbcClient.sql("SELECT COUNT(*) FROM real_estates WHERE is_deleted = 0").query(Long.class).single();
+    }
+
+    public List<Map<String, Object>> findRentSchedules(Long realEstateId) {
+        String sql = """
+            SELECT rs.id, rs.real_estate_id, re.code AS re_code, re.name AS re_name,
+                   re.tenant_name, re.lease_contract_no,
+                   rs.period_label, TO_CHAR(rs.due_date, 'YYYY-MM-DD') AS due_date_str,
+                   rs.accrued_amount, rs.collected_amount, rs.late_fee_amount,
+                   rs.status, rs.receipt_no, TO_CHAR(rs.collected_at, 'YYYY-MM-DD HH24:MI') AS collected_str,
+                   rs.source_system
+            FROM real_estate_rent_schedules rs
+            JOIN real_estates re ON re.id = rs.real_estate_id
+            WHERE re.is_deleted = 0
+              AND (:reId IS NULL OR rs.real_estate_id = :reId)
+            ORDER BY rs.due_date DESC, rs.id DESC
+        """;
+        return jdbcClient.sql(sql).param("reId", realEstateId).query((rs, rn) -> {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", rs.getLong("id"));
+            m.put("realEstateId", rs.getLong("real_estate_id"));
+            m.put("realEstateCode", rs.getString("re_code"));
+            m.put("realEstateName", rs.getString("re_name"));
+            m.put("tenantName", rs.getString("tenant_name"));
+            m.put("leaseContractNo", rs.getString("lease_contract_no"));
+            m.put("periodLabel", rs.getString("period_label"));
+            m.put("dueDate", rs.getString("due_date_str"));
+            m.put("accruedAmount", rs.getDouble("accrued_amount"));
+            m.put("collectedAmount", rs.getDouble("collected_amount"));
+            m.put("lateFeeAmount", rs.getDouble("late_fee_amount"));
+            m.put("status", rs.getString("status"));
+            m.put("receiptNo", rs.getString("receipt_no"));
+            m.put("collectedAt", rs.getString("collected_str"));
+            m.put("sourceSystem", rs.getString("source_system"));
+            return m;
+        }).list();
+    }
+
+    public int markRentCollected(Long scheduleId, Double amount, String receiptNo) {
+        return jdbcClient.sql("""
+            UPDATE real_estate_rent_schedules
+            SET collected_amount = COALESCE(:amt, accrued_amount + late_fee_amount),
+                status = 'TAHSIL_EDILDI',
+                receipt_no = COALESCE(:rec, 'GBZ-GEL-2026-' || TO_CHAR(id)),
+                collected_at = CURRENT_TIMESTAMP
+            WHERE id = :id
+        """).param("amt", amount).param("rec", receiptNo).param("id", scheduleId).update();
     }
 
     private RealEstate mapRow(ResultSet rs, int rowNum) throws SQLException {

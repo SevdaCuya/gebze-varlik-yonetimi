@@ -7,8 +7,12 @@ import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tr.gov.gebze.varlik.asset.Asset;
@@ -34,6 +38,10 @@ public class AssignmentService {
     private final PersonnelRepository personnelRepository;
     private final TenantQueryScope tenantQueryScope;
     private final SecurityAuditService securityAuditService;
+    private final JdbcClient jdbcClient;
+
+    @Value("${app.security.assignment-hmac-secret:GebzeEKYS-Zimmet-HMAC-2026-Key}")
+    private String assignmentHmacSecret = "GebzeEKYS-Zimmet-HMAC-2026-Key";
 
     public AssignmentService(
             AssignmentRepository assignmentRepository,
@@ -42,7 +50,8 @@ public class AssignmentService {
             AssetLifecycleService assetLifecycleService,
             PersonnelRepository personnelRepository,
             TenantQueryScope tenantQueryScope,
-            SecurityAuditService securityAuditService
+            SecurityAuditService securityAuditService,
+            JdbcClient jdbcClient
     ) {
         this.assignmentRepository = assignmentRepository;
         this.assetService = assetService;
@@ -51,6 +60,7 @@ public class AssignmentService {
         this.personnelRepository = personnelRepository;
         this.tenantQueryScope = tenantQueryScope;
         this.securityAuditService = securityAuditService;
+        this.jdbcClient = jdbcClient;
     }
 
     public PageResponse<AssetAssignment> findPage(Long assetId, Long personnelId, String status, String q, String sort, int page, int size) {
@@ -90,6 +100,9 @@ public class AssignmentService {
             Personnel person = personOpt.get();
             if (person.isActive() != null && person.isActive() == 0) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Pasif durumdaki personele zimmet atanamaz.");
+            }
+            if (person.employmentStatus() != null && "AYRILDI_ILISIK_KESILDI".equalsIgnoreCase(person.employmentStatus())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "İlişiği kesilmiş veya kurumdan ayrılmış personele zimmet atanamaz.");
             }
             if (tenantQueryScope.isDeptManager() && person.departmentId() != null) {
                 if (!person.departmentId().equals(tenantQueryScope.getDepartmentId())) {
@@ -138,9 +151,32 @@ public class AssignmentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Zimmet konumu zorunludur.");
         }
 
+        // Eşzamanlı zimmet yarış koşullarını engellemek için satır kilidi (Row-level Lock)
+        jdbcClient.sql("SELECT id FROM assets WHERE id = ? FOR UPDATE")
+                .param(1, req.assetId())
+                .query(Long.class)
+                .optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Zimmetlenecek varlık bulunamadı (ID: " + req.assetId() + ")."));
+
         Asset asset = assetService.findById(req.assetId());
         String prevUnit = asset.unit();
         String prevLocation = asset.location();
+
+        // Müdürlükler arası zimmet kontrolü (Bulgu #3.2):
+        // Varlığın bağlı olduğu müdürlük ile personelin müdürlüğü farklıysa geçici görev/ADMIN onayı şarttır.
+        if (resolvedPersonnelId != null && asset.departmentId() != null) {
+            var pOpt = personnelRepository.findById(resolvedPersonnelId);
+            if (pOpt.isPresent() && pOpt.get().departmentId() != null
+                    && !asset.departmentId().equals(pOpt.get().departmentId())) {
+                boolean isAdminRole = tenantQueryScope.getCurrentUser() != null
+                        && "ADMIN".equalsIgnoreCase(tenantQueryScope.getCurrentUser().getRole());
+                boolean crossApproved = Boolean.TRUE.equals(req.allowCrossDepartment()) && isAdminRole;
+                if (!crossApproved) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST,
+                            "Müdürlükler arası zimmet kısıtı: Varlığın müdürlüğü ile seçilen personelin müdürlüğü farklıdır. Lütfen önce birim devri (Örnek-7) yapınız veya Yönetici (ADMIN) geçici görev onayı kullanınız.");
+                }
+            }
+        }
 
         // Bu varlık üzerinde aktif bir zimmet varsa iade/devir olarak kapat
         List<AssetAssignment> actives = assignmentRepository.findAll(asset.id(), "AKTIF");
@@ -334,7 +370,7 @@ public class AssignmentService {
 
         String payload = assignmentId + ":" + assignment.documentNo() + ":" + actorName + ":"
                 + acceptanceType + ":" + System.currentTimeMillis() + ":" + clientIp;
-        String hash = computeSha256(payload);
+        String hash = computeHmacSha256(payload);
 
         assignmentRepository.updateAcceptance(
                 assignmentId,
@@ -433,6 +469,20 @@ public class AssignmentService {
         );
 
         return findById(assignmentId);
+    }
+
+    private String computeHmacSha256(String input) {
+        try {
+            String key = (assignmentHmacSecret != null && !assignmentHmacSecret.isBlank())
+                    ? assignmentHmacSecret
+                    : "GebzeEKYS-Zimmet-HMAC-2026-Key";
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] encoded = mac.doFinal(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(encoded);
+        } catch (Exception e) {
+            return computeSha256(input);
+        }
     }
 
     private String computeSha256(String input) {

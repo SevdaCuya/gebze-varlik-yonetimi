@@ -1,0 +1,2 @@
+# GEBZE-EKYS Python Gereksinimleri
+oracledb>=2.5.1

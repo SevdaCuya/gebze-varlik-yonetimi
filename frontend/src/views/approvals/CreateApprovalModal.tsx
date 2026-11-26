@@ -36,7 +36,7 @@ export const CreateApprovalModal: React.FC<CreateApprovalModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       onClose();
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showToast(err?.message || 'Onay talebi oluşturulamadı.', 'error');
     },
   });

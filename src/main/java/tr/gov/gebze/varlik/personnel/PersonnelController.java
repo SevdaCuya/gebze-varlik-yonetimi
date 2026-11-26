@@ -174,4 +174,33 @@ public class PersonnelController {
                 "Personel pasife alındı (arşivlendi): " + existing.fullName()
         );
     }
+
+    @PostMapping("/{id}/offboard")
+    public java.util.Map<String, Object> offboard(
+            @PathVariable Long id,
+            @RequestParam(name = "clearanceNo", required = false) String clearanceNo,
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            HttpServletRequest httpServletRequest
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        Personnel existing = service.findById(id);
+        if ("DEPT_MANAGER".equalsIgnoreCase(session.role())) {
+            Long userDeptId = session.departmentId();
+            if (userDeptId == null || !userDeptId.equals(existing.departmentId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Başka bir müdürlüğün personelinin ilişiği kesilemez.");
+            }
+        }
+        String cNo = (clearanceNo != null && !clearanceNo.isBlank()) ? clearanceNo : "IK-ILISIK-" + System.currentTimeMillis();
+        service.markOffboarded(id, cNo);
+        auditService.logAction(
+                "PERSONNEL_OFFBOARD", "PERSONNEL", String.valueOf(id),
+                session.username(), session.fullName(), httpServletRequest.getRemoteAddr(),
+                "Personel ilişiği kesildi: " + existing.fullName() + ", Belge No: " + cNo
+        );
+        return java.util.Map.of(
+                "success", true,
+                "message", existing.fullName() + " için ilişik kesme işlemi tamamlandı.",
+                "clearanceNo", cNo
+        );
+    }
 }

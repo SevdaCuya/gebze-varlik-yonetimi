@@ -42,4 +42,27 @@ export const approvalService = {
       body: JSON.stringify(payload),
     });
   },
+
+  getCommissionSignatures: (id: number): Promise<Array<{
+    id: number;
+    approvalRequestId: number;
+    stepOrder: number;
+    memberRole: string;
+    signerUserId?: number | null;
+    signerName: string;
+    signerTitle: string;
+    decision: string;
+    signedAt?: string | null;
+    signatureHash?: string | null;
+    notes?: string | null;
+  }>> => apiRequest(`${API_ENDPOINTS.APPROVALS}/${id}/commission`),
+
+  signCommissionStep: (
+    id: number,
+    payload: { stepOrder: number; approve: boolean; notes?: string }
+  ): Promise<Array<Record<string, unknown>>> =>
+    apiRequest(`${API_ENDPOINTS.APPROVALS}/${id}/commission/sign`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

@@ -83,4 +83,23 @@ public class RealEstateController {
         String clientIp = clientIpResolver.resolveClientIp(httpRequest);
         realEstateService.deleteRealEstate(id, session.fullName(), clientIp);
     }
+
+    @GetMapping("/rent-schedules")
+    public java.util.List<java.util.Map<String, Object>> listRentSchedules(@RequestParam(required = false) Long realEstateId) {
+        return realEstateService.getRentSchedules(realEstateId);
+    }
+
+    @PostMapping("/rent-schedules/{scheduleId}/collect")
+    public java.util.Map<String, Object> collectRent(
+            @RequestHeader(value = "X-Auth-Token", required = false) String token,
+            @PathVariable Long scheduleId,
+            @RequestBody(required = false) java.util.Map<String, Object> body,
+            HttpServletRequest httpRequest
+    ) {
+        UserSession session = authService.requireWriteAccess(token);
+        Double amount = (body != null && body.get("amount") != null) ? Double.valueOf(body.get("amount").toString()) : null;
+        String receiptNo = (body != null && body.get("receiptNo") != null) ? body.get("receiptNo").toString() : null;
+        realEstateService.collectRentSchedule(scheduleId, amount, receiptNo, session.fullName(), clientIpResolver.resolveClientIp(httpRequest));
+        return java.util.Map.of("success", true, "scheduleId", scheduleId);
+    }
 }

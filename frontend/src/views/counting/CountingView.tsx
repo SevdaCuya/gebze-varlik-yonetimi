@@ -36,7 +36,7 @@ export const CountingView: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['audit-recon'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showToast(err?.message || 'Sayım tamamlanırken hata oluştu.', 'error');
     },
   });

@@ -186,9 +186,11 @@ export const router = createBrowserRouter([
       {
         path: PATHS.OMIS.replace('/', ''),
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <OmisTasinirView />
-          </Suspense>
+          <ProtectedRoute forbiddenRoles={['STAFF']}>
+            <Suspense fallback={<PageLoader />}>
+              <OmisTasinirView />
+            </Suspense>
+          </ProtectedRoute>
         ),
       },
       // Counting (R4)
@@ -233,18 +235,22 @@ export const router = createBrowserRouter([
       {
         path: PATHS.CBS_URBAN.replace('/', ''),
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <UrbanCbsView />
-          </Suspense>
+          <ProtectedRoute forbiddenRoles={['STAFF']}>
+            <Suspense fallback={<PageLoader />}>
+              <UrbanCbsView />
+            </Suspense>
+          </ProtectedRoute>
         ),
       },
       // 9. Documents
       {
         path: PATHS.DOCUMENTS.replace('/', ''),
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <DocumentsView />
-          </Suspense>
+          <ProtectedRoute forbiddenRoles={['STAFF']}>
+            <Suspense fallback={<PageLoader />}>
+              <DocumentsView />
+            </Suspense>
+          </ProtectedRoute>
         ),
       },
       // 10. Reports (STAFF excluded)
@@ -284,9 +290,11 @@ export const router = createBrowserRouter([
       {
         path: PATHS.SETTINGS.replace('/', ''),
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <SettingsView />
-          </Suspense>
+          <ProtectedRoute allowedRoles={['ADMIN', 'AUDITOR']}>
+            <Suspense fallback={<PageLoader />}>
+              <SettingsView />
+            </Suspense>
+          </ProtectedRoute>
         ),
       },
       // 404 in layout

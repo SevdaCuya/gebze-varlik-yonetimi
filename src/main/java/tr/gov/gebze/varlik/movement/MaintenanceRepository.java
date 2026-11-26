@@ -166,17 +166,29 @@ public class MaintenanceRepository {
     }
 
     public void complete(Long id, String resolutionNote, Double cost) {
+        completeWithPartsAndFault(id, resolutionNote, cost, null, null, null, null);
+    }
+
+    public void completeWithPartsAndFault(Long id, String resolutionNote, Double cost, Long sparePartStockId, Double sparePartQty, String failureCode, String rootCause) {
         String sql = """
             UPDATE asset_maintenances SET
                 status = 'TAMAMLANDI',
                 resolution_note = :resNote,
                 cost = COALESCE(:cost, cost),
+                spare_part_stock_id = COALESCE(:stockId, spare_part_stock_id),
+                spare_part_qty = COALESCE(:qty, spare_part_qty),
+                failure_code = COALESCE(:fcode, failure_code),
+                root_cause = COALESCE(:rcause, root_cause),
                 completed_at = CURRENT_TIMESTAMP
             WHERE id = :id
         """;
         jdbcClient.sql(sql)
                 .param("resNote", resolutionNote)
                 .param("cost", cost)
+                .param("stockId", sparePartStockId)
+                .param("qty", sparePartQty != null ? sparePartQty : 0.0)
+                .param("fcode", failureCode)
+                .param("rcause", rootCause)
                 .param("id", id)
                 .update();
     }

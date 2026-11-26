@@ -12,6 +12,8 @@ import {
   ArrowRightLeft,
   Search,
   PackageCheck,
+  Scale,
+  FileSignature,
 } from 'lucide-react';
 import { omisService } from '../../services/omisService';
 import { hierarchyService } from '../../services/hierarchyService';
@@ -23,7 +25,7 @@ import { formatCurrency } from '../../components/common/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
 
-type OmisTab = 'ornek7' | 'ornek1' | 'ornek2' | 'ornek8' | 'ornek14';
+type OmisTab = 'ornek7' | 'ornek1' | 'ornek2' | 'ornek8' | 'ornek14' | 'reconciliation' | 'extraForms';
 
 export const OmisTasinirView: React.FC = () => {
   const { canWrite } = useAuth();
@@ -88,6 +90,18 @@ export const OmisTasinirView: React.FC = () => {
     queryKey: ['omis-ornek14', selectedDeptId],
     queryFn: () => omisService.getOrnek14(selectedDeptId ? Number(selectedDeptId) : undefined),
     enabled: activeTab === 'ornek14',
+  });
+
+  const { data: reconciliationData, isLoading: isRecLoading } = useQuery({
+    queryKey: ['omis-reconciliation'],
+    queryFn: omisService.getReconciliation,
+    enabled: activeTab === 'reconciliation',
+  });
+
+  const { data: extraFormsData, isLoading: isExtraLoading } = useQuery({
+    queryKey: ['omis-extra-forms'],
+    queryFn: omisService.getExtraForms,
+    enabled: activeTab === 'extraForms',
   });
 
   const loadTasinirOptions = async (q: string): Promise<AsyncSearchSelectItem[]> => {
@@ -159,6 +173,8 @@ export const OmisTasinirView: React.FC = () => {
             { id: 'ornek2' as OmisTab, label: 'Örnek-2: Dayanıklı Taşınır Defteri', icon: <ClipboardList className="w-3.5 h-3.5" /> },
             { id: 'ornek8' as OmisTab, label: 'Örnek-8: Oda Kapı Listesi (A4)', icon: <DoorClosed className="w-3.5 h-3.5" /> },
             { id: 'ornek14' as OmisTab, label: 'Örnek-14: Yönetim Hesabı Cetveli', icon: <FileSpreadsheet className="w-3.5 h-3.5" /> },
+            { id: 'reconciliation' as OmisTab, label: 'Taşınır–Muhasebe Mutabakatı', icon: <Scale className="w-3.5 h-3.5" /> },
+            { id: 'extraForms' as OmisTab, label: 'Ek Tutanaklar (Örnek-9/10/11)', icon: <FileSignature className="w-3.5 h-3.5" /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -616,6 +632,222 @@ export const OmisTasinirView: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB 6: TAŞINIR – MUHASEBE MUTABAKATI & DÖNEMSEL AMORTİSMAN */}
+      {activeTab === 'reconciliation' && (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Sayıştay Denetimi Esaslı Taşınır – 5018 Muhasebe Mutabakat Cetveli ({reconciliationData?.fiscalYear || 2026})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  150 / 253 / 254 / 255 hesap gruplarında fiziki envanter kayıt toplamı ile muhasebe yevmiye (Açılış + Tahakkuk) defter bakiyesi karşılaştırması
+                </p>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                  Math.abs(reconciliationData?.totalDifference || 0) < 1
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                Toplam Fark: {formatCurrency(reconciliationData?.totalDifference || 0)}
+              </span>
+            </div>
+
+            {isRecLoading ? (
+              <div className="p-8 text-center text-xs text-slate-400">Mutabakat hesaplanıyor...</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 text-slate-700 dark:text-slate-300 font-semibold">
+                    <tr>
+                      <th className="px-3 py-2">Hesap Grubu</th>
+                      <th className="px-3 py-2 text-right">Varlık Adedi</th>
+                      <th className="px-3 py-2 text-right">Taşınır Envanter Bakiyesi</th>
+                      <th className="px-3 py-2 text-right">Muhasebe Defter Bakiyesi</th>
+                      <th className="px-3 py-2 text-right">Fark</th>
+                      <th className="px-3 py-2 text-right">Birikmiş Amort. (257)</th>
+                      <th className="px-3 py-2 text-right">Net Defter Değeri</th>
+                      <th className="px-3 py-2 text-center">Mutabakat</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {(reconciliationData?.rows || []).map((r) => (
+                      <tr key={r.accountCode} className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2.5 font-semibold text-slate-800 dark:text-slate-200">{r.accountName}</td>
+                        <td className="px-3 py-2.5 text-right font-mono">{r.assetCount.toLocaleString('tr-TR')}</td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 dark:text-white">
+                          {formatCurrency(r.inventoryBalance)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-indigo-700">
+                          {formatCurrency(r.accountingBalance)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-700">
+                          {formatCurrency(r.difference)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-amber-700">
+                          {formatCurrency(r.accumulatedDepreciation)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-teal-700">
+                          {formatCurrency(r.netBookValue)}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              r.reconciled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {r.reconciled ? 'MUTABIK' : 'FARK VAR'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
+              Dönemsel Amortisman Tahakkuk Defteri (630.01.07 Borç / 257 Alacak)
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                  <tr>
+                    <th className="px-3 py-2">Dönem & Fiş No</th>
+                    <th className="px-3 py-2">Hesap</th>
+                    <th className="px-3 py-2">Borç / Alacak Yevmiye</th>
+                    <th className="px-3 py-2 text-right">Brüt Maliyet</th>
+                    <th className="px-3 py-2 text-right">Dönem Amortismanı</th>
+                    <th className="px-3 py-2 text-right">Birikmiş Amort.</th>
+                    <th className="px-3 py-2 text-right">Net Defter Değeri</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(reconciliationData?.depreciationEntries || []).map((d) => (
+                    <tr key={d.id}>
+                      <td className="px-3 py-2 font-mono font-bold text-teal-700">{d.voucherNo} ({d.periodCode})</td>
+                      <td className="px-3 py-2 font-mono font-bold">{d.accountCode}</td>
+                      <td className="px-3 py-2 text-[11px]">
+                        <div className="text-emerald-800 font-semibold">{d.debitAccount}</div>
+                        <div className="text-slate-500">{d.creditAccount}</div>
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">{formatCurrency(d.grossCostTotal)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-amber-700">{formatCurrency(d.periodDepreciation)}</td>
+                      <td className="px-3 py-2 text-right font-mono">{formatCurrency(d.accumulatedDepreciation)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-slate-900">{formatCurrency(d.netBookValue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: EK RESMİ TMY TUTANAKLARI (ÖRNEK-9 MUAYENE KABUL, ÖRNEK-10 KAYITTAN DÜŞME, ÖRNEK-11 DEVİR TESLİM) */}
+      {activeTab === 'extraForms' && (
+        <div className="space-y-4">
+          {isExtraLoading ? (
+            <div className="p-8 bg-white rounded-xl border text-center text-xs text-slate-400">Resmi tutanak verileri yükleniyor...</div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+                <h3 className="text-xs font-extrabold uppercase text-teal-800 mb-2">
+                  Örnek-9: Muayene ve Kabul Komisyonu Tutanakları ({(extraFormsData?.ornek9MuayeneKabul || []).length})
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2">Sipariş / Kabul No</th>
+                        <th className="px-3 py-2">Mal / Hizmet Konusu</th>
+                        <th className="px-3 py-2">Yüklenici Firma</th>
+                        <th className="px-3 py-2">Müdürlük</th>
+                        <th className="px-3 py-2 text-right">Kabul Tutarı</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(extraFormsData?.ornek9MuayeneKabul || []).map((row) => (
+                        <tr key={String(row.id)}>
+                          <td className="px-3 py-2 font-mono font-bold text-teal-700">{String(row.orderNo)}</td>
+                          <td className="px-3 py-2 font-medium">{String(row.title)}</td>
+                          <td className="px-3 py-2">{String(row.supplierName)}</td>
+                          <td className="px-3 py-2">{String(row.departmentName)}</td>
+                          <td className="px-3 py-2 text-right font-mono font-bold">{formatCurrency(Number(row.amount || 0))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+                <h3 className="text-xs font-extrabold uppercase text-amber-800 mb-2">
+                  Örnek-10: Kayıttan Düşme Teklif ve Komisyon Onay Tutanakları ({(extraFormsData?.ornek10KayittanDusme || []).length})
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2">Tutanak No</th>
+                        <th className="px-3 py-2">Taşınır</th>
+                        <th className="px-3 py-2">Tür & Gerekçe</th>
+                        <th className="px-3 py-2 text-center">Komisyon İmzası</th>
+                        <th className="px-3 py-2 text-center">Durum</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(extraFormsData?.ornek10KayittanDusme || []).map((row) => (
+                        <tr key={String(row.id)}>
+                          <td className="px-3 py-2 font-mono font-bold text-amber-700">{String(row.requestNumber)}</td>
+                          <td className="px-3 py-2">{String(row.targetCode)} — {String(row.targetName)}</td>
+                          <td className="px-3 py-2">{String(row.justification)}</td>
+                          <td className="px-3 py-2 text-center font-mono font-bold">{String(row.signedMembers)}/{String(row.totalMembers)} İmza</td>
+                          <td className="px-3 py-2 text-center">{String(row.status)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+                <h3 className="text-xs font-extrabold uppercase text-indigo-800 mb-2">
+                  Örnek-11: Ambar ve Birimler Arası Devir-Teslim Hareket Tutanakları ({(extraFormsData?.ornek11DevirTeslim || []).length})
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2">Varlık</th>
+                        <th className="px-3 py-2">Hareket</th>
+                        <th className="px-3 py-2">Teslim Eden Birim ➔ Alan Birim</th>
+                        <th className="px-3 py-2">Tarih</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(extraFormsData?.ornek11DevirTeslim || []).map((row) => (
+                        <tr key={String(row.id)}>
+                          <td className="px-3 py-2 font-mono font-bold">{String(row.assetCode)} — {String(row.assetName)}</td>
+                          <td className="px-3 py-2">{String(row.movementType)}</td>
+                          <td className="px-3 py-2">{String(row.fromUnit)} ➔ {String(row.toUnit)}</td>
+                          <td className="px-3 py-2 font-mono">{String(row.movedAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

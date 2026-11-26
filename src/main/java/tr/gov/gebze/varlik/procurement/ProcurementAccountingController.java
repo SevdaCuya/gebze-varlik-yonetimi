@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -83,14 +84,21 @@ public class ProcurementAccountingController {
             String mysSyncStatus,
             String description,
             String createdBy,
-            String createdAt
+            String createdAt,
+            String voucherStage,
+            Double vatAmount,
+            Double stampTaxAmount,
+            String budgetAccountCode
     ) {}
 
     public record LedgerAccountBalance(
             String accountCode,
             String accountTitle,
             Long assetCount,
-            Double totalBookValue
+            Double totalBookValue,
+            Double accountingLedgerBalance,
+            Double difference,
+            boolean reconciled
     ) {}
 
     @PostMapping
@@ -187,6 +195,22 @@ public class ProcurementAccountingController {
             throw new ApiException(HttpStatus.NOT_FOUND, "Satın alma siparişi bulunamadı.");
         }
         Map<String, Object> order = orderOpt.get();
+
+        if ("TESLIM_ALINDI".equalsIgnoreCase((String) order.get("status"))) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu satın alma siparişi daha önce teslim alınmış ve muhasebe fişleri üretilmiştir.");
+        }
+
+        // 5018 Kapalı Dönem Kontrolü: İçinde bulunulan mali yıl kapatılmışsa işlem reddedilir
+        int currentYear = LocalDate.now().getYear();
+        Integer closedCount = jdbcClient.sql("""
+            SELECT COUNT(*) FROM fiscal_periods
+            WHERE fiscal_year = :year AND is_closed = 1
+        """).param("year", currentYear).query(Integer.class).single();
+        if (closedCount != null && closedCount > 0) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "5018 Mali Hata: " + currentYear + " mali yılı kapatılmıştır. Kapalı döneme yeni mal kabul ve muhasebe yevmiye fişi eklenemez.");
+        }
+
         double amount = (req != null && req.finalAmount() != null && req.finalAmount() > 0)
                 ? req.finalAmount()
                 : ((Number) order.get("estimatedBudget")).doubleValue();
@@ -210,23 +234,32 @@ public class ProcurementAccountingController {
 
         String accPrefix = tifCode.length() >= 3 ? tifCode.substring(0, 3) : "255";
         String debitAccount = switch (accPrefix) {
-            case "150" -> "150 - İlk Madde ve Malzemeler (Borç)";
-            case "253" -> "253 - Tesis, Makine ve Cihazlar (Borç)";
-            case "254" -> "254 - Taşıtlar Hesabı (Borç)";
-            default -> "255 - Demirbaşlar Hesabı (Borç)";
+            case "150" -> "150 - İlk Madde / 830 Bütçe Giderleri (Borç)";
+            case "253" -> "253 - Tesis, Makine / 830 Bütçe Giderleri (Borç)";
+            case "254" -> "254 - Taşıtlar / 830 Bütçe Giderleri (Borç)";
+            default -> "255 - Demirbaşlar / 830 Bütçe Giderleri (Borç)";
         };
-        String voucherNo = String.format("MYS-2026-%05d", System.currentTimeMillis() % 100000);
+        String suffix = String.valueOf(System.currentTimeMillis() % 100000);
+        String voucherNo = "MYS-2026-THK-" + suffix;
+        String payVoucherNo = "MYS-2026-ODM-" + suffix;
         Long deptId = ((Number) order.get("departmentId")).longValue();
+        double vatAmount = Math.round((amount * 20.0 / 120.0) * 100.0) / 100.0;
+        double stampTax = Math.round(((amount / 1.20) * 0.00948) * 100.0) / 100.0;
+        double netPayable = Math.round((amount - stampTax) * 100.0) / 100.0;
+        String baseDesc = (req != null && req.notes() != null && !req.notes().isBlank())
+                ? req.notes().trim()
+                : order.get("orderNo") + " teslim alındı (KDV ve binde 9,48 Damga Vergisi ayrıştırıldı): " + order.get("title");
 
+        // Aşama 1: TAHAKKUK Yevmiye Fişi
         jdbcClient.sql("""
             INSERT INTO accounting_vouchers (
                 voucher_no, procurement_order_id, tif_account_code, debit_account, credit_account,
                 amount, department_id, department_name, supplier_name, invoice_no,
-                mys_sync_status, description, created_by
+                mys_sync_status, description, created_by, voucher_stage, vat_amount, stamp_tax_amount, budget_account_code
             ) VALUES (
-                :voucherNo, :procId, :tifCode, :debitAcc, '320.01 - Bütçe Emanetleri / Satıcılar (Alacak)',
+                :voucherNo, :procId, :tifCode, :debitAcc, '320.01 Bütçe Emanetleri + 360.03 Damga Vergisi (Alacak)',
                 :amount, :deptId, :deptName, :supplier, :invoiceNo,
-                'GONDERILDI_ONAYLANDI', :desc, :createdBy
+                'GONDERILDI_ONAYLANDI', :desc, :createdBy, 'TAHAKKUK', :vat, :stamp, '830.03.02 - Tüketim / Sermaye Giderleri'
             )
         """)
         .param("voucherNo", voucherNo)
@@ -238,9 +271,33 @@ public class ProcurementAccountingController {
         .param("deptName", (String) order.get("departmentName"))
         .param("supplier", (String) order.get("supplierName"))
         .param("invoiceNo", invoiceNo)
-        .param("desc", (req != null && req.notes() != null && !req.notes().isBlank())
-                ? req.notes().trim()
-                : order.get("orderNo") + " teslim alındı ve 5018 MYS muhasebe kaydı oluşturuldu: " + order.get("title"))
+        .param("desc", baseDesc)
+        .param("createdBy", session.fullName())
+        .param("vat", vatAmount)
+        .param("stamp", stampTax)
+        .update();
+
+        // Aşama 2: ÖDEME EMRİ Yevmiye Fişi (320.01 Borç / 103.02 Gönderme Emri Alacak)
+        jdbcClient.sql("""
+            INSERT INTO accounting_vouchers (
+                voucher_no, procurement_order_id, tif_account_code, debit_account, credit_account,
+                amount, department_id, department_name, supplier_name, invoice_no,
+                mys_sync_status, description, created_by, voucher_stage, vat_amount, stamp_tax_amount, budget_account_code
+            ) VALUES (
+                :payVoucherNo, :procId, :tifCode, '320.01 - Bütçe Emanetleri / Satıcılar (Borç Kapama)', '103.02 - Verilen Çekler ve Gönderme Emirleri (Alacak)',
+                :netAmount, :deptId, :deptName, :supplier, :invoiceNo,
+                'GONDERILDI_ONAYLANDI', :payDesc, :createdBy, 'ODEME_EMRI', 0, 0, '103.02.01 - Banka Gönderme Emri'
+            )
+        """)
+        .param("payVoucherNo", payVoucherNo)
+        .param("procId", id)
+        .param("tifCode", tifCode)
+        .param("netAmount", netPayable)
+        .param("deptId", deptId > 0 ? deptId : null)
+        .param("deptName", (String) order.get("departmentName"))
+        .param("supplier", (String) order.get("supplierName"))
+        .param("invoiceNo", invoiceNo)
+        .param("payDesc", order.get("orderNo") + " damga vergisi kesintisi sonrası net ödeme emri (" + netPayable + " TL).")
         .param("createdBy", session.fullName())
         .update();
 
@@ -269,12 +326,27 @@ public class ProcurementAccountingController {
         tenantQueryScope.enforceStaffModuleRestriction("procurement");
 
         List<LedgerAccountBalance> balances = jdbcClient.sql("""
-            SELECT SUBSTR(COALESCE(tif_code, '255'), 1, 3) AS acc_code,
-                   COUNT(*) AS asset_cnt,
-                   COALESCE(SUM(estimated_value), 0) AS total_val
-            FROM assets
-            WHERE is_deleted = 0
-            GROUP BY SUBSTR(COALESCE(tif_code, '255'), 1, 3)
+            WITH inv AS (
+                SELECT SUBSTR(COALESCE(tif_code, '255'), 1, 3) AS acc_code,
+                       COUNT(*) AS asset_cnt,
+                       ROUND(COALESCE(SUM(COALESCE(acquisition_cost, 0)), 0), 2) AS total_val
+                FROM assets
+                WHERE is_deleted = 0
+                GROUP BY SUBSTR(COALESCE(tif_code, '255'), 1, 3)
+            ),
+            acc AS (
+                SELECT SUBSTR(COALESCE(tif_account_code, '255'), 1, 3) AS acc_code,
+                       ROUND(COALESCE(SUM(amount), 0), 2) AS ledger_val
+                FROM accounting_vouchers
+                WHERE COALESCE(voucher_stage, 'TAHAKKUK') IN ('ACILIS_DEVIR', 'TAHAKKUK')
+                GROUP BY SUBSTR(COALESCE(tif_account_code, '255'), 1, 3)
+            )
+            SELECT COALESCE(inv.acc_code, acc.acc_code) AS acc_code,
+                   COALESCE(inv.asset_cnt, 0) AS asset_cnt,
+                   COALESCE(inv.total_val, 0) AS total_val,
+                   COALESCE(acc.ledger_val, 0) AS ledger_val
+            FROM inv
+            FULL OUTER JOIN acc ON acc.acc_code = inv.acc_code
             ORDER BY acc_code ASC
         """).query((rs, rn) -> {
             String code = rs.getString("acc_code");
@@ -285,14 +357,23 @@ public class ProcurementAccountingController {
                 case "255" -> "255 - Demirbaşlar Hesabı";
                 default -> code + " - Diğer Taşınır Hesapları";
             };
-            return new LedgerAccountBalance(code, title, rs.getLong("asset_cnt"), rs.getDouble("total_val"));
+            double invBal = rs.getDouble("total_val");
+            double accBal = rs.getDouble("ledger_val");
+            double diff = Math.round((invBal - accBal) * 100.0) / 100.0;
+            return new LedgerAccountBalance(
+                    code, title, rs.getLong("asset_cnt"), invBal, accBal, diff, Math.abs(diff) < 1.0
+            );
         }).list();
 
         List<AccountingVoucher> vouchers = jdbcClient.sql("""
             SELECT id, voucher_no, procurement_order_id, tif_account_code, debit_account, credit_account,
                    amount, department_id, department_name, supplier_name, invoice_no,
                    mys_sync_status, description, created_by,
-                   TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI') AS created_at_str
+                   TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI') AS created_at_str,
+                   COALESCE(voucher_stage, 'TAHAKKUK') AS voucher_stage,
+                   COALESCE(vat_amount, 0) AS vat_amount,
+                   COALESCE(stamp_tax_amount, 0) AS stamp_tax_amount,
+                   budget_account_code
             FROM accounting_vouchers
             ORDER BY id DESC
             FETCH FIRST 100 ROWS ONLY
@@ -311,17 +392,36 @@ public class ProcurementAccountingController {
                 rs.getString("mys_sync_status"),
                 rs.getString("description"),
                 rs.getString("created_by"),
-                rs.getString("created_at_str")
+                rs.getString("created_at_str"),
+                rs.getString("voucher_stage"),
+                rs.getDouble("vat_amount"),
+                rs.getDouble("stamp_tax_amount"),
+                rs.getString("budget_account_code")
         )).list();
 
         double totalAssetsBookValue = balances.stream().mapToDouble(LedgerAccountBalance::totalBookValue).sum();
+        double totalAccountingLedger = balances.stream().mapToDouble(LedgerAccountBalance::accountingLedgerBalance).sum();
         double totalVouchersAmount = vouchers.stream().mapToDouble(AccountingVoucher::amount).sum();
 
         return Map.of(
                 "balances", balances,
                 "vouchers", vouchers,
                 "totalAssetsBookValue", totalAssetsBookValue,
+                "totalAccountingLedger", totalAccountingLedger,
+                "reconciliationDiff", Math.round((totalAssetsBookValue - totalAccountingLedger) * 100.0) / 100.0,
                 "totalVouchersAmount", totalVouchersAmount
+        );
+    }
+
+    @GetMapping("/reconciliation")
+    public Map<String, Object> getTasinirAccountingReconciliation() {
+        Map<String, Object> summary = getAccountingSummary();
+        return Map.of(
+                "fiscalYear", 2026,
+                "balances", summary.get("balances"),
+                "totalAssetsBookValue", summary.get("totalAssetsBookValue"),
+                "totalAccountingLedger", summary.get("totalAccountingLedger"),
+                "difference", summary.get("reconciliationDiff")
         );
     }
 

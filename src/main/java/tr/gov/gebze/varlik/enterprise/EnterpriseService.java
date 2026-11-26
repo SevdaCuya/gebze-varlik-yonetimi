@@ -265,12 +265,24 @@ public class EnterpriseService {
         return repository.generateForm13Report(departmentId);
     }
 
+    public List<Form13ReportItem> generateForm13Report(Long departmentId, Integer maxRows) {
+        return repository.generateForm13Report(departmentId, maxRows);
+    }
+
     public List<DisposalReportItem> generateDisposalReport() {
         return repository.generateDisposalReport();
     }
 
     public List<SystemAlert> calculateSystemAlerts() {
         return repository.calculateSystemAlerts();
+    }
+
+    public java.util.Map<String, Object> getIso55001CapexReport(Long departmentId) {
+        return repository.getIso55001CapexReport(departmentId);
+    }
+
+    public java.util.Map<String, Object> verifyAuditHashChain() {
+        return repository.verifyAuditHashChain();
     }
 }
 

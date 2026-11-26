@@ -30,10 +30,12 @@ public class ReadOnlyRoleFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         String uri = request.getRequestURI();
 
-        // GET, HEAD, çıkış (logout), şifre değiştirme ve özel rapor filtreleme (POST /api/reports/custom) kısıtlanmaz
+        // GET, HEAD, çıkış (logout), şifre değiştirme, salt okunur özel rapor/entegrasyon kontrolü ve test webhook alıcısı kısıtlanmaz
         if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method) ||
                 "/api/auth/logout".equalsIgnoreCase(uri) || "/api/auth/change-password".equalsIgnoreCase(uri) ||
-                "/api/reports/custom".equalsIgnoreCase(uri)) {
+                "/api/reports/custom".equalsIgnoreCase(uri) ||
+                "/api/system/integration-check".equalsIgnoreCase(uri) ||
+                "/api/webhooks/mock-receiver".equalsIgnoreCase(uri)) {
             filterChain.doFilter(request, response);
             return;
         }

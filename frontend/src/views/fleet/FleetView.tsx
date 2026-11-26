@@ -103,8 +103,9 @@ export const FleetView: React.FC = () => {
       setIsOpModalOpen(false);
       refetchOps();
       refetch();
-    } catch (err: any) {
-      showToast(err.message || 'Operasyon kaydı oluşturulamadı.', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Operasyon kaydı oluşturulamadı.';
+      showToast(msg, 'error');
     }
   };
 

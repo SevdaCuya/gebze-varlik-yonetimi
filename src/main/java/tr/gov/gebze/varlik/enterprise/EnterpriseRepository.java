@@ -216,43 +216,77 @@ public class EnterpriseRepository {
         if (quantity == null || quantity <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Hareket miktarı sıfırdan büyük olmalıdır.");
         }
+        var itemMeta = jdbcClient
+                .sql("SELECT current_quantity, COALESCE(weighted_avg_cost, unit_price, 0) AS avg_cost, unit_price FROM stock_items WHERE id = ? AND is_deleted = 0 FOR UPDATE")
+                .param(1, stockItemId)
+                .query((rs, rn) -> new double[]{rs.getDouble("current_quantity"), rs.getDouble("avg_cost"), rs.getDouble("unit_price")})
+                .optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Stok kalemi bulunamadı: ID=" + stockItemId));
+
+        double currentQty = itemMeta[0];
+        double currentAvgCost = itemMeta[1] > 0 ? itemMeta[1] : itemMeta[2];
+
         if ("CIKIS".equalsIgnoreCase(txType)) {
-            Double currentQty = jdbcClient
-                    .sql("SELECT current_quantity FROM stock_items WHERE id = ? AND is_deleted = 0 FOR UPDATE")
-                    .param(1, stockItemId)
-                    .query(Double.class)
-                    .optional()
-                    .orElseThrow(
-                            () -> new ApiException(HttpStatus.NOT_FOUND, "Stok kalemi bulunamadı: ID=" + stockItemId));
             if (currentQty < quantity) {
                 throw new ApiException(HttpStatus.CONFLICT,
-                        String.format("Yetersiz stok miktarı: Mevcut stok %.2f, talep edilen çıkış %.2f.", currentQty,
-                                quantity));
+                        String.format("Yetersiz stok miktarı: Mevcut stok %.2f, talep edilen çıkış %.2f.", currentQty, quantity));
             }
         }
 
         String txCode = "TX-STK-" + System.currentTimeMillis() % 1000000;
         jdbcClient
                 .sql("""
-                            INSERT INTO stock_transactions (transaction_code, stock_item_id, tx_type, quantity, department_id, department_name, recipient_name, performed_by, notes)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            INSERT INTO stock_transactions (transaction_code, stock_item_id, tx_type, quantity, unit_cost, department_id, department_name, recipient_name, performed_by, notes)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """)
                 .param(1, txCode)
                 .param(2, stockItemId)
                 .param(3, txType)
                 .param(4, quantity)
-                .param(5, deptId)
-                .param(6, deptName)
-                .param(7, recipient)
-                .param(8, actor)
-                .param(9, notes)
+                .param(5, currentAvgCost)
+                .param(6, deptId)
+                .param(7, deptName)
+                .param(8, recipient)
+                .param(9, actor)
+                .param(10, notes)
                 .update();
 
-        // Stok miktarını ve durumunu güncelle
+        // TMY stok parti katmanı (stock_lots) & ağırlıklı ortalama güncellemesi
+        if ("GIRIS".equalsIgnoreCase(txType)) {
+            jdbcClient.sql("""
+                INSERT INTO stock_lots (stock_item_id, lot_no, tif_no, received_qty, remaining_qty, unit_cost)
+                VALUES (:sid, :lotNo, :tifNo, :qty, :qty, :cost)
+            """)
+            .param("sid", stockItemId)
+            .param("lotNo", txCode)
+            .param("tifNo", "TIF-150-" + txCode)
+            .param("qty", quantity)
+            .param("cost", currentAvgCost)
+            .update();
+        } else if ("CIKIS".equalsIgnoreCase(txType)) {
+            // FIFO parti tüketimi (remaining_qty > 0 olan en eski partilerden düş)
+            double remainingToConsume = quantity;
+            var lots = jdbcClient.sql("SELECT id, remaining_qty FROM stock_lots WHERE stock_item_id = :sid AND remaining_qty > 0 ORDER BY received_at ASC, id ASC")
+                    .param("sid", stockItemId)
+                    .query((rs, rn) -> new double[]{rs.getLong("id"), rs.getDouble("remaining_qty")})
+                    .list();
+            for (double[] lot : lots) {
+                if (remainingToConsume <= 0) break;
+                long lotId = (long) lot[0];
+                double avail = lot[1];
+                double take = Math.min(avail, remainingToConsume);
+                jdbcClient.sql("UPDATE stock_lots SET remaining_qty = remaining_qty - :take WHERE id = :id")
+                        .param("take", take).param("id", lotId).update();
+                remainingToConsume -= take;
+            }
+        }
+
+        // Stok miktarını, ağırlıklı ortalama maliyeti ve durumunu güncelle
         double change = "CIKIS".equalsIgnoreCase(txType) ? -quantity : quantity;
         jdbcClient.sql("""
                     UPDATE stock_items
                     SET current_quantity = current_quantity + ?,
+                        weighted_avg_cost = COALESCE(weighted_avg_cost, unit_price, 0),
                         status = CASE WHEN current_quantity + ? <= 0 THEN 'TUKENDI'
                                       WHEN current_quantity + ? <= min_threshold THEN 'KRITIK'
                                       ELSE 'NORMAL' END,
@@ -1439,11 +1473,16 @@ public class EnterpriseRepository {
     }
 
     public List<Form13ReportItem> generateForm13Report(Long filterDeptId) {
+        return generateForm13Report(filterDeptId, null);
+    }
+
+    public List<Form13ReportItem> generateForm13Report(Long filterDeptId, Integer maxRows) {
         String assetFilter = tenantQueryScope.getAssetFilterClause("a");
         String deptClause = (filterDeptId != null) ? " AND a.department_id = " + filterDeptId : "";
+        String limitClause = (maxRows != null && maxRows > 0) ? " FETCH FIRST " + maxRows + " ROWS ONLY" : "";
 
         return jdbcClient.sql("""
-                SELECT a.code, a.name, a.category, COALESCE(d.name, a.unit_name) AS dept_name,
+                SELECT a.code, a.tif_code, a.name, a.category, COALESCE(d.name, a.unit_name) AS dept_name,
                        a.location_info, COALESCE(a.estimated_value, 0) AS est_val,
                        a.status, a.condition_status
                 FROM assets a
@@ -1452,10 +1491,13 @@ public class EnterpriseRepository {
                   AND (""" + assetFilter + deptClause + """
                     )
                     ORDER BY a.category ASC, a.code ASC
-                """).query((rs, rowNum) -> {
+                """ + limitClause).query((rs, rowNum) -> {
             String cat = rs.getString("category");
+            String tifCode = rs.getString("tif_code");
             String accountCode = "255.99.99";
-            if (cat != null) {
+            if (tifCode != null && !tifCode.isBlank()) {
+                accountCode = tifCode.trim();
+            } else if (cat != null) {
                 String c = cat.toLowerCase();
                 if (c.contains("bilgisayar") || c.contains("bilişim") || c.contains("elektronik")) {
                     accountCode = "255.02.01";
@@ -1723,5 +1765,98 @@ public class EnterpriseRepository {
                 totalAssets, qualityScore, totalIssues,
                 missingSerialCount, unassignedActiveCount, duplicateSerialCount,
                 zeroCostCount, missingLocationCount, missingCategoryCount, issues);
+    }
+
+    public Map<String, Object> getIso55001CapexReport(Long departmentId) {
+        String scopeFilter = tenantQueryScope.getAssetFilterClause("a");
+        String deptCond = departmentId != null ? " AND a.department_id = " + departmentId : "";
+
+        List<Map<String, Object>> capexByYear = jdbcClient.sql("""
+            SELECT COALESCE(a.planned_replacement_year, 2029) AS rep_year,
+                   COUNT(*) AS asset_count,
+                   ROUND(COALESCE(SUM(COALESCE(a.acquisition_cost, 0) * 1.15), 0), 2) AS estimated_capex,
+                   SUM(CASE WHEN a.risk_level IN ('KRITIK', 'YUKSEK') THEN 1 ELSE 0 END) AS high_risk_count
+            FROM assets a
+            WHERE a.is_deleted = 0 AND a.is_active = 1
+              AND COALESCE(a.planned_replacement_year, 2029) BETWEEN 2026 AND 2032
+              AND (""" + scopeFilter + ") " + deptCond + """
+            GROUP BY COALESCE(a.planned_replacement_year, 2029)
+            ORDER BY rep_year ASC
+        """).query((rs, rn) -> Map.<String, Object>of(
+                "year", rs.getInt("rep_year"),
+                "assetCount", rs.getLong("asset_count"),
+                "estimatedCapex", rs.getDouble("estimated_capex"),
+                "highRiskCount", rs.getLong("high_risk_count")
+        )).list();
+
+        List<Map<String, Object>> topRiskTco = jdbcClient.sql("""
+            SELECT a.id, a.code, a.name, a.tif_code, d.name AS dept_name,
+                   COALESCE(a.criticality_score, 50) AS crit,
+                   COALESCE(a.risk_level, 'ORTA') AS risk_level,
+                   a.planned_replacement_year,
+                   COALESCE(a.acquisition_cost, 0) AS acq_cost,
+                   COALESCE(a.value_increase_cost, 0) AS inc_cost,
+                   COALESCE(a.net_book_value, 0) AS nbv,
+                   COALESCE((SELECT SUM(m.cost) FROM asset_maintenances m WHERE m.asset_id = a.id), 0) AS maint_cost
+            FROM assets a
+            LEFT JOIN departments d ON d.id = a.department_id
+            WHERE a.is_deleted = 0 AND a.is_active = 1
+              AND (""" + scopeFilter + ") " + deptCond + """
+            ORDER BY crit DESC, (COALESCE(a.acquisition_cost, 0) + COALESCE((SELECT SUM(m.cost) FROM asset_maintenances m WHERE m.asset_id = a.id), 0)) DESC
+            FETCH FIRST 25 ROWS ONLY
+        """).query((rs, rn) -> {
+            double acq = rs.getDouble("acq_cost");
+            double inc = rs.getDouble("inc_cost");
+            double maint = rs.getDouble("maint_cost");
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", rs.getLong("id"));
+            m.put("code", rs.getString("code"));
+            m.put("name", rs.getString("name"));
+            m.put("tifCode", rs.getString("tif_code"));
+            m.put("departmentName", rs.getString("dept_name") != null ? rs.getString("dept_name") : "-");
+            m.put("criticalityScore", rs.getInt("crit"));
+            m.put("riskLevel", rs.getString("risk_level"));
+            m.put("plannedReplacementYear", rs.getObject("planned_replacement_year") != null ? rs.getInt("planned_replacement_year") : 2029);
+            m.put("acquisitionCost", acq);
+            m.put("valueIncreaseCost", inc);
+            m.put("maintenanceCost", maint);
+            m.put("tco", Math.round((acq + inc + maint) * 100.0) / 100.0);
+            m.put("netBookValue", rs.getDouble("nbv"));
+            return m;
+        }).list();
+
+        return Map.of("capexForecastByYear", capexByYear, "topCriticalAssetsTco", topRiskTco);
+    }
+
+    public Map<String, Object> verifyAuditHashChain() {
+        Long totalLogs = jdbcClient.sql("SELECT COUNT(*) FROM system_audit_logs").query(Long.class).single();
+        Long chainedLogs = jdbcClient.sql("SELECT COUNT(*) FROM system_audit_logs WHERE entry_hash IS NOT NULL").query(Long.class).single();
+        String headHash = jdbcClient.sql("SELECT last_hash FROM audit_log_chain_head WHERE id = 1").query(String.class).optional().orElse("-");
+
+        var rows = jdbcClient.sql("""
+            SELECT id, prev_hash, entry_hash
+            FROM system_audit_logs
+            WHERE entry_hash IS NOT NULL
+            ORDER BY id ASC
+        """).query((rs, rn) -> new String[]{String.valueOf(rs.getLong("id")), rs.getString("prev_hash"), rs.getString("entry_hash")}).list();
+
+        long brokenLinks = 0;
+        for (int i = 1; i < rows.size(); i++) {
+            String prevEntryHash = rows.get(i - 1)[2];
+            String currPrevHash = rows.get(i)[1];
+            if (prevEntryHash != null && !prevEntryHash.equals(currPrevHash)) {
+                brokenLinks++;
+            }
+        }
+        boolean headMatches = rows.isEmpty() || rows.get(rows.size() - 1)[2].equals(headHash);
+
+        return Map.of(
+                "totalAuditLogs", totalLogs,
+                "hashChainedLogs", chainedLogs,
+                "legacyPreV28Logs", totalLogs - chainedLogs,
+                "chainHeadHash", headHash,
+                "brokenLinks", brokenLinks,
+                "chainValid", brokenLinks == 0 && headMatches
+        );
     }
 }

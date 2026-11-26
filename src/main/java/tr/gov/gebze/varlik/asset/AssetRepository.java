@@ -753,6 +753,59 @@ public class AssetRepository {
         ));
     }
 
+    public boolean existsTifCode(String tifCode) {
+        if (tifCode == null || tifCode.isBlank()) return false;
+        Integer cnt = jdbcClient.sql("SELECT COUNT(*) FROM tasinir_codes WHERE full_code = :code")
+                .param("code", tifCode.trim())
+                .query(Integer.class)
+                .single();
+        return cnt != null && cnt > 0;
+    }
+
+    public boolean existsLeafTifCode(String tifCode) {
+        if (tifCode == null || tifCode.isBlank()) return false;
+        Integer cnt = jdbcClient.sql("SELECT COUNT(*) FROM tasinir_codes WHERE full_code = :code AND is_leaf = 1")
+                .param("code", tifCode.trim())
+                .query(Integer.class)
+                .single();
+        return cnt != null && cnt > 0;
+    }
+
+    public Map<String, Object> findFinancialProfile(Long assetId) {
+        return jdbcClient.sql("""
+            SELECT COALESCE(acquisition_cost, 0) AS acquisition_cost,
+                   COALESCE(value_increase_cost, 0) AS value_increase_cost,
+                   COALESCE(revaluation_amount, 0) AS revaluation_amount,
+                   COALESCE(accumulated_depreciation, 0) AS accumulated_depreciation,
+                   COALESCE(net_book_value, 0) AS net_book_value,
+                   COALESCE(criticality_score, 50) AS criticality_score,
+                   COALESCE(risk_level, 'ORTA') AS risk_level,
+                   planned_replacement_year,
+                   (SELECT NVL(SUM(m.cost), 0) FROM asset_maintenances m WHERE m.asset_id = a.id) AS total_maint_cost
+            FROM assets a
+            WHERE a.id = :id
+        """).param("id", assetId).query((rs, rn) -> {
+            double acq = rs.getDouble("acquisition_cost");
+            double inc = rs.getDouble("value_increase_cost");
+            double rev = rs.getDouble("revaluation_amount");
+            double depr = rs.getDouble("accumulated_depreciation");
+            double nbv = rs.getDouble("net_book_value");
+            double maint = rs.getDouble("total_maint_cost");
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("acquisitionCost", acq);
+            m.put("valueIncreaseCost", inc);
+            m.put("revaluationAmount", rev);
+            m.put("accumulatedDepreciation", depr);
+            m.put("netBookValue", nbv);
+            m.put("totalMaintenanceCost", maint);
+            m.put("totalCostOfOwnership", Math.round((acq + inc + maint) * 100.0) / 100.0);
+            m.put("criticalityScore", rs.getInt("criticality_score"));
+            m.put("riskLevel", rs.getString("risk_level"));
+            m.put("plannedReplacementYear", rs.getObject("planned_replacement_year") != null ? rs.getInt("planned_replacement_year") : null);
+            return m;
+        }).optional().orElse(Map.of());
+    }
+
     public Optional<Asset> findByCode(String code) {
         String sql = """
             SELECT a.id, a.code, a.tif_code, a.barcode, a.name, a.category, a.brand_model, a.serial_number,
@@ -796,14 +849,15 @@ public class AssetRepository {
             INSERT INTO assets (
                 code, tif_code, barcode, name, category, brand_model, serial_number,
                 unit_name, location_info, assignee_name, status, condition_status,
-                acquisition_date, warranty_end_date, estimated_value, supplier, notes,
+                acquisition_date, warranty_end_date, estimated_value, acquisition_cost, net_book_value,
+                supplier, notes,
                 department_id, sub_unit_id, building_id, floor_id, room_id, category_id, is_active, lifecycle_status
             ) VALUES (
                 :code, :tifCode, :barcode, :name, :category, :brandModel, :serialNumber,
                 :unitName, :locationInfo, :assigneeName, :status, :conditionStatus,
                 CASE WHEN :acqDate IS NOT NULL THEN TO_DATE(:acqDate, 'YYYY-MM-DD') ELSE NULL END,
                 CASE WHEN :warDate IS NOT NULL THEN TO_DATE(:warDate, 'YYYY-MM-DD') ELSE NULL END,
-                :estValue, :supplier, :notes,
+                :estValue, :estValue, :estValue, :supplier, :notes,
                 :deptId, :subId, :bldId, :flrId, :roomId, :catId, :isActive, :lifecycleStatus
             )
         """;
@@ -856,6 +910,8 @@ public class AssetRepository {
                 acquisition_date = CASE WHEN :acqDate IS NOT NULL THEN TO_DATE(:acqDate, 'YYYY-MM-DD') ELSE NULL END,
                 warranty_end_date = CASE WHEN :warDate IS NOT NULL THEN TO_DATE(:warDate, 'YYYY-MM-DD') ELSE NULL END,
                 estimated_value = :estValue,
+                acquisition_cost = :estValue,
+                net_book_value = GREATEST(0, :estValue - COALESCE(accumulated_depreciation, 0)),
                 supplier = :supplier,
                 notes = :notes,
                 department_id = :deptId,

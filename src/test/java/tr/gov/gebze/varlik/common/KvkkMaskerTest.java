@@ -55,4 +55,12 @@ class KvkkMaskerTest {
         assertEquals("-", KvkkMasker.maskEmail(""));
         assertEquals("-", KvkkMasker.maskEmail("invalid-email-format"));
     }
+
+    @Test
+    @DisplayName("Ad ve soyad maskeleme baş harfleri koruyup geri kalanı yıldızlamalıdır")
+    void testMaskFullName() {
+        assertEquals("M*** Y***", KvkkMasker.maskFullName("Mehmet Yılmaz"));
+        assertEquals("V*** B***", KvkkMasker.maskFullName(null));
+        assertEquals("V*** B***", KvkkMasker.maskFullName(""));
+    }
 }

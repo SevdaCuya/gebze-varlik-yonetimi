@@ -133,7 +133,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     () => [
       { name: 'Ana Ekran & Dashboard', path: PATHS.DASHBOARD, icon: <LayoutDashboard className="w-4 h-4" />, keywords: 'özet kpi grafik ana sayfa' },
       { name: 'Demirbaş & Varlık Envanteri', path: PATHS.ASSETS, icon: <Package className="w-4 h-4" />, keywords: 'laptop bilgisayar cihaz demirbaş envanter ram ssd' },
-      { name: 'OMİS E-Taşınır & Resmi Defterler', path: PATHS.OMIS, icon: <ClipboardCheck className="w-4 h-4" />, keywords: 'omis örnek 1 2 7 8 14 istek devir oda kapı listesi yönetim hesabı defter' },
+      { name: 'OMİS E-Taşınır & Resmi Defterler', path: PATHS.OMIS, icon: <ClipboardCheck className="w-4 h-4" />, keywords: 'omis örnek 1 2 7 8 14 istek devir oda kapı listesi yönetim hesabı defter', forbiddenRoles: ['STAFF'] },
       { name: 'Zimmet İşlemleri & Fişler', path: PATHS.ASSIGNMENTS, icon: <Handshake className="w-4 h-4" />, keywords: 'teslim personel zimmet fiş senet' },
       { name: 'Personel Yönetimi', path: PATHS.PERSONNEL, icon: <Users className="w-4 h-4" />, keywords: 'çalışan memur işçi sicil' },
       { name: 'Bakım & Onarım İş Emirleri', path: PATHS.MAINTENANCES, icon: <Wrench className="w-4 h-4" />, keywords: 'servis arıza tamir yükseltme upgrade', forbiddenRoles: ['STAFF'] },
@@ -141,7 +141,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { name: 'Kurumsal & Fiziksel Ağaç', path: PATHS.TREE, icon: <Network className="w-4 h-4" />, keywords: 'hiyerarşi ağaç yerleşke', forbiddenRoles: ['STAFF'] },
       { name: 'Binalar, Katlar & Odalar', path: PATHS.LOCATIONS, icon: <Building2 className="w-4 h-4" />, keywords: 'lokasyon bina kat oda şantiye' },
       { name: 'Taşınmaz Yönetimi (Tapu/2886)', path: PATHS.REAL_ESTATES, icon: <Building className="w-4 h-4" />, keywords: 'arsa tapu kira taşınmaz parsel' },
-      { name: 'CBS Harita, Altyapı & Alo 153 / CİMER', path: PATHS.CBS_URBAN, icon: <MapPin className="w-4 h-4" />, keywords: 'cbs harita aydınlatma park bahçe kent mobilyası yol kanalizasyon alo 153 cimer vatandaş arıza' },
+      { name: 'CBS Harita, Altyapı & Alo 153 / CİMER', path: PATHS.CBS_URBAN, icon: <MapPin className="w-4 h-4" />, keywords: 'cbs harita aydınlatma park bahçe kent mobilyası yol kanalizasyon alo 153 cimer vatandaş arıza', forbiddenRoles: ['STAFF'] },
       { name: 'Kurumsal Müdürlükler', path: PATHS.DEPARTMENTS, icon: <Landmark className="w-4 h-4" />, keywords: 'birim müdürlük şeflik' },
       { name: 'Varlık Kategorileri', path: PATHS.CATEGORIES, icon: <Tags className="w-4 h-4" />, keywords: 'kategori sınıf grup' },
       { name: 'Depo & Stok Yönetimi', path: PATHS.STOCK, icon: <Store className="w-4 h-4" />, keywords: 'ambar stok sarf malzeme', forbiddenRoles: ['STAFF'] },
@@ -150,11 +150,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { name: 'Fiziksel Sayım & Kontrol', path: PATHS.COUNTING, icon: <ClipboardCheck className="w-4 h-4" />, keywords: 'sayım barkod okuma mutabakat', forbiddenRoles: ['STAFF'] },
       { name: 'Dört Göz Onayları', path: PATHS.APPROVALS, icon: <ShieldAlert className="w-4 h-4" />, keywords: 'onay hurda hek düşüm terkin' },
       { name: 'QR Kod & Etiket Yönetimi', path: PATHS.QRCODES, icon: <QrCode className="w-4 h-4" />, keywords: 'barkod etiket yazdırma qr' },
-      { name: 'Belge & Evrak Arşivi', path: PATHS.DOCUMENTS, icon: <FolderArchive className="w-4 h-4" />, keywords: 'evrak pdf fatura tutanak' },
+      { name: 'Belge & Evrak Arşivi', path: PATHS.DOCUMENTS, icon: <FolderArchive className="w-4 h-4" />, keywords: 'evrak pdf fatura tutanak', forbiddenRoles: ['STAFF'] },
       { name: 'Raporlama & Amortisman Analizi', path: PATHS.REPORTS, icon: <BarChart3 className="w-4 h-4" />, keywords: 'rapor amortisman sayıştay excel', forbiddenRoles: ['STAFF'] },
       { name: 'Sistem Denetim Günlüğü', path: PATHS.AUDIT, icon: <ShieldCheck className="w-4 h-4" />, keywords: 'audit log güvenlik iz', allowedRoles: ['ADMIN', 'AUDITOR'] },
       { name: 'Kullanıcılar & Hesap Güvenliği', path: PATHS.USERS, icon: <UserCog className="w-4 h-4" />, keywords: 'kullanıcı yetki şifre rol', allowedRoles: ['ADMIN'] },
-      { name: 'Sistem Ayarları', path: PATHS.SETTINGS, icon: <Settings className="w-4 h-4" />, keywords: 'ayar konfigürasyon webhook' },
+      { name: 'Sistem Ayarları', path: PATHS.SETTINGS, icon: <Settings className="w-4 h-4" />, keywords: 'ayar konfigürasyon webhook', allowedRoles: ['ADMIN', 'AUDITOR'] },
     ],
     []
   );

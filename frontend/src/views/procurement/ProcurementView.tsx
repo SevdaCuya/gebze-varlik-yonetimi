@@ -428,10 +428,10 @@ export const ProcurementView: React.FC = () => {
                 <table className="w-full text-left text-xs text-slate-600">
                   <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-800">
                     <tr>
-                      <th className="px-3 py-2">Yevmiye Fiş No</th>
+                      <th className="px-3 py-2">Yevmiye Fiş No & Aşama</th>
                       <th className="px-3 py-2">Resmi Taşınır Kodu</th>
                       <th className="px-3 py-2">Borç / Alacak Hesap Eşleşmesi</th>
-                      <th className="px-3 py-2">Tedarikçi & Fatura No</th>
+                      <th className="px-3 py-2">Tedarikçi, Fatura & Vergi</th>
                       <th className="px-3 py-2 text-right">Tutar</th>
                       <th className="px-3 py-2 text-center">MYS Durum</th>
                     </tr>
@@ -441,7 +441,12 @@ export const ProcurementView: React.FC = () => {
                       <tr key={v.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                         <td className="px-3 py-2 whitespace-nowrap">
                           <div className="font-mono font-bold text-indigo-700">{v.voucherNo}</div>
-                          <div className="text-[10px] text-slate-400">{v.createdAt}</div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9.5px] font-bold">
+                              {v.voucherStage || 'TAHAKKUK'}
+                            </span>
+                            <span className="text-[10px] text-slate-400">{v.createdAt}</span>
+                          </div>
                         </td>
                         <td className="px-3 py-2 font-mono font-bold text-teal-700 whitespace-nowrap">
                           {v.tifAccountCode}
@@ -452,7 +457,11 @@ export const ProcurementView: React.FC = () => {
                         </td>
                         <td className="px-3 py-2">
                           <div className="font-medium text-slate-800 dark:text-slate-200">{v.supplierName}</div>
-                          <div className="text-[10.5px] font-mono text-slate-500">Fatura: {v.invoiceNo || '-'}</div>
+                          <div className="text-[10.5px] font-mono text-slate-500">
+                            Fatura: {v.invoiceNo || '-'}
+                            {(v.vatAmount || 0) > 0 && ` • KDV: ${formatCurrency(v.vatAmount || 0)}`}
+                            {(v.stampTaxAmount || 0) > 0 && ` • Damga: ${formatCurrency(v.stampTaxAmount || 0)}`}
+                          </div>
                         </td>
                         <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
                           {formatCurrency(v.amount)}

@@ -89,7 +89,15 @@ export const enterpriseService = {
   },
 
   getAccountingSummary: (): Promise<{
-    balances: Array<{ accountCode: string; accountTitle: string; assetCount: number; totalBookValue: number }>;
+    balances: Array<{
+      accountCode: string;
+      accountTitle: string;
+      assetCount: number;
+      totalBookValue: number;
+      accountingLedgerBalance?: number;
+      difference?: number;
+      reconciled?: boolean;
+    }>;
     vouchers: Array<{
       id: number;
       voucherNo: string;
@@ -105,8 +113,14 @@ export const enterpriseService = {
       description?: string;
       createdBy: string;
       createdAt: string;
+      voucherStage?: string;
+      vatAmount?: number;
+      stampTaxAmount?: number;
+      budgetAccountCode?: string;
     }>;
     totalAssetsBookValue: number;
+    totalAccountingLedger?: number;
+    reconciliationDiff?: number;
     totalVouchersAmount: number;
   }> => {
     return apiRequest(`${API_ENDPOINTS.PROCUREMENT}/accounting-summary`);

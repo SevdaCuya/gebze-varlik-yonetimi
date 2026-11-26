@@ -232,6 +232,10 @@ public class AssetService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Varlık dosyası bulunamadı (ID: " + id + ")."));
     }
 
+    public Map<String, Object> getFinancialProfile(Long id) {
+        return assetRepository.findFinancialProfile(id);
+    }
+
     public Optional<Asset> findByCodeOrBarcodeOrSerial(String term) {
         if (isBlank(term)) {
             return Optional.empty();
@@ -265,7 +269,16 @@ public class AssetService {
         String assignee = isBlank(req.assignee()) ? "Atanmamış (Depo Sorumlusu)" : req.assignee().trim();
         String acqDate = isBlank(req.acquisitionDate()) ? LocalDate.now().toString() : req.acquisitionDate().trim();
         String warrantyDate = isBlank(req.warrantyEndDate()) ? LocalDate.now().plusYears(2).toString() : req.warrantyEndDate().trim();
-        String tifCode = isBlank(req.tifCode()) ? "255.02.01.01" : req.tifCode().trim();
+        if (isBlank(req.tifCode())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TİF / Taşınır kodu (tifCode) zorunludur.");
+        }
+        String tifCode = req.tifCode().trim();
+        if (!assetRepository.existsTifCode(tifCode)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz resmi TİF / Taşınır kodu: " + tifCode + ". Lütfen Hazine Taşınır Kod Listesinden seçiniz.");
+        }
+        if (!assetRepository.existsLeafTifCode(tifCode)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TİF kodu ana hesap veya ara grup olamaz; yalnızca yaprak (is_leaf=1) düzeyde detay taşınır kodu seçilmelidir: " + tifCode);
+        }
         String barcode = isBlank(req.barcode()) ? String.format("GBZ-86902026%04d", System.currentTimeMillis() % 10000) : req.barcode().trim();
         Double val = (req.estimatedValue() == null || req.estimatedValue() < 0) ? 0.0 : req.estimatedValue();
 
@@ -360,10 +373,21 @@ public class AssetService {
                 req.location() != null ? req.location() : existing.location()
         );
 
+        String targetTifCode = isBlank(req.tifCode()) ? existing.tifCode() : req.tifCode().trim();
+        if (isBlank(targetTifCode)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TİF / Taşınır kodu zorunludur.");
+        }
+        if (!assetRepository.existsTifCode(targetTifCode)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz resmi TİF / Taşınır kodu: " + targetTifCode);
+        }
+        if (!assetRepository.existsLeafTifCode(targetTifCode)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TİF kodu ana hesap veya ara grup olamaz; yalnızca yaprak (is_leaf=1) düzeyde detay taşınır kodu seçilmelidir: " + targetTifCode);
+        }
+
         Asset toUpdate = new Asset(
                 id,
                 code,
-                isBlank(req.tifCode()) ? existing.tifCode() : req.tifCode().trim(),
+                targetTifCode,
                 isBlank(req.barcode()) ? existing.barcode() : req.barcode().trim(),
                 req.name().trim(),
                 req.category().trim(),

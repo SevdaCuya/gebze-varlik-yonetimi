@@ -267,4 +267,18 @@ public class RealEstateService {
                 "Taşınmaz kaydı silindi (Arşivlendi): " + existing.name()
         );
     }
+
+    public java.util.List<java.util.Map<String, Object>> getRentSchedules(Long realEstateId) {
+        return realEstateRepository.findRentSchedules(realEstateId);
+    }
+
+    @Transactional
+    public void collectRentSchedule(Long scheduleId, Double amount, String receiptNo, String actor, String clientIp) {
+        int updated = realEstateRepository.markRentCollected(scheduleId, amount, receiptNo);
+        if (updated == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Kira tahakkuk kaydı bulunamadı.");
+        }
+        securityAuditService.logAction("KIRA_TAHSILAT", "RealEstateRent", scheduleId, actor, clientIp,
+                "Kira tahakkuku tahsil edildi (Makbuz: " + (receiptNo != null ? receiptNo : "Otomatik") + ").");
+    }
 }

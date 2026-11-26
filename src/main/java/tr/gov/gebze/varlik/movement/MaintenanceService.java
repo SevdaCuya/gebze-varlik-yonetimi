@@ -19,17 +19,20 @@ public class MaintenanceService {
     private final AssetService assetService;
     private final MovementService movementService;
     private final AssetLifecycleService assetLifecycleService;
+    private final tr.gov.gebze.varlik.enterprise.EnterpriseService enterpriseService;
 
     public MaintenanceService(
             MaintenanceRepository maintenanceRepository,
             @Lazy AssetService assetService,
             MovementService movementService,
-            AssetLifecycleService assetLifecycleService
+            AssetLifecycleService assetLifecycleService,
+            @Lazy tr.gov.gebze.varlik.enterprise.EnterpriseService enterpriseService
     ) {
         this.maintenanceRepository = maintenanceRepository;
         this.assetService = assetService;
         this.movementService = movementService;
         this.assetLifecycleService = assetLifecycleService;
+        this.enterpriseService = enterpriseService;
     }
 
     public PageResponse<MaintenanceRecord> findPage(Long assetId, String status, String maintenanceType, String q, String sort, int page, int size) {
@@ -135,7 +138,26 @@ public class MaintenanceService {
 
         Double cost = (req == null || req.finalCost() == null || req.finalCost() < 0) ? rec.cost() : req.finalCost();
 
-        maintenanceRepository.complete(rec.id(), resolution, cost);
+        Long sparePartStockId = req != null ? req.sparePartStockId() : null;
+        Double sparePartQty = req != null ? req.sparePartQuantity() : null;
+        String failureCode = req != null ? req.failureCode() : null;
+        String rootCause = req != null ? req.rootCause() : null;
+
+        // FAZ E2: Bakım tamamlandığında yedek parça / sarf malzeme ambar düşümü (FIFO lot tüketimi)
+        if (sparePartStockId != null && sparePartQty != null && sparePartQty > 0) {
+            enterpriseService.addStockTransaction(
+                    sparePartStockId,
+                    "CIKIS",
+                    sparePartQty,
+                    asset.departmentId(),
+                    asset.unit(),
+                    rec.orderNo(),
+                    actorName,
+                    "Bakım sarf malzeme kullanımı: " + rec.orderNo() + (failureCode != null ? " [Arıza Kodu: " + failureCode + "]" : "")
+            );
+        }
+
+        maintenanceRepository.completeWithPartsAndFault(rec.id(), resolution, cost, sparePartStockId, sparePartQty, failureCode, rootCause);
 
         // Önceki duruma dönüş: previous_lifecycle_status kontrol edilir
         AssetLifecycleStatus targetLifecycle;

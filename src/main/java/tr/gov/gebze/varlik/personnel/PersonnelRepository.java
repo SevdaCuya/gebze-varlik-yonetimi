@@ -81,7 +81,7 @@ public class PersonnelRepository {
                    p.department_id, d.name AS dept_name,
                    p.sub_unit_id, s.name AS sub_name,
                    p.room_id, r.room_number, r.name AS room_name,
-                   p.phone, p.email, p.is_active
+                   p.phone, p.email, p.is_active, p.tckn_masked, p.mernis_status
         """ + fromClause + whereClause.toString() + " ORDER BY " + orderBy + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
         List<Object> dataParams = new ArrayList<>(params);
@@ -103,7 +103,7 @@ public class PersonnelRepository {
                    p.department_id, d.name AS dept_name,
                    p.sub_unit_id, s.name AS sub_name,
                    p.room_id, r.room_number, r.name AS room_name,
-                   p.phone, p.email, p.is_active
+                   p.phone, p.email, p.is_active, p.tckn_masked, p.mernis_status
             FROM personnel p
             LEFT JOIN departments d ON p.department_id = d.id
             LEFT JOIN sub_units s ON p.sub_unit_id = s.id
@@ -142,7 +142,7 @@ public class PersonnelRepository {
                    p.department_id, d.name AS dept_name,
                    p.sub_unit_id, s.name AS sub_name,
                    p.room_id, r.room_number, r.name AS room_name,
-                   p.phone, p.email, p.is_active
+                   p.phone, p.email, p.is_active, p.tckn_masked, p.mernis_status
             FROM personnel p
             LEFT JOIN departments d ON p.department_id = d.id
             LEFT JOIN sub_units s ON p.sub_unit_id = s.id
@@ -155,8 +155,8 @@ public class PersonnelRepository {
     public Long save(Personnel p) {
         String sql = """
             INSERT INTO personnel (registration_number, first_name, last_name, full_name, title,
-                                   department_id, sub_unit_id, room_id, phone, email, is_active)
-            VALUES (:reg, :fname, :lname, :fullname, :title, :deptId, :subId, :roomId, :phone, :email, 1)
+                                   department_id, sub_unit_id, room_id, phone, email, is_active, tckn_masked, mernis_status)
+            VALUES (:reg, :fname, :lname, :fullname, :title, :deptId, :subId, :roomId, :phone, :email, 1, :tcknMasked, :mernisStatus)
         """;
         jdbcClient.sql(sql)
                 .param("reg", p.registrationNumber())
@@ -169,6 +169,8 @@ public class PersonnelRepository {
                 .param("roomId", p.roomId())
                 .param("phone", p.phone())
                 .param("email", p.email())
+                .param("tcknMasked", p.tcknMasked())
+                .param("mernisStatus", p.mernisStatus() != null ? p.mernisStatus() : "SIMULASYON_DOGRULANDI")
                 .update();
         return jdbcClient.sql("SELECT id FROM personnel WHERE registration_number = :reg ORDER BY id DESC FETCH FIRST 1 ROWS ONLY")
                 .param("reg", p.registrationNumber())
@@ -212,6 +214,12 @@ public class PersonnelRepository {
     }
 
     private Personnel mapPersonnel(ResultSet rs, int rowNum) throws SQLException {
+        String empStatus = "AKTIF";
+        try {
+            String val = rs.getString("employment_status");
+            if (val != null && !val.isBlank()) empStatus = val;
+        } catch (SQLException ignored) {}
+
         return new Personnel(
                 rs.getLong("id"),
                 rs.getString("registration_number"),
@@ -228,7 +236,10 @@ public class PersonnelRepository {
                 rs.getString("room_name"),
                 rs.getString("phone"),
                 rs.getString("email"),
-                rs.getInt("is_active")
+                rs.getInt("is_active"),
+                rs.getString("tckn_masked"),
+                rs.getString("mernis_status"),
+                empStatus
         );
     }
 }

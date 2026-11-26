@@ -172,6 +172,7 @@ public class AssetController {
     private Map<String, Object> buildAssetDetailResponse(Asset asset) {
         return Map.of(
                 "asset", asset,
+                "financialProfile", assetService.getFinancialProfile(asset.id()),
                 "movements", movementService.findAll(asset.id(), null),
                 "assignments", assignmentService.findAll(asset.id(), null),
                 "maintenances", maintenanceService.findAll(asset.id(), null),

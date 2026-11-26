@@ -80,6 +80,11 @@ public class WebhookController {
         return webhookService.testPing(id);
     }
 
+    @PostMapping("/logs/{logId}/retry")
+    public Map<String, Object> retryLog(@PathVariable Long logId) {
+        return webhookService.retryLog(logId);
+    }
+
     @PostMapping("/mock-receiver")
     public Map<String, Object> mockEbysReceiver(
             @RequestHeader(value = "X-Gebze-Event", defaultValue = "UNKNOWN") String eventType,

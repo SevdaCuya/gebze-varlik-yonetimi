@@ -79,7 +79,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { name: 'Binalar & Odalar', path: PATHS.LOCATIONS, icon: <Building2 className="w-4 h-4" /> },
         { name: 'Taşınmazlar (2886)', path: PATHS.REAL_ESTATES, icon: <Building className="w-4 h-4" /> },
-        { name: 'CBS Harita & Alo 153', path: PATHS.CBS_URBAN, icon: <MapPin className="w-4 h-4" /> },
+        {
+          name: 'CBS Harita & Alo 153',
+          path: PATHS.CBS_URBAN,
+          icon: <MapPin className="w-4 h-4" />,
+          forbiddenRoles: ['STAFF'],
+        },
         { name: 'Müdürlükler', path: PATHS.DEPARTMENTS, icon: <Landmark className="w-4 h-4" /> },
         { name: 'Personel', path: PATHS.PERSONNEL, icon: <Users className="w-4 h-4" /> },
       ],
@@ -88,7 +93,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'DEMİRBAŞ & VARLIK',
       items: [
         { name: 'Varlık Envanteri', path: PATHS.ASSETS, icon: <Package className="w-4 h-4" /> },
-        { name: 'OMİS E-Taşınır & Defterler', path: PATHS.OMIS, icon: <ClipboardCheck className="w-4 h-4" /> },
+        {
+          name: 'OMİS E-Taşınır & Defterler',
+          path: PATHS.OMIS,
+          icon: <ClipboardCheck className="w-4 h-4" />,
+          forbiddenRoles: ['STAFF'],
+        },
         { name: 'Kategoriler', path: PATHS.CATEGORIES, icon: <Tags className="w-4 h-4" /> },
         { name: 'Zimmet İşlemleri', path: PATHS.ASSIGNMENTS, icon: <Handshake className="w-4 h-4" /> },
         {
@@ -138,7 +148,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: <ShieldAlert className="w-4 h-4" />,
         },
         { name: 'QR & Etiketler', path: PATHS.QRCODES, icon: <QrCode className="w-4 h-4" /> },
-        { name: 'Belge Arşivi', path: PATHS.DOCUMENTS, icon: <FolderArchive className="w-4 h-4" /> },
+        {
+          name: 'Belge Arşivi',
+          path: PATHS.DOCUMENTS,
+          icon: <FolderArchive className="w-4 h-4" />,
+          forbiddenRoles: ['STAFF'],
+        },
         {
           name: 'Raporlama',
           path: PATHS.REPORTS,
@@ -157,7 +172,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: <UserCog className="w-4 h-4" />,
           allowedRoles: ['ADMIN'],
         },
-        { name: 'Sistem Ayarları', path: PATHS.SETTINGS, icon: <Settings className="w-4 h-4" /> },
+        {
+          name: 'Sistem Ayarları',
+          path: PATHS.SETTINGS,
+          icon: <Settings className="w-4 h-4" />,
+          allowedRoles: ['ADMIN', 'AUDITOR'],
+        },
       ],
     },
   ];

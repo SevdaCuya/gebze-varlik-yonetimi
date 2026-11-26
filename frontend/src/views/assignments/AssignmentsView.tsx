@@ -53,7 +53,7 @@ export const AssignmentsView: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['assignments'] });
       showToast(`${updated.documentNo} nolu zimmet teslim tutanağı dijital imza hash'iyle onaylandı.`, 'success');
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       showToast(err?.message || 'Zimmet onaylama işlemi başarısız oldu.', 'error');
     },
   });

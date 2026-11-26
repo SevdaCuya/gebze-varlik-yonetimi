@@ -35,11 +35,12 @@ export const SettingsView: React.FC = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [editingSetting, setEditingSetting] = useState<SystemSetting | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [editError, setEditError] = useState<string | null>(null);
   const [integrationResults, setIntegrationResults] = useState<
-    Array<{ code: string; name: string; status: string; latencyMs: number }>
+    Array<{ code: string; name: string; status: string; mode?: string; note?: string; latencyMs: number }>
   >([]);
   const [isCheckingIntegrations, setIsCheckingIntegrations] = useState(false);
 
@@ -49,8 +50,9 @@ export const SettingsView: React.FC = () => {
       const res = await urbanCbsService.checkNationalIntegrations();
       setIntegrationResults(res.integrations || []);
       showToast('Ulusal servis entegrasyon sağlık kontrolü tamamlandı.', 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Entegrasyon kontrolü başarısız oldu.', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Entegrasyon kontrolü başarısız oldu.';
+      showToast(msg, 'error');
     } finally {
       setIsCheckingIntegrations(false);
     }
@@ -142,8 +144,9 @@ export const SettingsView: React.FC = () => {
       }
       setIsWebhookModalOpen(false);
       refetchWebhooks();
-    } catch (err: any) {
-      showToast(err.message || 'Webhook kaydedilemedi.', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Webhook kaydedilemedi.';
+      showToast(msg, 'error');
     }
   };
 
@@ -153,8 +156,9 @@ export const SettingsView: React.FC = () => {
       await webhookService.deleteSubscription(id);
       showToast('Webhook aboneliği silindi.', 'success');
       refetchWebhooks();
-    } catch (err: any) {
-      showToast(err.message || 'Webhook silinemedi.', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Webhook silinemedi.';
+      showToast(msg, 'error');
     }
   };
 
@@ -168,8 +172,9 @@ export const SettingsView: React.FC = () => {
         showToast(`Test gönderildi ancak hedef yanıtı: ${res.message || 'Durum: ' + res.statusCode}`, 'warning');
       }
       refetchWebhooks();
-    } catch (err: any) {
-      showToast('Test pingi başarısız: ' + err.message, 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Beklenmeyen hata';
+      showToast('Test pingi başarısız: ' + msg, 'error');
     } finally {
       setTestingWebhookId(null);
     }
@@ -307,7 +312,7 @@ export const SettingsView: React.FC = () => {
                         </>
                       )}
                     </span>
-                    {s.paramGroup === 'AMORTISMAN' && (
+                    {s.paramGroup === 'AMORTISMAN' && isAdmin && (
                       <button
                         type="button"
                         onClick={() => handleStartEdit(s)}
@@ -383,14 +388,16 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleOpenCreateWebhook}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all self-start sm:self-center"
-          >
-            <Plus className="w-4 h-4" />
-            Yeni Webhook Tanımla
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleOpenCreateWebhook}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all self-start sm:self-center"
+            >
+              <Plus className="w-4 h-4" />
+              Yeni Webhook Tanımla
+            </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -464,16 +471,18 @@ export const SettingsView: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleTestPing(wh.id)}
-                          disabled={testingWebhookId === wh.id}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50"
-                          title="HMAC-SHA256 imzalı anlık PING testi gönder"
-                        >
-                          <Send className={`w-3.5 h-3.5 ${testingWebhookId === wh.id ? 'animate-spin' : ''}`} />
-                          <span>Test</span>
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleTestPing(wh.id)}
+                            disabled={testingWebhookId === wh.id}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50"
+                            title="HMAC-SHA256 imzalı anlık PING testi gönder"
+                          >
+                            <Send className={`w-3.5 h-3.5 ${testingWebhookId === wh.id ? 'animate-spin' : ''}`} />
+                            <span>Test</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedWebhookForLogs(wh)}
@@ -483,22 +492,26 @@ export const SettingsView: React.FC = () => {
                           <History className="w-3.5 h-3.5" />
                           <span>Loglar</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditWebhook(wh)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                          title="Düzenle"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteWebhook(wh.id)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50"
-                          title="Sil"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditWebhook(wh)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                              title="Düzenle"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteWebhook(wh.id)}
+                              className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                              title="Sil"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -541,29 +554,38 @@ export const SettingsView: React.FC = () => {
             {(integrationResults.length > 0
               ? integrationResults
               : [
-                  { code: 'MERNIS_KPS', name: 'MERNİS / KPS Personel TC Doğrulama (KVKK Maskeli)', status: 'HAZIR', latencyMs: 42 },
-                  { code: 'TAKBIS_KBS', name: 'TAKBİS Tapu & Hazine KBS/MYS 5018 Muhasebe Köprüsü', status: 'HAZIR', latencyMs: 65 },
-                  { code: 'EBYS_BELGENET', name: 'EBYS Resmi Yazışma & TİF İmza Entegrasyonu', status: 'AKTIF', latencyMs: 18 },
-                  { code: 'EBELEDIYE_ALO153', name: 'e-Belediye, Alo 153 & CİMER Çağrı Entegrasyonu', status: 'AKTIF', latencyMs: 24 },
+                  { code: 'MERNIS_KPS', name: 'NVI MERNİS / KPS Personel TC Doğrulama (KVKK Maskeli)', status: 'SIMULASYON_ADAPTORU', mode: 'SIMULATED', note: 'Canlı erişim için KamuNet VPN + Kurum Sertifikası gerekir', latencyMs: 42 },
+                  { code: 'TAKBIS_KBS', name: 'TKGM TAKBİS Tapu & Hazine MYS Muhasebe Köprüsü', status: 'SIMULASYON_ADAPTORU', mode: 'SIMULATED', note: 'Canlı sorgu için kurumsal protokol yetkisi gerekir', latencyMs: 38 },
+                  { code: 'EBYS_WEBHOOK', name: 'Gebze Belediyesi EBYS / ERP HMAC-SHA256 Webhook Altyapısı', status: 'AKTIF_YEREL_KOPRU', mode: 'ACTIVE_LOCAL', note: 'Yerel test alıcısı ve harici HTTP(S) webhook abonelikleri etkin', latencyMs: 14 },
+                  { code: 'ALO_153_CIMER', name: 'Alo 153 Çözüm Merkezi & CİMER İş Emri Akışı', status: 'AKTIF_DAHILI_MODUL', mode: 'ACTIVE_INTERNAL', note: 'Oracle 23ai CMMS iş emri tablosuna FK ile bağlı', latencyMs: 19 },
                 ]
-            ).map((it) => (
-              <div
-                key={it.code}
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
-              >
-                <div>
-                  <div className="font-bold text-slate-800">{it.name}</div>
-                  <div className="font-mono text-[10px] text-slate-400">{it.code}</div>
+            ).map((it) => {
+              const isSim = it.mode === 'SIMULATED' || it.status.includes('SIMULASYON');
+              return (
+                <div
+                  key={it.code}
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs gap-2"
+                >
+                  <div>
+                    <div className="font-bold text-slate-800">{it.name}</div>
+                    <div className="font-mono text-[10px] text-slate-400">
+                      {it.code} {it.note ? `• ${it.note}` : ''}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono text-[11px] text-slate-500">{it.latencyMs} ms</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        isSim ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3 h-3" />
+                      {it.status}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-[11px] text-slate-500">{it.latencyMs} ms</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {it.status}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -575,24 +597,24 @@ export const SettingsView: React.FC = () => {
               </div>
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  Kurumsal Veritabanı Yedekleme & Felaket Kurtarma (Backup)
+                  KVKK Maskeli Sistem Tanı & Konfigürasyon Paketi (JSON)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Oracle 23ai anlık tablo sayımları, resmi taşınır özetleri ve sistem yapılandırmasını KVKK uyumlu JSON yedeği olarak indirin.
+                  Sistem ayarları, tablo sayımları ve CBS özetlerini indirir. Üretim tam veritabanı yedeği için Oracle RMAN / Data Pump PITR kullanılmalıdır.
                 </p>
               </div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
-              <div className="font-semibold text-slate-800">Yedekleme Paketi İçeriği:</div>
-              <div>• Aktif Varlık Envanteri, Zimmet, Ambar, Filo ve Taşınmaz Tablo Özetleri</div>
-              <div>• Sistem Ayarları, Amortisman Parametreleri, Webhook & CBS Konfigürasyonu</div>
-              <div>• Denetim İzi (Audit Log) Mühür Özeti (6698 Sayılı KVKK Maskeli)</div>
+              <div className="font-semibold text-slate-800">Tanı Anlık Görüntüsü & Üretim Süreklilik Notu:</div>
+              <div>• Tablo Sayımları, Sistem Parametreleri, CBS & SLA Konfigürasyonu (KVKK Maskeli)</div>
+              <div>• <strong>Üretim RPO/RTO Stratejisi:</strong> Lisanslı Oracle SE2/EE üzerinde günlük RMAN Incremental + ArchiveLog (PITR)</div>
+              <div>• <strong>Kurumsal Kimlik (SSO):</strong> Belediye Active Directory LDAPS / MFA profili (`LdapSsoConfig`) hazır</div>
             </div>
           </div>
 
           <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-            <span className="text-[11px] text-slate-500 font-mono">Motor: Oracle 23ai FREEPDB1</span>
+            <span className="text-[11px] text-slate-500 font-mono">Motor: Oracle 23ai Free (Geliştirme/Pilot)</span>
             {user?.role === 'ADMIN' ? (
               <a
                 href="/api/system/backup-export"
@@ -600,7 +622,7 @@ export const SettingsView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
               >
                 <Download className="w-4 h-4" />
-                Sistem Yedeğini İndir (.json)
+                Tanı Anlık Görüntüsünü İndir (.json)
               </a>
             ) : (
               <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">

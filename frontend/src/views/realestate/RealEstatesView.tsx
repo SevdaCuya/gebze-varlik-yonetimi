@@ -26,14 +26,14 @@ import { Modal } from '../../components/common/Modal';
 
 const CADASTRE_STATUS_MAP: Record<string, { label: string; badgeClass: string; desc: string }> = {
   DOGRULANMADI: {
-    label: 'TAKBİS: Doğrulanmadı',
+    label: 'TAKBİS: Doğrulanmadı (Manuel)',
     badgeClass: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-    desc: 'Tapu ve Kadastro Bilgi Sistemi (TAKBİS) web servis entegrasyonu henüz bağlanmadı. Kayıt manuel girilmiştir.',
+    desc: 'Tapu ve Kadastro Bilgi Sistemi (TAKBİS) canlı web servis protokolü beklenmektedir (taslak/simülasyon modu); tapu bilgileri manuel girilmiştir.',
   },
   TAKBIS_BEKLIYOR: {
-    label: 'TAKBİS: Entegrasyon Bekliyor',
+    label: 'TAKBİS: Simülasyon / Protokol Bekliyor',
     badgeClass: 'bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-    desc: 'TAKBİS sorgu kuyruğunda, kurumsal doğrulama bekleniyor.',
+    desc: 'TAKBİS sorgu adaptörü taslak/simülasyon modundadır; kurumsal TKGM protokolü ile canlı doğrulama beklenmektedir.',
   },
   DOGRULANDI: {
     label: 'TAKBİS: Doğrulandı',
@@ -58,8 +58,27 @@ export const RealEstatesView: React.FC = () => {
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isRentModalOpen, setIsRentModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RealEstate | null>(null);
   const [viewDetailItem, setViewDetailItem] = useState<RealEstate | null>(null);
+
+  const { data: rentSchedules = [], isLoading: rentLoading } = useQuery({
+    queryKey: ['real-estate-rent-schedules'],
+    queryFn: () => realEstateService.getRentSchedules(),
+    enabled: isRentModalOpen,
+  });
+
+  const collectRentMutation = useMutation({
+    mutationFn: ({ scheduleId, amount, receiptNo }: { scheduleId: number; amount?: number; receiptNo?: string }) =>
+      realEstateService.collectRentSchedule(scheduleId, { amount, receiptNo }),
+    onSuccess: () => {
+      showToast('Kira tahakkuk tahsilatı işlendi (Gelirler / Muhasebe mutabakatı).', 'success');
+      queryClient.invalidateQueries({ queryKey: ['real-estate-rent-schedules'] });
+    },
+    onError: (err: Error) => {
+      showToast(err?.message || 'Kira tahsilatı kaydedilemedi.', 'error');
+    },
+  });
 
   // Form State
   const [formData, setFormData] = useState<RealEstateRequest>({
@@ -119,8 +138,8 @@ export const RealEstatesView: React.FC = () => {
       setEditingItem(null);
       queryClient.invalidateQueries({ queryKey: ['real-estates'] });
     },
-    onError: (err: any) => {
-      showToast(err.response?.data?.message || 'İşlem sırasında bir hata oluştu.', 'error');
+    onError: (err: Error) => {
+      showToast(err.message || 'İşlem sırasında bir hata oluştu.', 'error');
     },
   });
 
@@ -130,8 +149,8 @@ export const RealEstatesView: React.FC = () => {
       showToast('Taşınmaz kaydı başarıyla silindi (pasife alındı).', 'success');
       queryClient.invalidateQueries({ queryKey: ['real-estates'] });
     },
-    onError: (err: any) => {
-      showToast(err.response?.data?.message || 'Silme işlemi gerçekleştirilemedi.', 'error');
+    onError: (err: Error) => {
+      showToast(err.message || 'Silme işlemi gerçekleştirilemedi.', 'error');
     },
   });
 
@@ -281,6 +300,14 @@ export const RealEstatesView: React.FC = () => {
           >
             <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
           </button>
+          <button
+            type="button"
+            onClick={() => setIsRentModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-xl text-xs font-bold transition-colors"
+          >
+            <DollarSign className="w-4 h-4" />
+            <span>Kira Tahakkuk & Tahsilat</span>
+          </button>
           {canWrite && (
             <button
               type="button"
@@ -383,7 +410,7 @@ export const RealEstatesView: React.FC = () => {
             <span className="text-slate-500">Kira Durumu:</span>
             <select
               value={isLeasedFilter}
-              onChange={(e) => setIsLeasedFilter(e.target.value as any)}
+              onChange={(e) => setIsLeasedFilter(e.target.value as 'ALL' | '1' | '0')}
               className="bg-transparent font-medium text-slate-800 dark:text-slate-200 focus:outline-hidden"
             >
               <option value="ALL">Tümü</option>
@@ -393,6 +420,101 @@ export const RealEstatesView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Modal
+        isOpen={isRentModalOpen}
+        onClose={() => setIsRentModalOpen(false)}
+        title="2886 Kira Tahakkuk & Tahsilat Takvimi"
+        subtitle="Gelirler Müdürlüğü tahakkuk/tahsilat mutabakatı ve gecikme zammı izleme"
+        maxWidth="4xl"
+      >
+        <div className="space-y-4">
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+            <strong>Entegrasyon Notu:</strong> Gelirler sistemi ile canlı webhook/API senkronizasyonu kurulana kadar tahakkuk ve tahsilat hareketleri bu ekrandan manuel veya toplu makbuz referansı ile işlenir.
+          </div>
+          {rentLoading ? (
+            <div className="p-8 text-center text-slate-400 text-xs">Kira tahakkuk takvimi yükleniyor...</div>
+          ) : rentSchedules.length === 0 ? (
+            <div className="p-8 text-center text-slate-500 text-xs">Kayıtlı kira tahakkuk dönemi bulunamadı.</div>
+          ) : (
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold">
+                    <th className="py-2.5 px-3">Taşınmaz & Kiracı</th>
+                    <th className="py-2.5 px-3">Dönem / Vade</th>
+                    <th className="py-2.5 px-3 text-right">Tahakkuk</th>
+                    <th className="py-2.5 px-3 text-right">Gecikme</th>
+                    <th className="py-2.5 px-3 text-right">Tahsil Edilen</th>
+                    <th className="py-2.5 px-3">Durum & Makbuz</th>
+                    {canWrite && <th className="py-2.5 px-3 text-right">İşlem</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {rentSchedules.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="py-2.5 px-3">
+                        <div className="font-semibold text-slate-800 dark:text-slate-100">{s.realEstateName}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {s.realEstateCode} · {s.tenantName || 'Kiracı belirtilmedi'}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <div className="font-medium text-slate-700 dark:text-slate-200">{s.periodLabel}</div>
+                        <div className="text-[11px] text-slate-400">Vade: {s.dueDate}</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        {formatCurrency(s.accruedAmount)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-rose-600 dark:text-rose-400">
+                        {formatCurrency(s.lateFeeAmount)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                        {formatCurrency(s.collectedAmount)}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            s.status === 'TAHSIL_EDILDI'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                              : s.status === 'GECIKMEDE'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+                              : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                          }`}
+                        >
+                          {s.status}
+                        </span>
+                        {s.receiptNo && <div className="text-[10px] text-slate-400 mt-0.5 font-mono">{s.receiptNo}</div>}
+                      </td>
+                      {canWrite && (
+                        <td className="py-2.5 px-3 text-right">
+                          {s.status !== 'TAHSIL_EDILDI' ? (
+                            <button
+                              type="button"
+                              disabled={collectRentMutation.isPending}
+                              onClick={() =>
+                                collectRentMutation.mutate({
+                                  scheduleId: s.id,
+                                  amount: s.accruedAmount + s.lateFeeAmount,
+                                })
+                              }
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold transition-colors"
+                            >
+                              Tahsil Et
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">Tamamlandı</span>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       {/* Taşınmazlar Listesi Tablosu */}
       <div className="bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">

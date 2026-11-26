@@ -11,7 +11,7 @@ import {
   SortingState,
 } from '@tanstack/react-table';
 import { maintenanceService } from '../../services/maintenanceService';
-import { urbanCbsService, SlaContractItem } from '../../services/urbanCbsService';
+import { urbanCbsService, SlaContractItem, PmScheduleItem } from '../../services/urbanCbsService';
 import { MaintenanceRecord } from '../../types/maintenance';
 import { MaintenanceFormModal } from './MaintenanceFormModal';
 import { MaintenanceCompleteModal } from './MaintenanceCompleteModal';
@@ -39,101 +39,6 @@ import {
 } from 'lucide-react';
 
 type MaintTab = 'workOrders' | 'costSummary' | 'periodicSchedules' | 'slaContracts';
-
-interface PeriodicScheduleItem {
-  id: string;
-  name: string;
-  category: string;
-  frequency: string;
-  department: string;
-  vendor: string;
-  lastDone: string;
-  nextDue: string;
-  daysRemaining: number;
-  priority: 'KRITIK' | 'NORMAL' | 'PLANLI';
-  standard: string;
-}
-
-const INSTITUTIONAL_SCHEDULES: PeriodicScheduleItem[] = [
-  {
-    id: 'SCH-01',
-    name: 'Hizmet Binaları Yolcu Asansörleri Aylık & Yıllık Muayene',
-    category: 'Bina Tesisatı',
-    frequency: 'Aylık Bakım / Yıllık Yeşil Etiket',
-    department: 'Destek Hizmetleri Müdürlüğü',
-    vendor: 'TMMOB Makina Mühendisleri Odası (A Tipi Muayene)',
-    lastDone: '2026-10-15',
-    nextDue: '2026-11-20',
-    daysRemaining: 3,
-    priority: 'KRITIK',
-    standard: 'Asansör İşletme ve Bakım Yönetmeliği (Yeşil Etiket)',
-  },
-  {
-    id: 'SCH-02',
-    name: 'Ana Hizmet Binası & Şantiyeler Dizel Jeneratör Bakımı',
-    category: 'Elektrik / Güç Sistemleri',
-    frequency: '6 Aylık Periyodik',
-    department: 'Destek Hizmetleri Müdürlüğü',
-    vendor: 'Aksa Jeneratör Yetkili Servisi',
-    lastDone: '2026-06-10',
-    nextDue: '2026-12-10',
-    daysRemaining: 23,
-    priority: 'NORMAL',
-    standard: 'TS HD 60364-5-551 Kesintisiz Güç Kaynağı Standartları',
-  },
-  {
-    id: 'SCH-03',
-    name: 'İklimlendirme VRF & Chiller Soğutma Sistemleri Kış Sezonu Bakımı',
-    category: 'HVAC / İklimlendirme',
-    frequency: 'Sezonluk (Yılda 2 Kez)',
-    department: 'Destek Hizmetleri Müdürlüğü',
-    vendor: 'Daikin Kurumsal İklimlendirme Çözümleri',
-    lastDone: '2026-05-18',
-    nextDue: '2026-11-25',
-    daysRemaining: 8,
-    priority: 'NORMAL',
-    standard: 'Binalarda Enerji Performansı Yönetmeliği',
-  },
-  {
-    id: 'SCH-04',
-    name: 'Fen İşleri Asfalt Silindir ve Finişer 250 Saatlik Hidrolik Bakımı',
-    category: 'İş Makineleri',
-    frequency: '250 Çalışma Saati / 3 Aylık',
-    department: 'Fen İşleri Müdürlüğü',
-    vendor: 'Borusan CAT Yetkili İş Makinesi Servisi',
-    lastDone: '2026-08-20',
-    nextDue: '2026-11-30',
-    daysRemaining: 13,
-    priority: 'KRITIK',
-    standard: 'İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları',
-  },
-  {
-    id: 'SCH-05',
-    name: 'Belediye Tesisleri Yangın Tüpü ve Hidrant Basınç Testi',
-    category: 'İş Sağlığı ve Güvenliği',
-    frequency: 'Yıllık Dolum ve Hidrostatik Test',
-    department: 'İnsan Kaynakları ve Eğitim Müdürlüğü (İSG)',
-    vendor: 'Kocaeli İtfaiye Dairesi Onaylı Yangın Güvenlik Firması',
-    lastDone: '2026-01-15',
-    nextDue: '2026-12-30',
-    daysRemaining: 43,
-    priority: 'PLANLI',
-    standard: 'Binaların Yangından Korunması Hakkında Yönetmelik',
-  },
-  {
-    id: 'SCH-06',
-    name: 'Kurumsal Ağ Güvenliği & Sunucu Donanımları SLA Lisans Bakımı',
-    category: 'Bilişim Altyapısı',
-    frequency: 'Yıllık Kurumsal Garanti & 7/24 SLA',
-    department: 'Bilgi İşlem Müdürlüğü',
-    vendor: 'Fortinet / Cisco Türkiye Kurumsal Çözüm Ortağı',
-    lastDone: '2025-12-01',
-    nextDue: '2026-12-01',
-    daysRemaining: 14,
-    priority: 'KRITIK',
-    standard: 'Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Rehberi',
-  },
-];
 
 export const MaintenancesView: React.FC = () => {
   const { canWrite } = useAuth();
@@ -173,6 +78,11 @@ export const MaintenancesView: React.FC = () => {
   const { data: slaContracts = [], isLoading: isLoadingSla, refetch: refetchSla } = useQuery<SlaContractItem[]>({
     queryKey: ['maintenance-sla-contracts'],
     queryFn: urbanCbsService.getSlaContracts,
+  });
+
+  const { data: pmSchedules = [], isLoading: isLoadingPm } = useQuery<PmScheduleItem[]>({
+    queryKey: ['maintenance-pm-schedules'],
+    queryFn: urbanCbsService.getPmSchedules,
   });
 
   const { data: workOrderData, isLoading: isLoadingWorkOrder } = useQuery({
@@ -495,7 +405,7 @@ export const MaintenancesView: React.FC = () => {
           }`}
         >
           <Calendar className="w-4 h-4" />
-          Periyodik Bakım Takvimi ({INSTITUTIONAL_SCHEDULES.length})
+          Periyodik Bakım Takvimi ({pmSchedules.length})
         </button>
 
         <button
@@ -836,13 +746,16 @@ export const MaintenancesView: React.FC = () => {
               </div>
             </div>
             <span className="shrink-0 px-3 py-1 bg-blue-200/80 font-bold rounded-lg font-mono">
-              6 Aktif Program
+              {pmSchedules.length} Aktif Program (Oracle DB)
             </span>
           </div>
 
           {/* Cards Grid */}
+          {isLoadingPm ? (
+            <div className="p-8 text-center text-xs text-slate-400">Periyodik bakım şablonları yükleniyor...</div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {INSTITUTIONAL_SCHEDULES.map((sch) => {
+            {pmSchedules.map((sch) => {
               const isUrgent = sch.daysRemaining <= 7;
               return (
                 <div
@@ -852,7 +765,7 @@ export const MaintenancesView: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                        {sch.id}
+                        {sch.scheduleCode} • {sch.triggerType}
                       </span>
                       <span
                         className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${
@@ -924,6 +837,7 @@ export const MaintenancesView: React.FC = () => {
               );
             })}
           </div>
+          )}
         </div>
       )}
 

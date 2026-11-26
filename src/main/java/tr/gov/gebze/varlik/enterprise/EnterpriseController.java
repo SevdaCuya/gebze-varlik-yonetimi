@@ -390,6 +390,12 @@ public class EnterpriseController {
         return enterpriseService.findAuditLogsKeyset(cursor, size, actionType, actor, dateFrom, dateTo);
     }
 
+    @GetMapping("/audit-logs/verify-chain")
+    public Map<String, Object> verifyAuditHashChain() {
+        tenantQueryScope.enforceStaffModuleRestriction("audit-logs");
+        return enterpriseService.verifyAuditHashChain();
+    }
+
     // 7. SİSTEM AYARLARI
     @GetMapping("/settings")
     public List<SystemSetting> listSettings() {
@@ -421,7 +427,7 @@ public class EnterpriseController {
         if (tenantQueryScope.isDeptManager()) {
             departmentId = tenantQueryScope.getDepartmentId();
         }
-        return enterpriseService.generateForm13Report(departmentId);
+        return enterpriseService.generateForm13Report(departmentId, 1500);
     }
 
     @GetMapping("/reports/disposal")
@@ -446,6 +452,15 @@ public class EnterpriseController {
             departmentId = tenantQueryScope.getDepartmentId();
         }
         return maintenanceService.findCostSummaries(departmentId);
+    }
+
+    @GetMapping("/reports/iso55001-capex")
+    public Map<String, Object> getIso55001CapexReport(@RequestParam(required = false) Long departmentId) {
+        tenantQueryScope.enforceStaffModuleRestriction("reports/depreciation");
+        if (tenantQueryScope.isDeptManager()) {
+            departmentId = tenantQueryScope.getDepartmentId();
+        }
+        return enterpriseService.getIso55001CapexReport(departmentId);
     }
 
     @GetMapping("/reports/export")

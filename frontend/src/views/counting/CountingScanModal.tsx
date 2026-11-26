@@ -325,10 +325,8 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
           scanSource: source,
           scannedAt: new Date().toISOString(),
         };
-        const updatedQueue = [...offlineQueue, offlineItem];
-        try {
-          localStorage.setItem('gebze_offline_audit_scans', JSON.stringify(updatedQueue));
-        } catch {}
+        await offlineQueueDb.addScan(offlineItem);
+        const updatedQueue = await offlineQueueDb.getAllScans(auditId || undefined);
         setOfflineQueue(updatedQueue);
         if (soundEnabled) playAudioFeedback('SUCCESS');
         showToast(`Bağlantı koptu. ${cleanCode} çevrimdışı kuyruğa alındı (${updatedQueue.length} adet).`, 'warning');
@@ -432,7 +430,7 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
             {activeTab === 'MANUAL' && (
               <select
                 value={scanMethod}
-                onChange={(e) => setScanMethod(e.target.value as any)}
+                onChange={(e) => setScanMethod(e.target.value as 'BARCODE' | 'QR_CODE' | 'RFID' | 'MANUAL')}
                 className="px-2 py-1 text-[11px] border border-slate-300 rounded-md bg-white font-medium text-slate-700"
               >
                 <option value="BARCODE">Barkod (El Terminali)</option>

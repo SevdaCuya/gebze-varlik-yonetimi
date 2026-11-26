@@ -1,12 +1,119 @@
 package tr.gov.gebze.varlik.common;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 /**
  * 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca
- * hassas kişisel verileri (TCKN, telefon, e-posta) maskeleme yardımcı sınıfı.
+ * hassas kişisel verileri (TCKN, telefon, e-posta) maskeleme ve
+ * pepper destekli HMAC-SHA256 anahtar rotasyonu yardımcı sınıfı.
  */
 public final class KvkkMasker {
 
+    public static final String DEFAULT_ACTIVE_KEY_ID = "k2026_v1";
+    private static volatile String activeKeyId = DEFAULT_ACTIVE_KEY_ID;
+    private static final Map<String, String> PEPPERS = new ConcurrentHashMap<>();
+
+    static {
+        // Sistem başlangıç varsayılan pepper anahtarları (ortam değişkeni veya konfig ile ezilebilir)
+        String envPepper = System.getenv("KVKK_HMAC_PEPPER");
+        PEPPERS.put("k2025_v0", "Gebze_EKYS_Legacy_Pepper_2025_Secret_Key!");
+        PEPPERS.put(DEFAULT_ACTIVE_KEY_ID, (envPepper != null && !envPepper.isBlank())
+                ? envPepper
+                : "Gebze_EKYS_KVKK_TCKN_Pepper_2026_Enterprise_Secure#");
+    }
+
     private KvkkMasker() {
+    }
+
+    public static String getActiveKeyId() {
+        return activeKeyId;
+    }
+
+    public static synchronized void registerPepper(String keyId, String pepperSecret, boolean setActive) {
+        if (keyId != null && pepperSecret != null) {
+            PEPPERS.put(keyId.trim(), pepperSecret.trim());
+            if (setActive) {
+                activeKeyId = keyId.trim();
+            }
+        }
+    }
+
+    /**
+     * TCKN için aktif pepper ve HMAC-SHA256 ile aranabilir/doğrulanabilir anonim hash üretir.
+     * Çıktı formatı: {keyId}${hexHash} (Örn: k2026_v1$3f8e...)
+     */
+    public static String hashTckn(String tckn) {
+        return hashTckn(tckn, activeKeyId);
+    }
+
+    public static String hashTckn(String tckn, String keyId) {
+        if (tckn == null || tckn.isBlank()) {
+            return null;
+        }
+        String clean = tckn.trim().replaceAll("\\s+", "");
+        String targetKey = (keyId != null && PEPPERS.containsKey(keyId)) ? keyId : activeKeyId;
+        String pepper = PEPPERS.getOrDefault(targetKey, "Gebze_Fallback_Pepper_Default_2026!");
+
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            SecretKeySpec secretKeySpec = new SecretKeySpec(pepper.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+            mac.init(secretKeySpec);
+            byte[] hmacBytes = mac.doFinal(clean.getBytes(StandardCharsets.UTF_8));
+            return targetKey + "$" + HexFormat.of().formatHex(hmacBytes);
+        } catch (Exception e) {
+            throw new RuntimeException("TCKN HMAC hash hesaplanamadı: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Saklanan hash ile verilen açık TCKN'yi zamanlama saldırısına (timing attack)
+     * karşı MessageDigest.isEqual ile güvenli karşılaştırır.
+     */
+    public static boolean verifyTcknHash(String rawTckn, String storedHash) {
+        if (rawTckn == null || storedHash == null || !storedHash.contains("$")) {
+            return false;
+        }
+        String[] parts = storedHash.split("\\$", 2);
+        String keyId = parts[0];
+        String expectedHex = parts[1];
+
+        String computed = hashTckn(rawTckn, keyId);
+        if (computed == null || !computed.contains("$")) {
+            return false;
+        }
+        String computedHex = computed.split("\\$", 2)[1];
+
+        return MessageDigest.isEqual(
+                expectedHex.getBytes(StandardCharsets.UTF_8),
+                computedHex.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    /**
+     * Saklanan hash'in anahtarının güncel olup olmadığını bildirir (Rotasyon kontrolü).
+     */
+    public static boolean needsKeyRotation(String storedHash) {
+        if (storedHash == null || !storedHash.contains("$")) {
+            return true;
+        }
+        String keyId = storedHash.split("\\$", 2)[0];
+        return !activeKeyId.equals(keyId);
+    }
+
+    /**
+     * Eski anahtarla imzalanmış hash'i doğrular ve geçerliyse yeni aktif anahtarla günceller.
+     */
+    public static String rotateTcknHash(String rawTckn, String storedHash) {
+        if (!verifyTcknHash(rawTckn, storedHash)) {
+            throw new IllegalArgumentException("Doğrulanamayan TCKN hash anahtar rotasyonuna tabi tutulamaz.");
+        }
+        return hashTckn(rawTckn, activeKeyId);
     }
 
     /**

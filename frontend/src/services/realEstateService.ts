@@ -46,4 +46,40 @@ export const realEstateService = {
       method: 'DELETE',
     });
   },
+
+  getRentSchedules: (realEstateId?: number): Promise<RentScheduleItem[]> => {
+    const q = realEstateId ? `?realEstateId=${realEstateId}` : '';
+    return apiRequest<RentScheduleItem[]>(`${API_ENDPOINTS.REAL_ESTATES}/rent-schedules${q}`);
+  },
+
+  collectRentSchedule: (
+    scheduleId: number,
+    payload?: { amount?: number; receiptNo?: string }
+  ): Promise<{ success: boolean; scheduleId: number }> => {
+    return apiRequest<{ success: boolean; scheduleId: number }>(
+      `${API_ENDPOINTS.REAL_ESTATES}/rent-schedules/${scheduleId}/collect`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload ?? {}),
+      }
+    );
+  },
 };
+
+export interface RentScheduleItem {
+  id: number;
+  realEstateId: number;
+  realEstateCode: string;
+  realEstateName: string;
+  tenantName?: string;
+  leaseContractNo?: string;
+  periodLabel: string;
+  dueDate: string;
+  accruedAmount: number;
+  collectedAmount: number;
+  lateFeeAmount: number;
+  status: string;
+  receiptNo?: string;
+  collectedAt?: string;
+  sourceSystem?: string;
+}

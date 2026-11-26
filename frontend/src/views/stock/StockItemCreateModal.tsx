@@ -39,7 +39,7 @@ export const StockItemCreateModal: React.FC<StockItemCreateModalProps> = ({
       setUnitPrice('0');
       setErrorMessage('');
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       setErrorMessage(err.message || 'Stok kartı kaydedilirken bir hata oluştu.');
     },
   });

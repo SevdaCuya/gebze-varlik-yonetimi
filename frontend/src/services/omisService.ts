@@ -95,4 +95,46 @@ export const omisService = {
     const qs = departmentId ? `?departmentId=${departmentId}` : '';
     return apiRequest(`/api/omis/ledgers/ornek14${qs}`);
   },
+
+  getReconciliation: (): Promise<{
+    fiscalYear: number;
+    totalInventoryBalance: number;
+    totalAccountingBalance: number;
+    totalDifference: number;
+    rows: Array<{
+      accountCode: string;
+      accountName: string;
+      assetCount: number;
+      inventoryBalance: number;
+      accountingBalance: number;
+      difference: number;
+      reconciled: boolean;
+      accumulatedDepreciation: number;
+      postedDepreciationLedger: number;
+      netBookValue: number;
+      voucherCount: number;
+    }>;
+    depreciationEntries: Array<{
+      id: number;
+      fiscalYear: number;
+      periodCode: string;
+      accountCode: string;
+      debitAccount: string;
+      creditAccount: string;
+      assetCount: number;
+      grossCostTotal: number;
+      periodDepreciation: number;
+      accumulatedDepreciation: number;
+      netBookValue: number;
+      voucherNo: string;
+      createdBy: string;
+      createdAt: string;
+    }>;
+  }> => apiRequest('/api/omis/reconciliation'),
+
+  getExtraForms: (): Promise<{
+    ornek9MuayeneKabul: Array<Record<string, unknown>>;
+    ornek10KayittanDusme: Array<Record<string, unknown>>;
+    ornek11DevirTeslim: Array<Record<string, unknown>>;
+  }> => apiRequest('/api/omis/forms/extra'),
 };

@@ -86,7 +86,7 @@ public class SecurityConfig {
             // 4. GÜVENLİK BAŞLIKLARI (CSP, X-Content-Type-Options, Referrer, Permissions, HSTS)
             .headers(headers -> {
                 headers.contentSecurityPolicy(csp -> csp
-                    .policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+                    .policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
                 );
                 headers.contentTypeOptions(Customizer.withDefaults());
                 headers.referrerPolicy(referrer -> referrer
@@ -161,23 +161,23 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/personnel/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.7. Kurumsal Modüller (Stok, Filo, Satın Alma, Sayım, Belge, Denetim İzi, Raporlar, Uyarılar)
-                .requestMatchers(HttpMethod.GET, "/api/audit-logs").hasAnyRole("ADMIN", "AUDITOR")
+                .requestMatchers(HttpMethod.GET, "/api/audit-logs", "/api/audit-logs/verify-chain").hasAnyRole("ADMIN", "AUDITOR")
                 .requestMatchers(HttpMethod.GET,
                     "/api/stock", "/api/stock/transactions",
                     "/api/fleet", "/api/fleet/operations",
-                    "/api/procurement", "/api/procurement/accounting-summary", "/api/procurement/accounting-export",
+                    "/api/procurement", "/api/procurement/accounting-summary", "/api/procurement/accounting-export", "/api/procurement/reconciliation",
                     "/api/omis/**",
                     "/api/urban/**",
-                    "/api/maintenances/sla-contracts",
+                    "/api/maintenances/sla-contracts", "/api/maintenances/pm-schedules",
                     "/api/audits", "/api/audits/*/scans", "/api/audits/*/reconciliation", "/api/audits/*/report",
                     "/api/documents", "/api/documents/*", "/api/documents/*/file",
-                    "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality", "/api/reports/maintenance-cost",
+                    "/api/reports/depreciation", "/api/reports/disposal", "/api/reports/export", "/api/reports/form13", "/api/reports/data-quality", "/api/reports/maintenance-cost", "/api/reports/iso55001-capex",
                     "/api/reports/saved-views",
                     "/api/alerts"
                 ).hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/procurement", "/api/procurement/*/receive").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/omis/**").hasAnyRole("ADMIN", "DEPT_MANAGER")
-                .requestMatchers(HttpMethod.POST, "/api/urban/**").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/urban/**", "/api/maintenances/pm-schedules").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.POST, "/api/fleet/operations").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.GET, "/api/system/backup-export").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/system/integration-check").hasAnyRole("ADMIN", "AUDITOR")
@@ -193,14 +193,14 @@ public class SecurityConfig {
                 // 5.7.0 Webhook Entegrasyon Katmanı
                 .requestMatchers(HttpMethod.POST, "/api/webhooks/mock-receiver").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/webhooks", "/api/webhooks/*", "/api/webhooks/*/logs").hasAnyRole("ADMIN", "AUDITOR")
-                .requestMatchers(HttpMethod.POST, "/api/webhooks", "/api/webhooks/*/test").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/webhooks", "/api/webhooks/*/test", "/api/webhooks/logs/*/retry").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/webhooks/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/webhooks/*").hasRole("ADMIN")
 
                 // 5.7.1. Dört Göz Onay Mekanizması (/api/approvals/**)
-                .requestMatchers(HttpMethod.GET, "/api/approvals", "/api/approvals/*", "/api/approvals/*/disposal-report").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.GET, "/api/approvals", "/api/approvals/*", "/api/approvals/*/disposal-report", "/api/approvals/*/commission").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
                 .requestMatchers(HttpMethod.POST, "/api/approvals").hasAnyRole("ADMIN", "DEPT_MANAGER")
-                .requestMatchers(HttpMethod.POST, "/api/approvals/*/decide").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.POST, "/api/approvals/*/decide", "/api/approvals/*/commission/sign").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.8. Varlıklar (Assets & Alt Bileşenler)
                 .requestMatchers(HttpMethod.GET, "/api/assets/export").hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
@@ -210,6 +210,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/assets/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/assets", "/api/assets/*/transfer", "/api/assets/*/transition", "/api/assets/*/components", "/api/assets/*/components/**").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.PUT, "/api/assets/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
+
+                // 5.8.1. Toplu İçe Aktarım ve Veri Kabul Karnesi (/api/import/**)
+                .requestMatchers(HttpMethod.GET, "/api/import/readiness-scorecard").hasAnyRole("ADMIN", "DEPT_MANAGER", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.POST, "/api/import/preview", "/api/import/execute").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.9. Zimmet (Assignments)
                 .requestMatchers(HttpMethod.GET, "/api/assignments").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
@@ -226,8 +230,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/movements").hasAnyRole("ADMIN", "DEPT_MANAGER")
 
                 // 5.12. Taşınmaz Yönetimi (Real Estates)
-                .requestMatchers(HttpMethod.GET, "/api/real-estates", "/api/real-estates/*").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
-                .requestMatchers(HttpMethod.POST, "/api/real-estates").hasAnyRole("ADMIN", "DEPT_MANAGER")
+                .requestMatchers(HttpMethod.GET, "/api/real-estates", "/api/real-estates/rent-schedules", "/api/real-estates/*").hasAnyRole("ADMIN", "DEPT_MANAGER", "STAFF", "AUDITOR", "VIEWER")
+                .requestMatchers(HttpMethod.POST, "/api/real-estates", "/api/real-estates/rent-schedules/*/collect").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.PUT, "/api/real-estates/*").hasAnyRole("ADMIN", "DEPT_MANAGER")
                 .requestMatchers(HttpMethod.DELETE, "/api/real-estates/*").hasRole("ADMIN")
 
