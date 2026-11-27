@@ -59,6 +59,8 @@ if errorlevel 1 goto ORACLE_MISSING
 docker start %ORA_CONTAINER% >nul 2>&1
 if errorlevel 1 goto ORACLE_FAILED
 
+set "ORA_STARTED="
+for /f "delims=" %%t in ('docker inspect -f "{{.State.StartedAt}}" %ORA_CONTAINER%') do set "ORA_STARTED=%%t"
 set /a ORA_WAIT=0
 
 :WAIT_ORACLE
@@ -66,10 +68,12 @@ set "ORA_STATUS="
 for /f "delims=" %%s in ('docker inspect -f "{{if .State.Health}}{{.State.Health.Status}}{{else}}nohc{{end}}" %ORA_CONTAINER% 2^>nul') do set "ORA_STATUS=%%s"
 if /i "%ORA_STATUS%"=="healthy" goto ORACLE_READY
 if /i "%ORA_STATUS%"=="nohc" (
+    docker logs --since %ORA_STARTED% %ORA_CONTAINER% 2>&1 | findstr /C:"DATABASE IS READY TO USE" >nul
+    if not errorlevel 1 goto ORACLE_READY
     docker exec %ORA_CONTAINER% healthcheck.sh >nul 2>&1
     if not errorlevel 1 goto ORACLE_READY
 )
-if %ORA_WAIT% geq %ORACLE_TIMEOUT% goto ORACLE_FAILED
+if %ORA_WAIT% geq %ORACLE_TIMEOUT% goto ORACLE_TIMEOUT
 timeout /t 5 /nobreak >nul
 set /a ORA_WAIT+=5
 echo     ... veritabani hazirlaniyor, durum: %ORA_STATUS% - %ORA_WAIT% sn
@@ -158,6 +162,12 @@ echo        Mevcut konteynerleri gormek icin: docker ps -a
 echo        Ad farkliysa bu dosyanin basindaki ORA_CONTAINER degerini duzeltin.
 pause
 exit /b 1
+
+:ORACLE_TIMEOUT
+call :WAIT_PORT 1521 0 Oracle
+if errorlevel 1 goto ORACLE_FAILED
+echo [UYARI] Hazir olma mesaji dogrulanamadi ama 1521 portu acik, devam ediliyor.
+goto ORACLE_READY
 
 :ORACLE_FAILED
 echo [HATA] Oracle konteyneri baslamadi veya %ORACLE_TIMEOUT% sn icinde hazir olmadi.
