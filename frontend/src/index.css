@@ -27,9 +27,16 @@ body {
   background-color: var(--gray-100);
   color: var(--gray-900);
   min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Touch manipulation prevents 300ms double-tap delay on mobile */
+button, a, input, select {
+  touch-action: manipulation;
 }
 
 /* Accessible Focus Rings */

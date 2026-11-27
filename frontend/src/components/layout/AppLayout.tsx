@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { WorkspaceTabs, WorkspaceTab } from './WorkspaceTabs';
 import { StatusBar } from './StatusBar';
+import { BottomNav } from './BottomNav';
 import { CommandPalette } from './CommandPalette';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
@@ -156,7 +157,7 @@ export const AppLayout: React.FC = () => {
   });
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0b1120] text-[#0f172a] dark:text-slate-100">
+    <div className="h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0b1120] text-[#0f172a] dark:text-slate-100">
       {/* WCAG 2.1 AA Skip Link */}
       <a
         href="#main-content"
@@ -183,19 +184,22 @@ export const AppLayout: React.FC = () => {
             title={currentTitle}
           />
 
-          <WorkspaceTabs
-            tabs={openTabs}
-            activePath={location.pathname}
-            onSelect={(path) => navigate(path)}
-            onClose={handleCloseTab}
-            onCloseOthers={handleCloseOtherTabs}
-          />
+          {/* Sekme Çubuğu: Mobilde gizlenir, desktopta sekmeli çalışma sağlar */}
+          <div className="hidden md:block shrink-0">
+            <WorkspaceTabs
+              tabs={openTabs}
+              activePath={location.pathname}
+              onSelect={(path) => navigate(path)}
+              onClose={handleCloseTab}
+              onCloseOthers={handleCloseOtherTabs}
+            />
+          </div>
 
           {/* Bağımsız Kaydırılabilir Uygulama Çalışma Alanı */}
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-5 py-3.5 focus:outline-none"
+            className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-3.5 pb-24 md:pb-3.5 focus:outline-none"
           >
             <div className="relative w-full">
               {Object.entries(pageCacheRef.current).map(([path, component]) => {
@@ -216,12 +220,17 @@ export const AppLayout: React.FC = () => {
         </div>
       </div>
 
-      {/* Alt Uygulama Durum Çubuğu */}
-      <StatusBar
-        openTabsCount={openTabs.length}
-        onOpenCommandPalette={() => setIsCommandOpen(true)}
-        onToggleSidebar={toggleSidebarCollapse}
-      />
+      {/* Alt Uygulama Durum Çubuğu (Desktop) */}
+      <div className="hidden md:block shrink-0">
+        <StatusBar
+          openTabsCount={openTabs.length}
+          onOpenCommandPalette={() => setIsCommandOpen(true)}
+          onToggleSidebar={toggleSidebarCollapse}
+        />
+      </div>
+
+      {/* Mobil Uygulama Alt Navigasyon Barı (Mobil) */}
+      <BottomNav onOpenMenu={() => setIsMobileSidebarOpen(true)} />
 
       {/* Global Komut Paleti (Ctrl+K) */}
       <CommandPalette

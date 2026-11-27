@@ -95,16 +95,17 @@ export const TopBar: React.FC<TopBarProps> = ({
     .toUpperCase();
 
   return (
-    <header className="h-12 bg-white dark:bg-[#0f172a] border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 z-30 select-none">
+    <header className="bg-white dark:bg-[#0f172a] border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2.5 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] transition-all">
       {/* Sol: Mobil Menü & Aktif Ekran Breadcrumb */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-1.5 -ml-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg lg:hidden transition-colors"
+          className="p-2 -ml-1 text-slate-700 dark:text-slate-200 hover:text-teal-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg lg:hidden transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95 touch-manipulation"
           aria-label="Menüyü aç/kapat"
+          title="Menüyü Aç"
         >
-          <Menu className="w-4 h-4" />
+          <Menu className="w-5 h-5 text-slate-800 dark:text-slate-100" />
         </button>
 
         <div className="flex items-center gap-2 min-w-0">

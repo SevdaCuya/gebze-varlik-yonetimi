@@ -120,7 +120,11 @@ export const CountingScanModal: React.FC<CountingScanModalProps> = ({
   const isCameraFlagEnabled =
     import.meta.env.VITE_ENABLE_CAMERA_SCAN === 'true' ||
     (typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.startsWith('172.') ||
+        window.location.hostname.startsWith('192.') ||
+        window.location.hostname.startsWith('10.')));
 
   // Kamera Başlatma
   const startCamera = async () => {

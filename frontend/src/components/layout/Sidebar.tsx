@@ -195,13 +195,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Uygulama Sol Navigasyon Paneli (Daraltılabilir Rail) */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 bg-navy-950 text-slate-300 border-r border-navy-800/90 flex flex-col transition-all duration-200 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
-          isOpen ? 'translate-x-0 w-[236px]' : '-translate-x-full'
+          isOpen ? 'translate-x-0 w-[280px] max-w-[85vw] shadow-2xl' : '-translate-x-full'
         } ${collapsed ? 'lg:w-[58px]' : 'lg:w-[232px]'}`}
       >
-        {/* Uygulama Marka Başlığı (48px - TopBar ile hizalı) */}
+        {/* Uygulama Marka Başlığı (TopBar ile hizalı + safe area) */}
         <div
-          className={`h-12 flex items-center border-b border-navy-800/90 bg-navy-950 shrink-0 ${
-            collapsed ? 'justify-center px-2' : 'justify-between px-3'
+          className={`flex items-center border-b border-navy-800/90 bg-navy-950 shrink-0 pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-3.5'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -223,15 +223,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-md lg:hidden"
-            aria-label="Kapat"
+            className="p-2 text-slate-400 hover:text-white rounded-lg lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95 touch-manipulation"
+            aria-label="Menüyü Kapat"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigasyon Grupları */}
-        <nav className={`flex-1 overflow-y-auto py-2.5 space-y-3.5 ${collapsed ? 'px-1.5' : 'px-2'}`}>
+        <nav className={`flex-1 overflow-y-auto py-2.5 pb-[max(2rem,env(safe-area-inset-bottom,0px))] space-y-3.5 ${collapsed ? 'px-1.5' : 'px-2'}`}>
           {groups.map((group) => {
             const visibleItems = group.items.filter((item) => {
               if (item.allowedRoles && !item.allowedRoles.includes(role)) return false;
@@ -259,8 +259,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={onClose}
                       title={collapsed ? item.name : undefined}
                       className={({ isActive }) =>
-                        `group relative flex items-center rounded-lg text-[12.5px] font-medium transition-colors duration-100 ${
-                          collapsed ? 'justify-center p-2' : 'gap-2.5 px-2.5 py-1.5'
+                        `group relative flex items-center rounded-lg text-[13px] sm:text-[12.5px] font-medium transition-colors duration-100 ${
+                          collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5 sm:py-1.5'
                         } ${
                           isActive
                             ? 'bg-teal-600/20 text-teal-300 font-semibold ring-1 ring-teal-500/30'
