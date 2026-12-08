@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Lock, User, AlertCircle, LogIn, Database } from 'lucide-react';
+import { Lock, User, AlertCircle, LogIn, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { PATHS } from '../../router/paths';
 
@@ -11,6 +11,7 @@ export const LoginView: React.FC = () => {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -47,14 +48,33 @@ export const LoginView: React.FC = () => {
       {/* Dekoratif Kurumsal Arka Plan Deseni */}
       <div className="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:24px_24px]" />
 
-      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden animate-page-enter">
-        {/* Üst Kart Alanı */}
+      <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden animate-page-enter">
+        {/* Üst Kart Alanı + Yerleşik SVG Kurumsal Amblem */}
         <div className="bg-gradient-to-b from-navy-950 to-navy-900 p-8 text-center text-white border-b border-navy-800">
-          <div className="w-14 h-14 mx-auto mb-3.5 rounded-2xl bg-gradient-to-br from-teal-500 to-teal-700 flex items-center justify-center font-extrabold text-xl text-white shadow-lg ring-2 ring-teal-400/30">
-            GB
+          <div
+            className="w-16 h-16 mx-auto mb-3.5 rounded-2xl bg-gradient-to-br from-teal-500/20 to-brand-700/30 border border-teal-400/40 flex items-center justify-center shadow-lg"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 48 48" className="w-10 h-10 text-teal-300" fill="none">
+              <path
+                d="M24 4L40 10V23C40 33.4 33.2 41.8 24 44C14.8 41.8 8 33.4 8 23V10L24 4Z"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                fill="currentColor"
+                fillOpacity="0.12"
+              />
+              <path
+                d="M16 28V19L24 14L32 19V28M14 31H34"
+                stroke="#ffffff"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="24" cy="22" r="2.2" fill="#5eead4" />
+            </svg>
           </div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-teal-500/10 border border-teal-500/30 rounded-full text-[11px] font-semibold text-teal-400 mb-2.5">
-            <Database className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-teal-500/15 border border-teal-400/30 rounded-full text-[11px] font-semibold text-teal-300 mb-2.5">
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>T.C. GEBZE BELEDİYE BAŞKANLIĞI</span>
           </div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Varlık Yönetim Sistemi</h1>
@@ -69,10 +89,10 @@ export const LoginView: React.FC = () => {
           {sessionExpiredMessage && (
             <div
               role="alert"
-              className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 text-xs text-amber-800"
+              className="p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl flex items-start gap-3 text-xs text-amber-800 dark:text-amber-200"
             >
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-amber-600 mt-0.5" />
-              <span className="font-medium">{sessionExpiredMessage}</span>
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" aria-hidden="true" />
+              <span className="font-medium leading-relaxed">{sessionExpiredMessage}</span>
             </div>
           )}
 
@@ -80,20 +100,20 @@ export const LoginView: React.FC = () => {
           {error && (
             <div
               role="alert"
-              className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-xs text-red-700 animate-in fade-in duration-200"
+              className="p-3.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl flex items-start gap-3 text-xs text-rose-700 dark:text-rose-200"
             >
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600 mt-0.5" />
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" aria-hidden="true" />
               <span className="font-medium leading-relaxed">{error}</span>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 block" htmlFor="login-username">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block" htmlFor="login-username">
               Kullanıcı Adı
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <User className="w-4 h-4" />
+                <User className="w-4 h-4" aria-hidden="true" />
               </div>
               <input
                 id="login-username"
@@ -102,37 +122,45 @@ export const LoginView: React.FC = () => {
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
                 required
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all text-slate-900"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all text-slate-900 dark:text-slate-100"
                 placeholder="Kurumsal kullanıcı adınız"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 block" htmlFor="login-password">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block" htmlFor="login-password">
               Parola
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <Lock className="w-4 h-4" />
+                <Lock className="w-4 h-4" aria-hidden="true" />
               </div>
               <input
                 id="login-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all text-slate-900"
+                className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all text-slate-900 dark:text-slate-100"
                 placeholder="Sistem parolanız"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                aria-label={showPassword ? 'Parolayı gizle' : 'Parolayı göster'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 disabled:opacity-50 text-white font-bold text-sm rounded-xl transition-all shadow-md hover:shadow-lg mt-2"
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-800 hover:to-teal-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl transition-all shadow-md hover:shadow-lg mt-2"
           >
             {isSubmitting ? (
               <>
@@ -141,7 +169,7 @@ export const LoginView: React.FC = () => {
               </>
             ) : (
               <>
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-4 h-4" aria-hidden="true" />
                 <span>Sisteme Güvenli Giriş Yap</span>
               </>
             )}
@@ -149,7 +177,7 @@ export const LoginView: React.FC = () => {
         </form>
 
         {/* Alt Bilgi */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 text-center text-[11px] text-slate-500 font-medium">
+        <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 text-center text-[11px] text-slate-500 dark:text-slate-400 font-medium">
           T.C. Gebze Belediyesi Bilgi İşlem Müdürlüğü &bull; Kurumsal Varlık Yönetimi 2026
         </div>
       </div>

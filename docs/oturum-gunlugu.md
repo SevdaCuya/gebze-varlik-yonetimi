@@ -68,3 +68,16 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** `react-refresh/only-export-components` uyarısı vermemek için saf JSON diff yardımcısı `auditDiffUtils.ts` dosyasına ayrıldı; `AssetDetailModal` hızlı yan çekmece olarak korunurken tam sayfa detay rotası eklenerek derin bağlantı desteği sağlandı.
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (5 dosya / 15 test geçti), `npm run build` (12.70s, başarılı).
+- **B5 Commit:** `f3207f9`
+
+### B6 — Geri Bildirim, Boş/Hata Durumları, 403/500/404, Login ve Şifre Değiştirme
+- **Yapılanlar:**
+  - `EmptyState.tsx`, `ErrorState.tsx`, `Skeleton.tsx` (`Skeleton`, `SkeletonCard`, `SkeletonTableRows`) ve `ErrorBoundary.tsx` oluşturularak `App.tsx` köküne bağlandı.
+  - `ToastContext.tsx` güncellendi: `aria-live="polite"`, koyu tema desteği, en fazla 4 eşzamanlı bildirim ve altta ince zamanlayıcı ilerleme çubuğu eklendi (`index.css` `@keyframes toast-shrink`).
+  - `ForbiddenView.tsx` (`/403`) ve `ServerErrorView.tsx` (`/500`) oluşturularak `router/paths.ts` ve `router/index.tsx` içine eklendi; `NotFoundView.tsx` (`/404`) koyu tema ile uyumlu hale getirildi (`404 - SAYFA BULUNAMADI`, `Aradığınız Sayfa Mevcut Değil`, `Ana Panoya Git` metinleri korundu).
+  - `LoginView.tsx` yerleşik SVG kurumsal amblem, şifre göster/gizle düğmesi ve açık/koyu kontrast iyileştirmeleriyle güncellendi (`#login-username`, `#login-password` ve giriş butonu korundu).
+  - `passwordRules.ts` ve `ChangePasswordModal.tsx` içine 5 kurallı canlı parola kontrol listesi eklendi (zorunlu kapatılamaz modal davranışı korundu).
+  - `FeedbackStates.test.tsx` birim testleri eklendi.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** `react-refresh/only-export-components` kuralı için parola kuralları `passwordRules.ts` dosyasına ayrıldı; mevcut test seçicileri ve zorunlu şifre değiştirme güvenlik davranışı korundu.
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (6 dosya / 19 test geçti), `npm run build` (13.54s, başarılı).

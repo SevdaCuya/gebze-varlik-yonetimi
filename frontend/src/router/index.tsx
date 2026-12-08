@@ -41,6 +41,8 @@ const UrbanCbsView = lazy(() => import('../views/urban/UrbanCbsView').then((m) =
 const AuditLogsView = lazy(() => import('../views/audit/AuditLogsView').then((m) => ({ default: m.AuditLogsView })));
 const UsersView = lazy(() => import('../views/users/UsersView').then((m) => ({ default: m.UsersView })));
 const SettingsView = lazy(() => import('../views/settings/SettingsView').then((m) => ({ default: m.SettingsView })));
+const ForbiddenView = lazy(() => import('../views/errors/ForbiddenView').then((m) => ({ default: m.ForbiddenView })));
+const ServerErrorView = lazy(() => import('../views/errors/ServerErrorView').then((m) => ({ default: m.ServerErrorView })));
 const NotFoundView = lazy(() => import('../views/notfound/NotFoundView').then((m) => ({ default: m.NotFoundView })));
 
 export const router = createBrowserRouter([
@@ -305,6 +307,23 @@ export const router = createBrowserRouter([
               <SettingsView />
             </Suspense>
           </ProtectedRoute>
+        ),
+      },
+      // Error Pages (B6)
+      {
+        path: PATHS.FORBIDDEN.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ForbiddenView />
+          </Suspense>
+        ),
+      },
+      {
+        path: PATHS.SERVER_ERROR.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ServerErrorView />
+          </Suspense>
         ),
       },
       // 404 in layout

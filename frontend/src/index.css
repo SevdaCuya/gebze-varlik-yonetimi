@@ -536,3 +536,12 @@ html.dark textarea {
 
 
 
+
+@keyframes toast-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
