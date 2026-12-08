@@ -35,3 +35,13 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** E2E uyumluluğu ve masaüstü hızlı çıkış ihtiyacı için kullanıcı profil menüsünün yanında kompakt `Güvenli Çıkış` butonu da korundu (`sr-only` `"Çıkış"` metniyle).
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (2 dosya / 6 test geçti), `npm run build` (başarılı).
+- **B2 Commit:** `f1d89a3`
+
+### B3 — Pano (Dashboard) Cilası
+- **Yapılanlar:**
+  - `StatCard.tsx`: Tıklanabilir `onClick` desteği (ok göstergesi, klavye odak halkası), `260ms` yumuşak sayı animasyonu (`prefers-reduced-motion` uyumlu, `tr-TR` `formatNumber`), `StatCardSkeleton` eklendi.
+  - `DashboardView.tsx`: Semantik `<h1>Yönetici Gösterge Paneli</h1>`, 8 tıklanabilir KPI kartı (Toplam, Zimmetli, Depoda, Bakımda, Hurda/Ömür Sonu Adayı, Kritik Uyarılar, Yerleşke & Oda, Tahmini Değer), tema token'lı tıklanabilir Yaşam Döngüsü ve Edinim Trendi grafikleri ve kompakt öncelik sıralı (`KRİTİK → UYARI → BİLGİ`) **Veri Kalitesi ve Sistem Uyarıları** paneli (`STAFF` rolüne 403 gitmemesi için sorgu korumalı) eklendi.
+  - `formatters.ts` & `formatters.test.ts`: `formatNumber` (`tr-TR`) eklendi ve test edildi.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** Veri kalitesi raporu `/api/reports/data-quality` uç noktası `STAFF` rolüne kapalı olduğu için sorgu `enabled: user?.role !== 'STAFF'` ile sınırlandırıldı.
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (2 dosya / 7 test geçti), `npm run build` (başarılı).

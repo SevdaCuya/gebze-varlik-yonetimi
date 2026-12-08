@@ -1,3 +1,8 @@
+export function formatNumber(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(value)) return '0';
+  return new Intl.NumberFormat('tr-TR').format(value);
+}
+
 export function formatCurrency(amount: number | null | undefined): string {
   if (amount == null) return '0,00 ₺';
   return new Intl.NumberFormat('tr-TR', {
@@ -39,4 +44,3 @@ export function formatDateTime(dateTimeStr: string | null | undefined): string {
     return dateTimeStr;
   }
 }
-

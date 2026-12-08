@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Package,
   Building2,
   Users,
-  DoorClosed,
   CheckCircle2,
   Archive,
   Wrench,
@@ -15,26 +14,50 @@ import {
   ShieldAlert,
   ClipboardCheck,
   TrendingDown,
+  AlertOctagon,
+  Info,
+  BarChart3,
 } from 'lucide-react';
 import { dashboardService } from '../../services/dashboardService';
+import { enterpriseService } from '../../services/enterpriseService';
 import { hierarchyService } from '../../services/hierarchyService';
-import { StatCard } from '../../components/common/StatCard';
+import { useAuth } from '../../hooks/useAuth';
+import { StatCard, StatCardSkeleton } from '../../components/common/StatCard';
 import { Card } from '../../components/common/Card';
 import { StatusBadge } from '../../components/common/Badge';
 import { SearchInput } from '../../components/common/SearchInput';
 import { Modal } from '../../components/common/Modal';
-import { formatCurrency, formatDateTime } from '../../components/common/formatters';
+import { formatCurrency, formatDateTime, formatNumber } from '../../components/common/formatters';
 import { Room } from '../../types/hierarchy';
 import { Asset } from '../../types/asset';
 
+interface PriorityAlertItem {
+  id: string;
+  level: 'KRITIK' | 'UYARI' | 'BILGI';
+  title: string;
+  detail: string;
+  countText?: string;
+  actionLabel: string;
+  onAction: () => void;
+}
+
 export const DashboardView: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [deptSearch, setDeptSearch] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
 
-  const { data: dashboard, isLoading, error } = useQuery({
+  const { data: dashboard, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard'],
     queryFn: dashboardService.getSummary,
+  });
+
+  const canViewDataQuality = Boolean(user && user.role !== 'STAFF');
+  const { data: dataQuality, isLoading: isLoadingQuality } = useQuery({
+    queryKey: ['dashboard-data-quality'],
+    queryFn: enterpriseService.getDataQualityReport,
+    enabled: canViewDataQuality,
+    retry: 0,
   });
 
   // Query for room details when modal is open
@@ -50,25 +73,128 @@ export const DashboardView: React.FC = () => {
     enabled: selectedRoomId != null,
   });
 
+  const priorityAlerts = useMemo<PriorityAlertItem[]>(() => {
+    if (!dashboard) return [];
+    const list: PriorityAlertItem[] = [];
+
+    if ((dashboard.pendingApprovalsCount || 0) > 0) {
+      list.push({
+        id: 'pending-approvals',
+        level: 'KRITIK',
+        title: 'Dört Göz Onayı Bekleyen Talepler',
+        detail: 'Hurda, terkin ve devir işlemleri komisyon/yönetici onayı bekliyor.',
+        countText: `${formatNumber(dashboard.pendingApprovalsCount)} talep`,
+        actionLabel: 'Onaylara Git',
+        onAction: () => navigate('/approvals'),
+      });
+    }
+
+    if (dashboard.conditionAlerts && dashboard.conditionAlerts.length > 0) {
+      list.push({
+        id: 'condition-alerts',
+        level: 'KRITIK',
+        title: 'Onarım Gerektiren / Yıpranmış Demirbaşlar',
+        detail: `${dashboard.conditionAlerts[0].name} (${dashboard.conditionAlerts[0].code}) ve benzeri varlıklar kontrol edilmeli.`,
+        countText: `${formatNumber(dashboard.conditionAlerts.length)} varlık`,
+        actionLabel: 'Bakım Listesi',
+        onAction: () => navigate('/assets?status=BAKIMDA'),
+      });
+    }
+
+    if ((dataQuality?.duplicateSerialCount || 0) > 0) {
+      list.push({
+        id: 'dq-dup-serial',
+        level: 'KRITIK',
+        title: 'Mükerrer Seri Numarası Tespit Edildi',
+        detail: 'Aynı seri numarasını paylaşan taşınır kayıtlarının denetlenmesi gerekir.',
+        countText: `${formatNumber(dataQuality?.duplicateSerialCount)} çakışma`,
+        actionLabel: 'Raporu İncele',
+        onAction: () => navigate('/reports'),
+      });
+    }
+
+    if (dashboard.warrantyAlerts && dashboard.warrantyAlerts.length > 0) {
+      list.push({
+        id: 'warranty-alerts',
+        level: 'UYARI',
+        title: 'Garanti Süresi 90 Gün İçinde Dolacaklar',
+        detail: `${dashboard.warrantyAlerts[0].name} (${dashboard.warrantyAlerts[0].warrantyEndDate}) dahil garanti bitişleri yaklaşıyor.`,
+        countText: `${formatNumber(dashboard.warrantyAlerts.length)} varlık`,
+        actionLabel: 'Envanterde Gör',
+        onAction: () => navigate('/assets'),
+      });
+    }
+
+    if ((dataQuality?.unassignedActiveCount || 0) > 0) {
+      list.push({
+        id: 'dq-unassigned',
+        level: 'UYARI',
+        title: 'Zimmeti Eksik Aktif Varlıklar',
+        detail: 'Kullanımda görünüp sorumlu personel zimmeti tanımlanmamış kayıtlar bulunuyor.',
+        countText: `${formatNumber(dataQuality?.unassignedActiveCount)} kayıt`,
+        actionLabel: 'Zimmetlere Git',
+        onAction: () => navigate('/assignments'),
+      });
+    }
+
+    if ((dataQuality?.missingLocationCount || 0) > 0) {
+      list.push({
+        id: 'dq-location',
+        level: 'UYARI',
+        title: 'Konum / Oda Bilgisi Eksik Varlıklar',
+        detail: 'Fiziksel sayım mutabakatı için bina ve oda eşlemesi tamamlanmalı.',
+        countText: `${formatNumber(dataQuality?.missingLocationCount)} kayıt`,
+        actionLabel: 'Envantere Git',
+        onAction: () => navigate('/assets'),
+      });
+    }
+
+    if ((dataQuality?.missingSerialNumberCount || 0) > 0 || (dataQuality?.zeroCostCount || 0) > 0) {
+      const count = (dataQuality?.missingSerialNumberCount || 0) + (dataQuality?.zeroCostCount || 0);
+      list.push({
+        id: 'dq-metadata',
+        level: 'BILGI',
+        title: 'Eksik Seri No / Sıfır Maliyet Bedeli Kayıtları',
+        detail: `Seri no eksik: ${formatNumber(dataQuality?.missingSerialNumberCount || 0)} • Bedelsiz/0 tutar: ${formatNumber(dataQuality?.zeroCostCount || 0)}`,
+        countText: `${formatNumber(count)} kontrol`,
+        actionLabel: 'Veri Kalitesi',
+        onAction: () => navigate('/reports'),
+      });
+    }
+
+    return list;
+  }, [dashboard, dataQuality, navigate]);
+
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="space-y-4" aria-busy="true" aria-label="Gösterge paneli yükleniyor">
+        <div className="h-12 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-28 bg-white rounded-xl border border-slate-200 animate-pulse" />
+            <StatCardSkeleton key={i} />
           ))}
         </div>
-        <div className="h-96 bg-white rounded-xl border border-slate-200 animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="h-72 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
+          <div className="h-72 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
+        </div>
       </div>
     );
   }
 
   if (error || !dashboard) {
     return (
-      <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center text-rose-700">
+      <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-xl p-6 text-center text-rose-700 dark:text-rose-300">
         <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-rose-500" />
-        <h3 className="font-bold">Gösterge Paneli Yüklenemedi</h3>
-        <p className="text-sm mt-1">{(error as Error)?.message || 'Sunucu ile iletişim kurulamadı.'}</p>
+        <h1 className="text-base font-bold">Gösterge Paneli Yüklenemedi</h1>
+        <p className="text-xs sm:text-sm mt-1">{(error as Error)?.message || 'Sunucu ile iletişim kurulamadı.'}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-3 px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
+        >
+          Yeniden Dene
+        </button>
       </div>
     );
   }
@@ -79,14 +205,28 @@ export const DashboardView: React.FC = () => {
     (d.managerName && d.managerName.toLowerCase().includes(deptSearch.toLowerCase()))
   );
 
+  const criticalAlertsTotal =
+    (dashboard.pendingApprovalsCount || 0) +
+    (dashboard.conditionAlerts?.length || 0) +
+    (dashboard.warrantyAlerts?.length || 0);
+
+  const scrollToAlerts = () => {
+    const el = document.getElementById('dashboard-alerts-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      navigate('/approvals');
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Kompakt Uygulama Komut Çubuğu */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
             Yönetici Gösterge Paneli
-          </h2>
+          </h1>
           <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60 text-[10.5px] font-semibold">
             Gerçek Zamanlı Özet
           </span>
@@ -112,82 +252,91 @@ export const DashboardView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
           >
-            <Coins className="w-3.5 h-3.5 text-emerald-600" />
+            <Coins className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             Amortisman Raporu
           </button>
         </div>
       </div>
 
-      {/* 8 Temel KPI Kartı */}
+      {/* 8 Tıklanabilir Temel KPI Kartı */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
           title="Toplam Varlık"
           value={dashboard.totalAssets}
           subtitle="Kayıtlı Taşınır & Demirbaş"
           color="blue"
-          icon={<Package className="w-6 h-6" />}
+          icon={<Package className="w-5 h-5" />}
+          onClick={() => navigate('/assets')}
         />
         <StatCard
-          title="Aktif & Zimmetli"
+          title="Zimmetli & Kullanımda"
           value={dashboard.activeCount}
           subtitle="Personel ve Hizmette"
           color="emerald"
-          icon={<CheckCircle2 className="w-6 h-6" />}
+          icon={<CheckCircle2 className="w-5 h-5" />}
+          onClick={() => navigate('/assets?status=ZIMMETLENDI')}
         />
         <StatCard
-          title="Depoda Bekleyen"
+          title="Depoda Bekleyen (Boşta)"
           value={dashboard.inStorageCount}
           subtitle="Tahsis Edilebilir"
           color="indigo"
-          icon={<Archive className="w-6 h-6" />}
+          icon={<Archive className="w-5 h-5" />}
+          onClick={() => navigate('/assets?status=KAYDEDILDI')}
         />
         <StatCard
           title="Bakım ve Onarım"
           value={dashboard.maintenanceCount}
           subtitle="İş Emri Açık Varlıklar"
           color="amber"
-          icon={<Wrench className="w-6 h-6" />}
+          icon={<Wrench className="w-5 h-5" />}
+          onClick={() => navigate('/assets?status=BAKIMDA')}
         />
         <StatCard
-          title="Toplam Yerleşke"
-          value={dashboard.totalBuildings}
-          subtitle="Hizmet Binası & Tesis"
+          title="Hurda / Ömür Sonu Adayı"
+          value={dashboard.agingAssetsCount || dashboard.inactiveCount || 0}
+          subtitle="5+ Yıl veya Pasif / Terkin"
+          color="rose"
+          icon={<TrendingDown className="w-5 h-5" />}
+          onClick={() => navigate('/assets?status=HURDAYA_AYRILDI')}
+        />
+        <StatCard
+          title="Kritik Uyarılar"
+          value={criticalAlertsTotal}
+          subtitle="Onay, Garanti ve Kondisyon"
+          color={criticalAlertsTotal > 0 ? 'rose' : 'teal'}
+          icon={<ShieldAlert className="w-5 h-5" />}
+          onClick={scrollToAlerts}
+        />
+        <StatCard
+          title="Yerleşke & Oda"
+          value={`${formatNumber(dashboard.totalBuildings)} / ${formatNumber(dashboard.totalRooms)}`}
+          subtitle={`${formatNumber(dashboard.totalDepartments)} Müdürlük`}
           color="slate"
-          icon={<Building2 className="w-6 h-6" />}
-        />
-        <StatCard
-          title="Müdürlük Sayısı"
-          value={dashboard.totalDepartments}
-          subtitle="Kurumsal Birim ve Müdürlükler"
-          color="blue"
-          icon={<Users className="w-6 h-6" />}
-        />
-        <StatCard
-          title="Toplam Oda / Alan"
-          value={dashboard.totalRooms}
-          subtitle="Barkodlu / QR Tanımlı"
-          color="slate"
-          icon={<DoorClosed className="w-6 h-6" />}
+          icon={<Building2 className="w-5 h-5" />}
+          onClick={() => navigate('/locations')}
         />
         <StatCard
           title="Tahmini Envanter Değeri"
           value={formatCurrency(dashboard.totalEstimatedValue)}
           subtitle="Kayıtlı Toplam Defter Tutarı"
-          color="emerald"
-          icon={<Coins className="w-6 h-6" />}
+          color="teal"
+          icon={<Coins className="w-5 h-5" />}
+          onClick={() => navigate('/reports')}
         />
       </div>
 
-      {/* TMY & Denetim Kritik Durum Bildirim Şeridi */}
+      {/* TMY & Denetim Özet Şeridi */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div
+        <button
+          type="button"
           onClick={() => navigate('/approvals')}
-          className="cursor-pointer p-3.5 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/90 dark:bg-amber-950/30 dark:hover:bg-amber-950/50 dark:border-amber-800/60 rounded-2xl flex items-center justify-between transition-colors shadow-2xs"
+          className="text-left cursor-pointer p-3.5 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/90 dark:bg-amber-950/30 dark:hover:bg-amber-950/50 dark:border-amber-800/60 rounded-xl flex items-center justify-between transition-colors shadow-2xs"
         >
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-400 rounded-xl">
+            <div className="p-2 bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-400 rounded-lg">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
@@ -195,17 +344,18 @@ export const DashboardView: React.FC = () => {
               <div className="text-[11px] text-amber-800 dark:text-amber-400/90">Hurda, terkin ve devir talepleri</div>
             </div>
           </div>
-          <span className="text-base font-black text-amber-950 dark:text-amber-300 px-2.5 py-0.5 rounded-lg bg-amber-200/70 dark:bg-amber-900/60 font-mono">
-            {dashboard.pendingApprovalsCount || 0}
+          <span className="text-base font-black text-amber-950 dark:text-amber-300 px-2.5 py-0.5 rounded-lg bg-amber-200/70 dark:bg-amber-900/60 font-mono tabular-nums">
+            {formatNumber(dashboard.pendingApprovalsCount || 0)}
           </span>
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => navigate('/counting')}
-          className="cursor-pointer p-3.5 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/90 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50 dark:border-emerald-800/60 rounded-2xl flex items-center justify-between transition-colors shadow-2xs"
+          className="text-left cursor-pointer p-3.5 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/90 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50 dark:border-emerald-800/60 rounded-xl flex items-center justify-between transition-colors shadow-2xs"
         >
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400 rounded-xl">
+            <div className="p-2 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400 rounded-lg">
               <ClipboardCheck className="w-5 h-5" />
             </div>
             <div>
@@ -213,101 +363,111 @@ export const DashboardView: React.FC = () => {
               <div className="text-[11px] text-emerald-800 dark:text-emerald-400/90">Fiziksel barkod / QR doğrulama</div>
             </div>
           </div>
-          <span className="text-base font-black text-emerald-950 dark:text-emerald-300 px-2.5 py-0.5 rounded-lg bg-emerald-200/70 dark:bg-emerald-900/60 font-mono">
+          <span className="text-base font-black text-emerald-950 dark:text-emerald-300 px-2.5 py-0.5 rounded-lg bg-emerald-200/70 dark:bg-emerald-900/60 font-mono tabular-nums">
             %{dashboard.auditComplianceRate || 100}
           </span>
-        </div>
+        </button>
 
-        <div
-          onClick={() => navigate('/reports')}
-          className="cursor-pointer p-3.5 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/90 dark:bg-blue-950/30 dark:hover:bg-blue-950/50 dark:border-blue-800/60 rounded-2xl flex items-center justify-between transition-colors shadow-2xs"
+        <button
+          type="button"
+          onClick={() => navigate('/departments')}
+          className="text-left cursor-pointer p-3.5 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/90 dark:bg-blue-950/30 dark:hover:bg-blue-950/50 dark:border-blue-800/60 rounded-xl flex items-center justify-between transition-colors shadow-2xs"
         >
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400 rounded-xl">
-              <TrendingDown className="w-5 h-5" />
+            <div className="p-2 bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400 rounded-lg">
+              <Users className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-blue-950 dark:text-blue-200">Ekonomik Ömrünü Tamamlayan</div>
-              <div className="text-[11px] text-blue-800 dark:text-blue-400/90">5+ yılı aşan kayıtlı demirbaş</div>
+              <div className="text-xs font-bold text-blue-950 dark:text-blue-200">Kurumsal Teşkilat Birimleri</div>
+              <div className="text-[11px] text-blue-800 dark:text-blue-400/90">Aktif müdürlük ve şeflik dağılımı</div>
             </div>
           </div>
-          <span className="text-base font-black text-blue-950 dark:text-blue-300 px-2.5 py-0.5 rounded-lg bg-blue-200/70 dark:bg-blue-900/60 font-mono">
-            {dashboard.agingAssetsCount || 0}
+          <span className="text-base font-black text-blue-950 dark:text-blue-300 px-2.5 py-0.5 rounded-lg bg-blue-200/70 dark:bg-blue-900/60 font-mono tabular-nums">
+            {formatNumber(dashboard.totalDepartments)}
           </span>
-        </div>
+        </button>
       </div>
 
       {/* YÖNETİCİ ANALİTİK PANELİ: Yaşam Döngüsü & Yıllık Trend */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Yaşam Döngüsü Durum Dağılımı */}
         <Card
           title="Varlık Yaşam Döngüsü Analizi"
-          subtitle="Yaşam döngüsü durumları bazında demirbaş adedi, oran ve parasal değer dağılımı"
+          subtitle="Durum çubuklarına tıklayarak ilgili varlık listesini filtreleyebilirsiniz"
         >
-          <div className="space-y-3.5 pt-1">
+          <div className="space-y-3 pt-1">
             {(!dashboard.lifecycleDistribution || dashboard.lifecycleDistribution.length === 0) ? (
-              <p className="text-xs text-slate-500 py-6 text-center">Yaşam döngüsü verisi bulunmuyor.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">Yaşam döngüsü verisi bulunmuyor.</p>
             ) : (
               <>
-                {/* Stacked Multi-Segment Overview Bar */}
-                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex p-0.5 gap-0.5 border border-slate-200/70">
+                <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex p-0.5 gap-0.5 border border-slate-200/70 dark:border-slate-700">
                   {dashboard.lifecycleDistribution.map((item, idx) => {
                     const pct = dashboard.totalAssets > 0 ? Math.max(2, Math.round((item.count / dashboard.totalAssets) * 100)) : 0;
                     const st = (item.status || '').toUpperCase();
                     const segColor = st.includes('KULLANIM')
-                      ? 'bg-blue-600'
+                      ? 'bg-teal-600'
                       : st.includes('ZIMMET')
                       ? 'bg-emerald-500'
                       : st.includes('BAKIM')
                       ? 'bg-amber-500'
                       : st.includes('HURDA') || st.includes('ZAYIAT')
                       ? 'bg-rose-500'
-                      : 'bg-indigo-500';
+                      : 'bg-sky-500';
                     return (
-                      <div
+                      <button
                         key={idx}
-                        className={`${segColor} h-full first:rounded-l-full last:rounded-r-full transition-all duration-500`}
+                        type="button"
+                        onClick={() => navigate(`/assets?status=${encodeURIComponent(item.status)}`)}
+                        className={`${segColor} h-full first:rounded-l-full last:rounded-r-full transition-all duration-300 hover:opacity-85`}
                         style={{ width: `${pct}%` }}
-                        title={`${item.status}: ${item.count} adet (%${pct})`}
+                        title={`${item.status}: ${formatNumber(item.count)} adet (%${pct})`}
+                        aria-label={`${item.status} filtresine git`}
                       />
                     );
                   })}
                 </div>
 
-                <div className="space-y-2.5 pt-1">
+                <div className="space-y-2 pt-1">
                   {dashboard.lifecycleDistribution.map((item, idx) => {
                     const pct = dashboard.totalAssets > 0 ? Math.round((item.count / dashboard.totalAssets) * 100) : 0;
                     const st = (item.status || '').toUpperCase();
                     const barColor = st.includes('KULLANIM')
-                      ? 'from-blue-600 to-blue-500'
+                      ? 'bg-teal-600'
                       : st.includes('ZIMMET')
-                      ? 'from-emerald-600 to-teal-500'
+                      ? 'bg-emerald-500'
                       : st.includes('BAKIM')
-                      ? 'from-amber-500 to-amber-400'
+                      ? 'bg-amber-500'
                       : st.includes('HURDA') || st.includes('ZAYIAT')
-                      ? 'from-rose-600 to-rose-500'
-                      : 'from-indigo-600 to-indigo-500';
+                      ? 'bg-rose-500'
+                      : 'bg-sky-600';
                     return (
-                      <div key={idx} className="p-2.5 rounded-xl bg-slate-50/60 border border-slate-100 hover:border-slate-200 transition-colors space-y-1.5">
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => navigate(`/assets?status=${encodeURIComponent(item.status)}`)}
+                        className="w-full text-left p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800 hover:border-teal-400/70 dark:hover:border-teal-600/70 transition-colors space-y-1.5"
+                      >
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
                             <StatusBadge status={item.status} />
-                            <span className="font-bold text-slate-800">{item.count} adet</span>
+                            <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                              {formatNumber(item.count)} adet
+                            </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">
+                          <div className="flex items-center gap-2 tabular-nums">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-[11px] font-semibold">
                               %{pct}
                             </span>
-                            <strong className="text-slate-900 font-mono">{formatCurrency(item.totalValue)}</strong>
+                            <strong className="text-slate-900 dark:text-white font-mono">{formatCurrency(item.totalValue)}</strong>
                           </div>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div className="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                           <div
-                            className={`bg-gradient-to-r ${barColor} h-2 rounded-full transition-all duration-500`}
+                            className={`${barColor} h-1.5 rounded-full transition-all duration-300`}
                             style={{ width: `${Math.max(4, pct)}%` }}
                           />
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -321,30 +481,35 @@ export const DashboardView: React.FC = () => {
           title="Yıllık Varlık Edinim ve Yatırım Trendi"
           subtitle="Kayıtlı edinim yıllarına göre demirbaş sayısı ve kümülatif yatırım tutarı"
         >
-          <div className="space-y-3 pt-1">
+          <div className="space-y-2.5 pt-1">
             {(!dashboard.acquisitionTrends || dashboard.acquisitionTrends.length === 0) ? (
-              <p className="text-xs text-slate-500 py-6 text-center">Yıllık edinim verisi bulunmuyor.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">Yıllık edinim verisi bulunmuyor.</p>
             ) : (
               dashboard.acquisitionTrends.map((item, idx) => {
                 const maxVal = Math.max(...(dashboard.acquisitionTrends || []).map((t) => t.totalValue), 1);
                 const pct = Math.round((item.totalValue / maxVal) * 100);
                 return (
-                  <div key={idx} className="p-2.5 rounded-xl bg-slate-50/60 border border-slate-100 hover:border-slate-200 transition-colors space-y-1.5">
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5"
+                  >
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-gebze-navy font-mono bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">
+                        <span className="font-bold text-gebze-navy dark:text-teal-300 font-mono bg-blue-50 dark:bg-teal-950/50 border border-blue-200 dark:border-teal-800 px-2.5 py-0.5 rounded-md">
                           {item.year || 'Tanımsız'}
                         </span>
-                        <span className="text-slate-600 font-semibold">{item.count} varlık</span>
+                        <span className="text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
+                          {formatNumber(item.count)} varlık
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-slate-400 font-mono">%{pct}</span>
-                        <strong className="text-emerald-700 font-mono">{formatCurrency(item.totalValue)}</strong>
+                      <div className="flex items-center gap-2 tabular-nums">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">%{pct}</span>
+                        <strong className="text-emerald-700 dark:text-emerald-400 font-mono">{formatCurrency(item.totalValue)}</strong>
                       </div>
                     </div>
-                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div className="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                       <div
-                        className="bg-gradient-to-r from-teal-600 to-emerald-500 h-2 rounded-full transition-all duration-500"
+                        className="bg-teal-600 h-1.5 rounded-full transition-all duration-300"
                         style={{ width: `${Math.max(6, pct)}%` }}
                       />
                     </div>
@@ -356,57 +521,100 @@ export const DashboardView: React.FC = () => {
         </Card>
       </div>
 
-      {/* Akıllı Sistem Uyarıları (Varsa) */}
-      {((dashboard.warrantyAlerts && dashboard.warrantyAlerts.length > 0) ||
-        (dashboard.conditionAlerts && dashboard.conditionAlerts.length > 0)) && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {dashboard.warrantyAlerts && dashboard.warrantyAlerts.length > 0 && (
-            <Card
-              title="Garanti Süresi Yaklaşanlar"
-              subtitle="Önümüzdeki 90 gün içinde garantisi dolacak demirbaşlar"
-              className="border-amber-200 bg-amber-50/30"
-            >
-              <div className="divide-y divide-amber-100">
-                {dashboard.warrantyAlerts.slice(0, 4).map((item) => (
-                  <div key={item.id} className="py-2.5 flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-semibold text-slate-800">{item.name}</span>
-                      <span className="ml-2 font-mono text-slate-500">[{item.code}]</span>
-                      <p className="text-slate-500 text-[11px] mt-0.5">{item.unit} &bull; {item.location}</p>
+      {/* Kompakt, Öncelik Sıralı Veri Kalitesi ve Uyarılar Bölümü */}
+      <div id="dashboard-alerts-section">
+        <Card
+          title="Veri Kalitesi ve Öncelikli Sistem Uyarıları"
+          subtitle="Kritik süreç engelleri, garanti takibi ve envanter kayıt bütünlüğü kontrolleri"
+          action={
+            <div className="flex items-center gap-2">
+              {canViewDataQuality && dataQuality && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[11px] font-bold tabular-nums">
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  Kalite Skoru: %{Math.round(dataQuality.qualityScore)}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/reports')}
+                className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline flex items-center gap-1"
+              >
+                Detaylı Rapor <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          }
+        >
+          {isLoadingQuality && canViewDataQuality ? (
+            <div className="space-y-2 py-2 animate-pulse">
+              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-lg" />
+              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-lg" />
+            </div>
+          ) : priorityAlerts.length === 0 ? (
+            <div className="py-5 text-center text-xs text-slate-500 dark:text-slate-400 flex flex-col items-center gap-1.5">
+              <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Kritik uyarı veya veri kalitesi anomalisi tespit edilmedi.
+              </span>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {priorityAlerts.slice(0, 6).map((alert) => {
+                const badgeStyle =
+                  alert.level === 'KRITIK'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
+                    : alert.level === 'UYARI'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                    : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800';
+                const IconComp =
+                  alert.level === 'KRITIK'
+                    ? AlertOctagon
+                    : alert.level === 'UYARI'
+                    ? AlertTriangle
+                    : Info;
+                return (
+                  <div
+                    key={alert.id}
+                    className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 mt-0.5 ${badgeStyle}`}
+                      >
+                        <IconComp className="w-3 h-3" />
+                        {alert.level === 'KRITIK' ? 'KRİTİK' : alert.level === 'UYARI' ? 'UYARI' : 'BİLGİ'}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {alert.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {alert.detail}
+                        </div>
+                      </div>
                     </div>
-                    <span className="font-medium text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
-                      {item.warrantyEndDate}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
 
-          {dashboard.conditionAlerts && dashboard.conditionAlerts.length > 0 && (
-            <Card
-              title="Onarım Bekleyen Varlıklar"
-              subtitle="Durumu onarım gerekli veya yıpranmış olarak işaretlenmiş demirbaşlar"
-              className="border-rose-200 bg-rose-50/30"
-            >
-              <div className="divide-y divide-rose-100">
-                {dashboard.conditionAlerts.slice(0, 4).map((item) => (
-                  <div key={item.id} className="py-2.5 flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-semibold text-slate-800">{item.name}</span>
-                      <span className="ml-2 font-mono text-slate-500">[{item.code}]</span>
-                      <p className="text-slate-500 text-[11px] mt-0.5">{item.unit} &bull; {item.location}</p>
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      {alert.countText && (
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[11px] font-bold tabular-nums">
+                          {alert.countText}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={alert.onAction}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-slate-700 dark:text-slate-200 font-semibold transition-colors"
+                      >
+                        {alert.actionLabel}
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
                     </div>
-                    <span className="font-medium text-rose-700 bg-rose-100 px-2 py-0.5 rounded">
-                      {item.condition}
-                    </span>
                   </div>
-                ))}
-              </div>
-            </Card>
+                );
+              })}
+            </div>
           )}
-        </div>
-      )}
+        </Card>
+      </div>
 
       {/* Kurumsal Müdürlükler Özeti */}
       <Card
