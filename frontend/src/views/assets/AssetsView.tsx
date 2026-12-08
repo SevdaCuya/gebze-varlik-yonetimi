@@ -1,17 +1,13 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  useReactTable,
-  getCoreRowModel,
-  ColumnDef,
-  flexRender,
-  SortingState,
-} from '@tanstack/react-table';
+import { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { assetService } from '../../services/assetService';
 import { hierarchyService } from '../../services/hierarchyService';
-import { Asset } from '../../types/asset';
+import { Asset, LIFECYCLE_STATUS_LABELS } from '../../types/asset';
 import { StatusBadge } from '../../components/common/Badge';
+import { DataTable } from '../../components/common/DataTable';
+import type { ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import { AssetDetailModal } from './AssetDetailModal';
@@ -24,13 +20,10 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Eye,
   FileSpreadsheet,
   FilterX,
-  Package,
   Pencil,
   Plus,
   RefreshCw,
@@ -142,6 +135,8 @@ export const AssetsView: React.FC = () => {
   const {
     data: pageData,
     isLoading,
+    isFetching,
+    error,
     refetch,
   } = useQuery({
     queryKey: ['assets', urlPage, urlSize, debouncedQ, urlDept, urlCat, urlStatus, urlSort],
@@ -158,7 +153,7 @@ export const AssetsView: React.FC = () => {
     placeholderData: keepPreviousData,
   });
 
-  const assets = pageData?.items || [];
+  const assets = useMemo(() => pageData?.items || [], [pageData]);
   const total = pageData?.total || 0;
   const totalPages = pageData?.totalPages || 0;
 
@@ -422,39 +417,6 @@ export const AssetsView: React.FC = () => {
     [canWrite, canDelete]
   );
 
-  // TanStack Table Instance
-  const table = useReactTable({
-    data: assets,
-    columns,
-    pageCount: totalPages,
-    manualPagination: true,
-    manualSorting: true,
-    state: {
-      sorting,
-      pagination: {
-        pageIndex: urlPage,
-        pageSize: urlSize,
-      },
-    },
-    onSortingChange: (updater) => {
-      const nextSorting = typeof updater === 'function' ? updater(sorting) : updater;
-      setSorting(nextSorting);
-      const sortStr = nextSorting.length
-        ? `${nextSorting[0].id},${nextSorting[0].desc ? 'DESC' : 'ASC'}`
-        : undefined;
-      updateParams({ sort: sortStr, page: 0 });
-    },
-    onPaginationChange: (updater) => {
-      const current = { pageIndex: urlPage, pageSize: urlSize };
-      const next = typeof updater === 'function' ? updater(current) : updater;
-      updateParams({
-        page: next.pageIndex,
-        size: next.pageSize !== urlSize ? next.pageSize : undefined,
-      });
-    },
-    getCoreRowModel: getCoreRowModel(),
-  });
-
   const handleExportCsv = () => {
     const exportUrl = assetService.getExportUrl({
       q: urlQ || undefined,
@@ -466,14 +428,77 @@ export const AssetsView: React.FC = () => {
     window.open(exportUrl, '_blank');
   };
 
+  const activeFilters = useMemo<ActiveFilterChip[]>(() => {
+    const chips: ActiveFilterChip[] = [];
+    if (urlQ) {
+      chips.push({
+        key: 'q',
+        label: 'Arama',
+        value: urlQ,
+        onRemove: () => {
+          setSearchInput('');
+          setDebouncedQ('');
+          updateParams({ q: undefined, page: 0 });
+        },
+      });
+    }
+    if (urlDept) {
+      const deptName = departments.find((d) => String(d.id) === urlDept)?.name || `#${urlDept}`;
+      chips.push({
+        key: 'dept',
+        label: 'Müdürlük',
+        value: deptName,
+        onRemove: () => updateParams({ dept: undefined, page: 0 }),
+      });
+    }
+    if (urlCat) {
+      const catName = categories.find((c) => String(c.id) === urlCat)?.name || `#${urlCat}`;
+      chips.push({
+        key: 'cat',
+        label: 'Kategori',
+        value: catName,
+        onRemove: () => updateParams({ cat: undefined, page: 0 }),
+      });
+    }
+    if (urlStatus) {
+      chips.push({
+        key: 'status',
+        label: 'Durum',
+        value: LIFECYCLE_STATUS_LABELS[urlStatus] || urlStatus,
+        onRemove: () => updateParams({ status: undefined, page: 0 }),
+      });
+    }
+    return chips;
+  }, [urlQ, urlDept, urlCat, urlStatus, departments, categories]);
+
+  const handleSortChange = (nextSorting: SortingState) => {
+    setSorting(nextSorting);
+    const sortStr = nextSorting.length
+      ? `${nextSorting[0].id},${nextSorting[0].desc ? 'DESC' : 'ASC'}`
+      : undefined;
+    updateParams({ sort: sortStr, page: 0 });
+  };
+
+  const handleApplySavedFilter = (filters: Record<string, string>) => {
+    setSearchInput(filters.q || '');
+    setDebouncedQ(filters.q || '');
+    updateParams({
+      q: filters.q || undefined,
+      dept: user?.role === 'DEPT_MANAGER' ? urlDept || undefined : filters.dept || undefined,
+      cat: filters.cat || undefined,
+      status: filters.status || undefined,
+      page: 0,
+    });
+  };
+
   return (
     <div className="space-y-3">
       {/* Compact Application Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
+          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
             Demirbaş ve Varlık Envanteri
-          </h2>
+          </h1>
           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-mono font-bold tabular-nums shrink-0">
             {total > 10000 ? '10.000+' : total} kayıt
           </span>
@@ -485,10 +510,10 @@ export const AssetsView: React.FC = () => {
             id="btn-export-assets-csv"
             data-action="export-assets-csv"
             onClick={handleExportCsv}
-            className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-50 transition-colors shrink-0"
+            className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0"
             title="Filtrelenmiş varlıkları CSV (Excel) formatında indir"
           >
-            <Download className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
+            <Download className="w-3.5 h-3.5 mr-1.5 text-teal-600" />
             CSV Aktar
           </button>
 
@@ -498,7 +523,7 @@ export const AssetsView: React.FC = () => {
               id="btn-open-bulk-import"
               data-action="open-bulk-import"
               onClick={() => setIsBulkImportOpen(true)}
-              className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-50 transition-colors shrink-0"
+              className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
               Toplu Excel
@@ -534,7 +559,7 @@ export const AssetsView: React.FC = () => {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Varlık kodu, adı, seri no veya barkod..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 transition-all"
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
             />
           </div>
 
@@ -545,7 +570,7 @@ export const AssetsView: React.FC = () => {
               value={urlDept}
               disabled={user?.role === 'DEPT_MANAGER'}
               onChange={(e) => updateParams({ dept: e.target.value || undefined, page: 0 })}
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 transition-all disabled:bg-slate-100 disabled:text-slate-500"
+              className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all disabled:bg-slate-100 disabled:text-slate-500"
             >
               <option value="">Tüm Müdürlükler ({departments.length})</option>
               {departments.map((d) => (
@@ -562,7 +587,7 @@ export const AssetsView: React.FC = () => {
               id="asset-filter-cat"
               value={urlCat}
               onChange={(e) => updateParams({ cat: e.target.value || undefined, page: 0 })}
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 transition-all"
+              className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
             >
               <option value="">Tüm Kategoriler ({categories.length})</option>
               {categories.map((c) => (
@@ -579,15 +604,19 @@ export const AssetsView: React.FC = () => {
               id="asset-filter-status"
               value={urlStatus}
               onChange={(e) => updateParams({ status: e.target.value || undefined, page: 0 })}
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 transition-all"
+              className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
             >
               <option value="">Tüm Durumlar</option>
+              <option value="SATIN_ALINDI">Satın Alındı</option>
               <option value="KAYDEDILDI">Kaydedildi (Depoda)</option>
               <option value="ZIMMETLENDI">Zimmetlendi</option>
               <option value="KULLANIMDA">Kullanımda (Ortak)</option>
               <option value="BAKIMDA">Bakımda</option>
               <option value="PASIF_ASKIDA">Pasif / Askıda</option>
               <option value="HURDAYA_AYRILDI">Hurdaya Ayrıldı (HEK)</option>
+              <option value="DEVREDILDI">Devredildi</option>
+              <option value="BAGISLANDI">Bağışlandı</option>
+              <option value="SATILDI">Satıldı</option>
               <option value="ZAYIAT_CALINMA">Zayiat / Çalınma</option>
             </select>
 
@@ -595,7 +624,7 @@ export const AssetsView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-slate-200 transition-colors shrink-0"
+                className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors shrink-0"
                 title="Filtreleri Temizle"
               >
                 <FilterX className="w-4 h-4" />
@@ -605,13 +634,13 @@ export const AssetsView: React.FC = () => {
         </div>
 
         {/* Results Info */}
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-          <div>
+        <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="tabular-nums">
             Toplam <strong>{total > 10000 ? '10.000+' : total}</strong> kayıt &bull; Bu sayfada:{' '}
             <strong>{assets.length}</strong> varlık
           </div>
-          {isLoading && (
-            <div className="flex items-center text-blue-600">
+          {isFetching && (
+            <div className="flex items-center text-teal-600">
               <RefreshCw className="w-3.5 h-3.5 animate-spin mr-1.5" />
               Yenileniyor...
             </div>
@@ -619,125 +648,45 @@ export const AssetsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {isLoading && assets.length === 0 ? (
-          <div className="p-6 space-y-3" aria-busy="true" aria-label="Demirbaş kayıtları yükleniyor">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="grid grid-cols-6 gap-4 items-center py-2.5 border-b border-slate-100 animate-pulse">
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 rounded col-span-2" />
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-              </div>
-            ))}
-          </div>
-        ) : assets.length === 0 ? (
-          <div className="p-12 text-center">
-            <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-800">Varlık Kaydı Bulunamadı</h3>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
-              Arama kriterlerine uygun demirbaş kaydı bulunamadı. Filtreleri temizleyebilir veya yeni
-              varlık kaydı ekleyebilirsiniz.
-            </p>
-            {(searchInput || urlDept || urlCat || urlStatus || urlSort) && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="mt-4 inline-flex items-center px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
-              >
-                <FilterX className="w-3.5 h-3.5 mr-1.5" />
-                Filtreleri Sıfırla
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200/80">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-3 py-2.5 font-semibold text-slate-700">
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(header.column.columnDef.header, header.getContext())}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="hover:bg-slate-50/80 transition-colors cursor-default"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-3 py-2.5">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Pagination Bar */}
-        {total > 0 && (
-          <div className="p-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-slate-50/50">
-            <div className="flex items-center gap-2">
-              <span>Sayfa başına:</span>
-              <select
-                value={urlSize}
-                onChange={(e) => updateParams({ size: Number(e.target.value), page: 0 })}
-                className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                {[10, 15, 25, 50, 100, 200].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-              <span className="text-slate-400">|</span>
-              <span>
-                Toplam <strong>{total > 10000 ? '10.000+' : total}</strong> varlıktan{' '}
-                <strong>{urlPage * urlSize + 1}</strong>-
-                <strong>{Math.min((urlPage + 1) * urlSize, total)}</strong> arası gösteriliyor
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="font-medium">
-                Sayfa {urlPage + 1} / {Math.max(1, totalPages)}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => updateParams({ page: Math.max(0, urlPage - 1) })}
-                  disabled={urlPage <= 0 || isLoading}
-                  className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  title="Önceki Sayfa"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateParams({ page: urlPage + 1 })}
-                  disabled={urlPage + 1 >= totalPages || isLoading}
-                  className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  title="Sonraki Sayfa"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Ortak DataTable */}
+      <DataTable<Asset>
+        tableId="assets"
+        data={assets}
+        columns={columns}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        error={error as Error | null}
+        onRetry={() => refetch()}
+        emptyTitle="Varlık Kaydı Bulunamadı"
+        emptyDescription="Arama kriterlerine uygun demirbaş kaydı bulunamadı. Filtreleri temizleyebilir veya yeni varlık kaydı ekleyebilirsiniz."
+        manualPagination
+        manualSorting
+        pageIndex={urlPage}
+        pageSize={urlSize}
+        totalCount={total}
+        totalPages={totalPages}
+        pageSizeOptions={[15, 25, 50, 100]}
+        onPageChange={(nextPage) => updateParams({ page: nextPage })}
+        onPageSizeChange={(nextSize) => updateParams({ size: nextSize, page: 0 })}
+        sorting={sorting}
+        onSortingChange={handleSortChange}
+        getRowId={(r) => String(r.id)}
+        onExportCsv={handleExportCsv}
+        csvExportFileName="gebze-varlik-envanteri.csv"
+        activeFilters={activeFilters}
+        onClearAllFilters={handleResetFilters}
+        currentFilterState={{
+          q: urlQ,
+          dept: urlDept,
+          cat: urlCat,
+          status: urlStatus,
+        }}
+        onApplySavedFilter={handleApplySavedFilter}
+        onRowClick={(item) => {
+          setSelectedAssetIdForDetail(item.id);
+          setIsDetailOpen(true);
+        }}
+      />
 
       {/* 1. Asset Detail Modal */}
       <AssetDetailModal

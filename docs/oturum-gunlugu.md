@@ -45,3 +45,14 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** Veri kalitesi raporu `/api/reports/data-quality` uç noktası `STAFF` rolüne kapalı olduğu için sorgu `enabled: user?.role !== 'STAFF'` ile sınırlandırıldı.
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (2 dosya / 7 test geçti), `npm run build` (başarılı).
+- **B3 Commit:** `129d191`
+
+### B4 — Veri Tabloları ve 11 Yaşam Döngüsü Rozeti
+- **Yapılanlar:**
+  - `badgeMeta.ts` & `Badge.tsx`: 11 yaşam döngüsü durumunun tamamı için (`SATIN_ALINDI` → `ZAYIAT_CALINMA`) birbirinden farklı Lucide ikonları, WCAG AA açık/koyu renk tokenları ve net Türkçe etiketler tanımlandı (renk körlüğüne uygun).
+  - `dataTableUtils.ts` & `DataTable.tsx`: Ortak `@tanstack/react-table` tablosu oluşturuldu: sticky başlık, `localStorage` kalıcılı yoğunluk seçici (`Rahat / Normal / Sıkı`), sütun göster/gizle, sütun genişliği sürükleyicisi, sıralama, kayıtlı filtreler, aktif filtre chip'leri, toplu seçim & toplu işlem çubuğu, CSV dışa aktarma, standart yükleme iskeleti / hata / boş durum ve satır tıklandığında detay çekmecesi tetikleme.
+  - `AssetsView.tsx` (`<h1>` düzeltildi), `PersonnelView.tsx` (`variant="drawer"` zimmet çekmecesi), `AssignmentsView.tsx` ve `MaintenancesView.tsx` ortak `DataTable` bileşenine taşındı.
+  - `Badge.test.tsx` ve `DataTable.test.tsx` birim testleri eklendi.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** `react-refresh/only-export-components` lint uyarısını önlemek için durum meta sabitleri `badgeMeta.ts` ve tablo yardımcıları `dataTableUtils.ts` dosyalarına ayrıldı; mevcut E2E seçicileri (`#asset-query`, `#asset-filter-*`, `button[data-action=*]`, `Sayfa başına:`, `Toplam 74 kayıt`) korundu.
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (4 dosya / 12 test geçti), `npm run build` (başarılı).
