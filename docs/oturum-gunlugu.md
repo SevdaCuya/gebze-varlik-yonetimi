@@ -1,0 +1,26 @@
+# GEBZE-EKYS — Oturum Günlüğü (`premium-ui-final`)
+
+- **Oturum Başlangıcı:** 2026-12-08 09:15
+- **Çalışma Dalı:** `premium-ui-final` (temel alınan commit: `75e0033`)
+- **Hedef:** Kurumsal masaüstü öncelikli (1366×768 → 2560×1440) "Premium Masaüstü Web Uygulaması" final cilası (B1–B9).
+
+## Alınan Otonom Kararlar ve Ortam Notları
+- **Font Seçimi:** Dış CDN/Google Fonts CSP (`default-src 'self'`) ve çevrimdışı çalışma gerekliliğini ihlal edeceğinden, MIT lisanslı `@fontsource/inter` paketi (400, 500, 600, 700 ağırlıklar, `latin` + `latin-ext` Türkçe karakter alt kümeleri) pakete gömüldü.
+- **Ortam Durumu (Başlangıç):** Docker Desktop başlangıçta kapalıydı; `Start-Process` ile tetiklendi. Frontend derleme/lint/typecheck/vitest işleri Docker bağımsız sürdürülmekte; Docker & Oracle 23ai (`gebze-varlik-oracle23ai`) hazır olduğunda backend ve Playwright E2E doğrulamaları çalıştırılacaktır.
+- **E2E Seçici Uyumluluğu:** `r1-smoke.spec.ts`, `r3a-assets.spec.ts` ve `r5-production-spa.spec.ts` testlerinin beklediği ana `h1` başlıkları, `#login-username`/`#login-password` alanları, `#btn-open-asset-form`, `#asset-query`, `button[data-action=...]` ve `Çıkış` eylemleri tasarım cilası sırasında korunacaktır.
+
+---
+
+## Bölüm Kayıtları
+
+### B1 — Tasarım Sistemi Denetimi ve Temeli
+- **Yapılanlar:**
+  - 26 view dosyası tutarsızlıklar açısından denetlendi (`h1`/`h2`, `rounded-xl`/`rounded-2xl`, buton renkleri, koyu tema kontrastları) ve bulgular `docs/tasarim-sistemi.md` içine kaydedildi.
+  - Dış CDN olmadan `@fontsource/inter` (`400, 500, 600, 700`, `latin` + `latin-ext`) pakete gömüldü; `vite.config.ts` içinde `assetsInlineLimit: 0` ayarlanarak tüm `.woff2` font dosyalarının `/app-assets/` altından CSP `default-src 'self'` uyumlu sunulması sağlandı.
+  - `frontend/src/context/ThemeContext.tsx` ile 3 durumlu (`light` / `dark` / `system`) kalıcı tema yöneticisi ve `prefers-color-scheme` dinleyicisi eklendi; `App.tsx` ve `AppLayout.tsx` bağlandı.
+  - `frontend/src/index.css` ve `tailwind.config.ts` semantik token'larla (`--bg-canvas`, `--bg-surface`, `--status-*`, `--radius-*`) güncellendi; `@media (prefers-reduced-motion: reduce)` eklendi ve sayfa geçiş süresi `140ms` (`<=150ms`) yapıldı.
+  - Ortak `Button.tsx` (`primary`, `secondary`, `outline`, `ghost`, `danger`, `xs/sm/md`, `isLoading`) bileşeni eklendi.
+  - `docs/tasarim-sistemi.md` (token referansı + kurumsal Türkçe terminoloji sözlüğü) yazıldı.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** `vite.config.ts` içinde `assetsInlineLimit: 0` seçildi; çünkü `SecurityConfig.java` CSP kuralında `font-src` tanımlı olmadığından `default-src 'self'` devreye girer ve `data:` URI gömülü fontlar engellenebilir.
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (2 dosya / 6 test geçti), `npm run build` (başarılı).

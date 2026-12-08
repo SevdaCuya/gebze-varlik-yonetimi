@@ -9,6 +9,7 @@ import { CommandPalette } from './CommandPalette';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
 import { activeModalPaths, subscribeModalPaths } from '../common/Modal';
+import { useTheme } from '../../context/ThemeContext';
 
 export const AppLayout: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -17,27 +18,12 @@ export const AppLayout: React.FC = () => {
     return localStorage.getItem('gebze_ekys_sidebar_collapsed') === 'true';
   });
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('gebze_ekys_theme') === 'dark';
-  });
+  const { isDark, toggleTheme } = useTheme();
 
   const location = useLocation();
   const navigate = useNavigate();
   const currentOutlet = useOutlet();
   const [, setModalRevision] = useState(0);
-
-  // Sync theme to document root
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-      localStorage.setItem('gebze_ekys_theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      localStorage.setItem('gebze_ekys_theme', 'light');
-    }
-  }, [isDark]);
 
   // Persist sidebar collapsed state
   const toggleSidebarCollapse = useCallback(() => {
@@ -180,7 +166,7 @@ export const AppLayout: React.FC = () => {
             onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
             onOpenCommandPalette={() => setIsCommandOpen(true)}
             isDark={isDark}
-            onToggleTheme={() => setIsDark((prev) => !prev)}
+            onToggleTheme={toggleTheme}
             title={currentTitle}
           />
 
@@ -237,7 +223,7 @@ export const AppLayout: React.FC = () => {
         isOpen={isCommandOpen}
         onClose={() => setIsCommandOpen(false)}
         onToggleSidebarCollapse={toggleSidebarCollapse}
-        onToggleTheme={() => setIsDark((prev) => !prev)}
+        onToggleTheme={toggleTheme}
         isDark={isDark}
       />
 

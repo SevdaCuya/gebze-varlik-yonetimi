@@ -19,6 +19,7 @@ export default defineConfig({
   },
   build: {
     assetsDir: 'app-assets',
+    assetsInlineLimit: 0,
     sourcemap: false,
     chunkSizeWarningLimit: 600,
     rollupOptions: {

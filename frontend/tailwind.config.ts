@@ -17,6 +17,7 @@ export default {
           100: '#ccfbf1',
           500: '#14b8a6',
           600: '#0d9488',
+          700: '#0f766e',
         },
         'gebze-navy': '#0f1e36',
         gebze: {
@@ -27,9 +28,13 @@ export default {
           accent: '#0d9488',
           border: '#e2e8f0',
         },
+        canvas: 'var(--bg-canvas)',
+        surface: 'var(--bg-surface)',
+        elevated: 'var(--bg-elevated)',
       },
       fontFamily: {
         sans: [
+          'Inter',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -39,8 +44,11 @@ export default {
           'sans-serif',
         ],
       },
+      boxShadow: {
+        '2xs': 'var(--shadow-2xs)',
+        xs: 'var(--shadow-xs)',
+      },
     },
   },
   plugins: [],
 } satisfies Config;
-
