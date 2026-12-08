@@ -24,3 +24,14 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** `vite.config.ts` içinde `assetsInlineLimit: 0` seçildi; çünkü `SecurityConfig.java` CSP kuralında `font-src` tanımlı olmadığından `default-src 'self'` devreye girer ve `data:` URI gömülü fontlar engellenebilir.
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (2 dosya / 6 test geçti), `npm run build` (başarılı).
+- **B1 Commit:** `340e37a`
+
+### B2 — Uygulama Kabuğu (Shell) ve Gezinme
+- **Yapılanlar:**
+  - `TopBar.tsx`: Dinamik sayfa yolu (`Breadcrumb`), klavye kısayolları (`?`) tetikleyicisi, 3 konumlu (`Açık / Koyu / Sistem`) tema seçicisi ve rol/e-posta/birim özetli kullanıcı profil menüsü eklendi; Escape tuşu ve `aria-expanded`/`aria-haspopup` desteklendi.
+  - `CommandPalette.tsx`: Mevcut canlı varlık aramasına ek olarak `personnelService.getAll` ile eşzamanlı canlı **Personel Arama** eklendi (`Ctrl+K` ile sunucu tarafı Türkçe NLS araması); klavye kısayolları penceresi ve sistem tema seçeneği hızlı işlemlere eklendi.
+  - `KeyboardShortcutsModal.tsx` & `AppLayout.tsx`: Global `?` tuşu ile açılan kısayol yardım penceresi ve `G+D`, `G+A`, `G+P`, `G+Z`, `G+R` hızlı gezinme kısayolları eklendi.
+  - `Sidebar.tsx`: Daraltılmış ray genişliği (`60px`) ve hizalama cilalandı.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** E2E uyumluluğu ve masaüstü hızlı çıkış ihtiyacı için kullanıcı profil menüsünün yanında kompakt `Güvenli Çıkış` butonu da korundu (`sr-only` `"Çıkış"` metniyle).
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (2 dosya / 6 test geçti), `npm run build` (başarılı).
