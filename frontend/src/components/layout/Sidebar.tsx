@@ -244,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             return (
               <div key={group.label} className="space-y-0.5">
                 {!collapsed ? (
-                  <div className="px-2.5 pb-1 text-[10px] font-bold text-slate-500 tracking-wider uppercase select-none">
+                  <div className="px-2.5 pb-1 text-[10px] font-bold text-slate-400 tracking-wider uppercase select-none">
                     {group.label}
                   </div>
                 ) : (

@@ -92,3 +92,23 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** Canlı Oracle/Spring Boot olmadığında da CI veya yerel önizleme ortamında otomatik WCAG taraması koşabilmek için `A11Y_MOCK_API=1` destekli ortak mock yönlendirici eklendi; üretim derlemesine hiçbir test bağımlılığı dahil edilmedi.
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (6 dosya / 19 test geçti), `npm run build` (13.25s, başarılı).
+- **B7 Commit:** `53f3e2f`
+
+### B8 — Performans, Ölü Kod Temizliği, Paketleme ve Erişilebilirlik Doğrulaması
+- **Yapılanlar:**
+  - Kullanılmayan `components/ui/demo.tsx` ve `components/ui/spotlight-card.tsx` dosyaları kaldırıldı; `Card.tsx` sadeleştirildi.
+  - Büyük listelerde (`AssetsView`, `PersonnelView`, `AuditLogsView`) sunucu tarafı sayfalama ve arama debounce ayarları doğrulandı (`debouncedQ`, keyset cursor).
+  - `@axe-core/playwright` ile tespit edilen tüm WCAG 2.0 AA ihlalleri düzeltildi:
+    - `WorkspaceTabs.tsx` sekme çubuğuna `role="tablist"` eklendi.
+    - `Sidebar.tsx`, `TopBar.tsx`, `StatusBar.tsx` koyu/açık kontrast oranları (>= 4.5:1) güçlendirildi; `bg-teal-600 text-white` ve `bg-emerald-600 text-white` butonlar `700` tonuna alındı.
+    - `index.css` koyu tema metin tonları (`#93c5fd`, `#6ee7b7`, `#fcd34d`, `#fda4af`, `#5eead4` vb.) AA eşiğine çıkarıldı.
+    - `AssetsView.tsx` ve `ReportsView.tsx` içindeki `<select>` elemanlarına `aria-label` eklendi ve düşük kontrastlı ikincil metinler güncellendi.
+  - `scripts\build-frontend.ps1 -SkipInstall` çalıştırılarak `src/main/resources/static/` ve `target/classes/static/` temizlendi ve eşitlendi (`vendor`: 209.16 kB / 68.38 kB gzip, `index`: 151.93 kB / 39.97 kB gzip, `AssetFormModal`: 103.21 kB, `AssetsView`: 102.03 kB, `index.css`: 101.83 kB).
+- **Atlananlar:**
+  - `ATLANDI: Tam Spring Boot + Oracle 23ai entegrasyon testleri ve canlı 8080 Playwright E2E senaryoları — Docker Desktop Linux engine (`npipe:////./pipe/dockerDesktopLinuxEngine`) kapalı olduğu için Oracle 23ai konteyneri başlatılamadı.`
+- **Karar Gerekçesi:** Docker Daemon kapalı olduğu için ortam müdahalesi yapılmadan veritabanından bağımsız backend birim testleri (`KvkkMaskerTest`, `AuditComplianceTest`) çalıştırıldı; WCAG 2.0 AA Axe denetimi `vite preview` + `A11Y_MOCK_API=1` deterministik API mock rotalarıyla 6 ana ekran × 2 tema (12 görünüm) üzerinde tam olarak doğrulandı.
+- **Test Sonucu:**
+  - `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (6 dosya / 19 test geçti), `vite build` (12.03s, başarılı).
+  - `npx playwright test e2e/a11y-axe.spec.ts` (`vite preview` + `A11Y_MOCK_API=1`): 2/2 test geçti (12/12 görünümde 0 ciddi/kritik ihlal).
+  - `.\mvnw.cmd -DskipTests package`: `BUILD SUCCESS` (10.693s).
+  - `.\mvnw.cmd test "-Dtest=KvkkMaskerTest,AuditComplianceTest"`: 10/10 geçti (0 hata, 0 atlama).

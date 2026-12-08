@@ -223,7 +223,7 @@ export const PersonnelView: React.FC = () => {
                 Oda {row.original.roomNumber} {row.original.roomName ? `(${row.original.roomName})` : ''}
               </span>
             ) : (
-              <span className="text-slate-400 italic">Oda Tanımsız</span>
+              <span className="text-slate-600 dark:text-slate-400 italic">Oda Tanımsız</span>
             )}
           </div>
         ),
@@ -359,7 +359,7 @@ export const PersonnelView: React.FC = () => {
                   setPersonnelToEdit(null);
                   setIsFormOpen(true);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 shadow-xs transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 shadow-xs transition-colors shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 Yeni Personel Ekle

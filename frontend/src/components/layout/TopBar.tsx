@@ -192,14 +192,14 @@ export const TopBar: React.FC<TopBarProps> = ({
       <button
         type="button"
         onClick={onOpenCommandPalette}
-        className="hidden md:flex items-center justify-between gap-3 w-full max-w-md px-3 py-1.5 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400 transition-colors cursor-text"
+        className="hidden md:flex items-center justify-between gap-3 w-full max-w-md px-3 py-1.5 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 transition-colors cursor-text"
         title="Global Komut Paleti, Canlı Varlık ve Personel Arama (Ctrl+K)"
       >
         <span className="flex items-center gap-2 truncate">
-          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
           <span className="truncate">Modül, varlık kodu, personel veya komut ara...</span>
         </span>
-        <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded shadow-2xs shrink-0">
+        <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded shadow-2xs shrink-0">
           Ctrl+K
         </kbd>
       </button>
@@ -222,7 +222,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => navigate(`${PATHS.ASSETS}?new=1`)}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs transition-colors"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-2xs transition-colors"
             title="Hızlı Yeni Varlık / Demirbaş Tanımla"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -364,7 +364,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-label="Kullanıcı menüsü"
               className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              <div className="w-7 h-7 rounded-lg bg-navy-900 dark:bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-navy-900 dark:bg-teal-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                 {initials}
               </div>
               <div className="hidden lg:flex flex-col text-left leading-tight max-w-[130px]">

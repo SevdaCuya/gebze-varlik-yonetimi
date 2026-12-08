@@ -287,7 +287,7 @@ export const AssetsView: React.FC = () => {
             <div className="max-w-[120px] xl:max-w-[160px] truncate" title={val || 'Atanmamış'}>
               <span
                 className={`text-xs ${
-                  isAssigned ? 'font-medium text-slate-800' : 'text-slate-400 italic'
+                  isAssigned ? 'font-medium text-slate-800 dark:text-slate-200' : 'text-slate-600 dark:text-slate-400 italic'
                 }`}
               >
                 {val || 'Atanmamış'}
@@ -538,7 +538,7 @@ export const AssetsView: React.FC = () => {
                 setAssetToEdit(null);
                 setIsFormOpen(true);
               }}
-              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs transition-colors shrink-0"
+              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-2xs transition-colors shrink-0"
             >
               <Plus className="w-3.5 h-3.5 mr-1.5" />
               Yeni Varlık Ekle
@@ -567,6 +567,7 @@ export const AssetsView: React.FC = () => {
           <div>
             <select
               id="asset-filter-dept"
+              aria-label="Müdürlük filtresi"
               value={urlDept}
               disabled={user?.role === 'DEPT_MANAGER'}
               onChange={(e) => updateParams({ dept: e.target.value || undefined, page: 0 })}
@@ -585,6 +586,7 @@ export const AssetsView: React.FC = () => {
           <div>
             <select
               id="asset-filter-cat"
+              aria-label="Kategori filtresi"
               value={urlCat}
               onChange={(e) => updateParams({ cat: e.target.value || undefined, page: 0 })}
               className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
@@ -602,6 +604,7 @@ export const AssetsView: React.FC = () => {
           <div className="flex items-center gap-2">
             <select
               id="asset-filter-status"
+              aria-label="Durum filtresi"
               value={urlStatus}
               onChange={(e) => updateParams({ status: e.target.value || undefined, page: 0 })}
               className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"

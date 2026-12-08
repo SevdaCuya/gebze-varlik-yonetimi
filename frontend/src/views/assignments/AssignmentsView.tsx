@@ -163,7 +163,7 @@ export const AssignmentsView: React.FC = () => {
                 )}
                 {row.original.digitalSignatureHash && (
                   <span
-                    className="text-[9px] text-slate-400 font-mono truncate max-w-[110px]"
+                    className="text-[9px] text-slate-600 dark:text-slate-400 font-mono truncate max-w-[110px]"
                     title={`Dijital İmza Hash: ${row.original.digitalSignatureHash}`}
                   >
                     #{row.original.digitalSignatureHash.substring(0, 10)}...
@@ -262,7 +262,7 @@ export const AssignmentsView: React.FC = () => {
                   İade Al
                 </button>
               ) : (
-                <span className="text-xs text-slate-400 italic">
+                <span className="text-xs text-slate-600 dark:text-slate-400 italic">
                   {item.returnedAt ? `İade: ${item.returnedAt}` : 'İşlem Yok'}
                 </span>
               )}
@@ -351,7 +351,7 @@ export const AssignmentsView: React.FC = () => {
               type="button"
               data-action="new-assignment"
               onClick={() => setIsFormOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg shadow-xs transition-all"
             >
               <Plus className="w-4 h-4" />
               Yeni Zimmet Fişi Düzenle
@@ -363,15 +363,15 @@ export const AssignmentsView: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-blue-600 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Toplam Zimmet Fişi</div>
+          <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Toplam Zimmet Fişi</div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{kpis.total}</div>
         </div>
         <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-500 shadow-2xs">
-          <div className="text-[11px] font-semibold text-emerald-600 uppercase tracking-wider">Aktif Zimmetli</div>
+          <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Aktif Zimmetli</div>
           <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{kpis.active}</div>
         </div>
         <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-slate-400 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Ambara İade Edilen</div>
+          <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Ambara İade Edilen</div>
           <div className="text-2xl font-bold text-slate-700 dark:text-slate-300 mt-1 tabular-nums">{kpis.returned}</div>
         </div>
       </div>
