@@ -131,3 +131,10 @@
   - `.\mvnw.cmd test "-Dtest=KvkkMaskerTest,AuditComplianceTest"`: 10/10 geçti.
   - `npx playwright test e2e/a11y-axe.spec.ts` (`vite preview` + `A11Y_MOCK_API=1`): 2/2 geçti (12/12 görünüm).
   - `npx playwright test e2e/capture-premium-screenshots.spec.ts` (`vite preview` + `E2E_MOCK_API=1`): 1/1 geçti (10/10 PNG üretildi).
+- **B9 Commit:** `ffb5b61`
+
+---
+
+## Oturum Kapanışı
+- Tüm B1–B9 bölümleri `premium-ui-final` dalında tamamlandı ve ayrı commit'lerle kaydedildi; `main` dalına dokunulmadı ve push yapılmadı.
+- Ayrıntılı Sabah Raporu: [oturum-ozeti.md](oturum-ozeti.md)
