@@ -81,3 +81,14 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** `react-refresh/only-export-components` kuralı için parola kuralları `passwordRules.ts` dosyasına ayrıldı; mevcut test seçicileri ve zorunlu şifre değiştirme güvenlik davranışı korundu.
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (6 dosya / 19 test geçti), `npm run build` (13.54s, başarılı).
+- **B6 Commit:** `42f2ea6`
+
+### B7 — Erişilebilirlik (WCAG AA), Türkçe Biçimlendirme ve Axe
+- **Yapılanlar:**
+  - `Modal.tsx`: Sabit `"modal-title"` yerine `useId()` tabanlı benzersiz `titleId` ile `aria-labelledby` bağlandı; açılışta odak pencere içine taşındı (`tabIndex={-1}` + ilk odaklanabilir öğe) ve kapanışta önceki odak öğesine (`previousFocusRef`) geri dönüldü.
+  - `frontend/src` içinde yerel ayar belirtilmemiş `toLocaleString` / `toLocaleDateString` ve İngilizce JSX sızıntı taraması yapıldı (eksik bulunmadı).
+  - `@axe-core/playwright` (`^4.14.1`, lisans: MPL-2.0, devDependency) kuruldu; gerekçe: Playwright ile WCAG 2.0 AA otomatik erişilebilirlik doğrulaması.
+  - `frontend/e2e/mockApi.ts` ve `frontend/e2e/a11y-axe.spec.ts` (`/login`, `/dashboard`, `/assets`, `/personnel`, `/assignments`, `/reports` açık ve koyu temada WCAG 2.0 AA denetimi) eklendi.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** Canlı Oracle/Spring Boot olmadığında da CI veya yerel önizleme ortamında otomatik WCAG taraması koşabilmek için `A11Y_MOCK_API=1` destekli ortak mock yönlendirici eklendi; üretim derlemesine hiçbir test bağımlılığı dahil edilmedi.
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (6 dosya / 19 test geçti), `npm run build` (13.25s, başarılı).

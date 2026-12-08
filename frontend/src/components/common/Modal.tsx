@@ -50,12 +50,42 @@ export const Modal: React.FC<ModalProps> = ({
   variant = 'dialog',
 }) => {
   const modalId = useId();
+  const titleId = `modal-title-${modalId}`;
   const [isMinimized, setIsMinimized] = useState(false);
   const [isInspectMode, setIsInspectMode] = useState(false);
   const [, setMinimizedRevision] = useState(0);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const isDraggingRef = useRef(false);
+
+  // Modal açıldığında odak kaydını al, içeriye odak taşı; kapanınca önceki öğeye odak geri döndür
+  useEffect(() => {
+    if (isOpen) {
+      previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const raf = window.requestAnimationFrame(() => {
+        if (!modalRef.current) return;
+        if (modalRef.current.contains(document.activeElement)) return;
+        const firstFocusable = modalRef.current.querySelector<HTMLElement>(
+          'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (firstFocusable) {
+          firstFocusable.focus();
+        } else {
+          modalRef.current.focus();
+        }
+      });
+      return () => {
+        window.cancelAnimationFrame(raf);
+      };
+    }
+
+    const prev = previousFocusRef.current;
+    if (prev && prev.isConnected) {
+      prev.focus();
+      previousFocusRef.current = null;
+    }
+  }, [isOpen]);
 
   // Modal her yeni açıldığında konumu tam merkeze sıfırla ve modları varsayılana çek
   useEffect(() => {
@@ -352,9 +382,10 @@ export const Modal: React.FC<ModalProps> = ({
         */}
         <div
           ref={modalRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal={!isMinimized && !isInspectMode}
-          aria-labelledby="modal-title"
+          aria-labelledby={titleId}
           style={
             variant === 'drawer'
               ? undefined
@@ -405,7 +436,7 @@ export const Modal: React.FC<ModalProps> = ({
               </span>
               <div className="min-w-0">
                 <h3
-                  id="modal-title"
+                  id={titleId}
                   className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate"
                 >
                   {title}
