@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { enterpriseService } from '../../services/enterpriseService';
+import { AuditDiffViewer } from '../../components/common/AuditDiffViewer';
 import {
   ShieldCheck,
   Search,
@@ -234,22 +235,9 @@ export const AuditLogsView: React.FC = () => {
                     <td className="px-4 py-3 font-mono text-slate-600">
                       {l.entityType ? `${l.entityType} #${l.entityId || ''}` : '—'}
                     </td>
-                    <td className="px-4 py-3 text-slate-700 max-w-md">
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-200 max-w-md">
                       <div>{l.description}</div>
-                      {(l.oldValueJson || l.newValueJson) && (
-                        <div className="mt-1.5 p-2 bg-slate-50 border border-slate-200 rounded text-[11px] font-mono space-y-1">
-                          {l.oldValueJson && (
-                            <div className="text-rose-700 overflow-x-auto whitespace-pre-wrap">
-                              <span className="font-bold text-rose-800">Eski:</span> {l.oldValueJson}
-                            </div>
-                          )}
-                          {l.newValueJson && (
-                            <div className="text-emerald-700 overflow-x-auto whitespace-pre-wrap">
-                              <span className="font-bold text-emerald-800">Yeni:</span> {l.newValueJson}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                      <AuditDiffViewer oldValueJson={l.oldValueJson} newValueJson={l.newValueJson} />
                     </td>
                   </tr>
                 ))}

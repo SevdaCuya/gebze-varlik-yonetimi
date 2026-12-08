@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Modal } from '../../components/common/Modal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { assetService } from '../../services/assetService';
 import { Asset } from '../../types/asset';
 import { useToast } from '../../context/ToastContext';
-import { AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
 
 interface ConfirmDeleteModalProps {
   asset: Asset | null;
@@ -20,11 +19,13 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
 }) => {
   const { showToast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen || !asset) return null;
 
   const handleDelete = async () => {
     setIsDeleting(true);
+    setErrorMessage(null);
     try {
       const res = await assetService.delete(asset.id);
       showToast(`'${asset.name}' (${res.code}) varlığı başarıyla silindi ve arşive alındı.`);
@@ -32,6 +33,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
       onClose();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Varlık silinirken bir hata oluştu.';
+      setErrorMessage(message);
       showToast(message, 'warning');
     } finally {
       setIsDeleting(false);
@@ -39,66 +41,41 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   };
 
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={isOpen}
       onClose={onClose}
+      onConfirm={handleDelete}
+      variant="danger"
       title="Varlığı Sil / Arşive Al"
-      maxWidth="md"
+      subtitle="Bu işlem varlığı aktif envanterden çıkarır ve arşive taşır"
+      description={
+        <>
+          <p className="font-semibold text-slate-900 dark:text-slate-100">
+            Bu varlık kaydını silmek istediğinize emin misiniz?
+          </p>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Varlık sistemden pasife (arşive) alınacak ve aktif listelerden kaldırılacaktır.
+          </p>
+        </>
+      }
+      confirmLabel={isDeleting ? 'Siliniyor...' : 'Evet, Varlığı Sil'}
+      cancelLabel="Vazgeç"
+      isLoading={isDeleting}
+      error={errorMessage}
     >
-      <div className="space-y-4">
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-rose-800 space-y-1">
-            <div className="font-semibold text-rose-900">
-              Bu varlık kaydını silmek istediğinize emin misiniz?
-            </div>
-            <div>
-              Varlık sistemden pasife (arşive) alınacak ve aktif listelerden kaldırılacaktır.
-            </div>
-          </div>
+      <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700 text-xs space-y-1 text-slate-700 dark:text-slate-300">
+        <div>
+          <strong>Varlık Kodu:</strong>{' '}
+          <span className="font-mono text-brand-700 dark:text-brand-300">{asset.code}</span>
         </div>
-
-        <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
-          <div>
-            <strong>Varlık Kodu:</strong> <span className="font-mono text-blue-700">{asset.code}</span>
-          </div>
-          <div>
-            <strong>Varlık Adı:</strong> <span className="text-slate-800 font-medium">{asset.name}</span>
-          </div>
-          <div>
-            <strong>Müdürlük:</strong> {asset.departmentName || asset.unit || '-'}
-          </div>
+        <div>
+          <strong>Varlık Adı:</strong>{' '}
+          <span className="text-slate-900 dark:text-slate-100 font-medium">{asset.name}</span>
         </div>
-
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isDeleting}
-            className="px-4 py-2 text-sm font-medium rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            Vazgeç
-          </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={isDeleting}
-            className="inline-flex items-center px-4 py-2 text-sm font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition-colors disabled:opacity-60"
-          >
-            {isDeleting ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                Siliniyor...
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-4 h-4 mr-2" />
-                Evet, Varlığı Sil
-              </>
-            )}
-          </button>
+        <div>
+          <strong>Müdürlük:</strong> {asset.departmentName || asset.unit || '-'}
         </div>
       </div>
-    </Modal>
+    </ConfirmDialog>
   );
 };

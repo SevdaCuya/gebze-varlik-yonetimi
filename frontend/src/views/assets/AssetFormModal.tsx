@@ -4,6 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from '../../components/common/Modal';
+import { FormField } from '../../components/common/FormField';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { useFormGuard } from '../../hooks/useFormGuard';
 import { assetService } from '../../services/assetService';
 import { hierarchyService } from '../../services/hierarchyService';
 import { personnelService } from '../../services/personnelService';
@@ -120,7 +123,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     reset,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<AssetFormValues>({
     resolver: zodResolver(assetSchema),
     defaultValues: {
@@ -304,145 +307,164 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     }
   };
 
+  const { showDiscardConfirm, requestClose, confirmDiscard, cancelDiscard } = useFormGuard({
+    open: isOpen,
+    isDirty: isDirty || initialComponents.length > 0,
+    isSubmitting,
+    onSave: () => {
+      void handleSubmit(onSubmit)();
+    },
+    onClose,
+  });
+
   if (!isOpen) return null;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={isEdit ? `Varlık Kaydını Düzenle (${assetToEdit?.code})` : 'Yeni Varlık Kaydı Ekle'}
-      maxWidth="4xl"
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Name and Category */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Varlık Adı <span className="text-rose-600">*</span>
-            </label>
-            <input
-              type="text"
-              {...register('name')}
-              placeholder="Örn: HP EliteBook 840 G8 Laptop"
-              className={`w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 ${
-                errors.name
-                  ? 'border-rose-400 focus:ring-rose-200'
-                  : 'border-slate-300 focus:ring-blue-200 focus:border-blue-600'
-              }`}
-            />
-            {errors.name && (
-              <p className="text-xs text-rose-600 mt-0.5">{errors.name.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Kategori <span className="text-rose-600">*</span>
-            </label>
-            <select
-              {...register('category')}
-              onChange={(e) => {
-                const val = e.target.value;
-                setValue('category', val);
-                const selectedCat = categories.find((c) => c.name === val);
-                if (selectedCat) setValue('categoryId', selectedCat.id);
-              }}
-              className={`w-full px-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 ${
-                errors.category
-                  ? 'border-rose-400 focus:ring-rose-200'
-                  : 'border-slate-300 focus:ring-blue-200 focus:border-blue-600'
-              }`}
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={requestClose}
+        title={isEdit ? `Varlık Kaydını Düzenle (${assetToEdit?.code})` : 'Yeni Varlık Kaydı Ekle'}
+        maxWidth="4xl"
+      >
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          {/* Name and Category */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              label="Varlık Adı"
+              htmlFor="asset-form-name"
+              required
+              error={errors.name?.message}
             >
-              <option value="">Kategori Seçin ({categories.length})...</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            {errors.category && (
-              <p className="text-xs text-rose-600 mt-0.5">{errors.category.message}</p>
-            )}
-          </div>
-        </div>
+              {(a11y) => (
+                <input
+                  id="asset-form-name"
+                  type="text"
+                  {...register('name')}
+                  aria-invalid={a11y['aria-invalid']}
+                  aria-describedby={a11y['aria-describedby']}
+                  placeholder="Örn: HP EliteBook 840 G8 Laptop"
+                  className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 ${
+                    errors.name
+                      ? 'border-rose-400 focus:ring-rose-200'
+                      : 'border-slate-300 dark:border-slate-700 focus:ring-brand-500/30 focus:border-brand-600'
+                  }`}
+                />
+              )}
+            </FormField>
 
-        {/* Code, Barcode, TIF */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Varlık Kodu {isEdit ? '(Kayıtlı)' : '(Boşsa otomatik üretilir)'}
-            </label>
-            <input
-              type="text"
-              {...register('code')}
-              placeholder="Örn: GBZ-AST-999"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Barkod Numarası</label>
-            <input
-              type="text"
-              {...register('barcode')}
-              placeholder="Örn: GBZ-869020261234"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Resmi Taşınır (TİF) Hesap Kodu
-            </label>
-            <AsyncSearchSelect
-              placeholder="Taşınır kodu ara (Örn: 255.02, Dizüstü, Yazıcı)..."
-              searchPlaceholder="Resmi kod veya malzeme adı yazın..."
-              value={watch('tifCode')}
-              loadOptions={loadTasinirCodeOptions}
-              onChange={(val) => setValue('tifCode', val ? String(val) : '', { shouldValidate: true })}
-            />
-          </div>
-        </div>
-
-        {/* Corporate Hierarchy: Department & SubUnit */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 bg-slate-50 rounded-xl border border-slate-200">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Sorumlu Müdürlük {user?.role === 'DEPT_MANAGER' && '(Müdürlüğünüze Sabitli)'}
-            </label>
-            <select
-              {...register('departmentId', { valueAsNumber: true })}
-              disabled={user?.role === 'DEPT_MANAGER'}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
+            <FormField
+              label="Kategori"
+              htmlFor="asset-form-category"
+              required
+              error={errors.category?.message}
             >
-              <option value="">Müdürlük Seçin ({departments.length})...</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              {(a11y) => (
+                <select
+                  id="asset-form-category"
+                  {...register('category')}
+                  aria-invalid={a11y['aria-invalid']}
+                  aria-describedby={a11y['aria-describedby']}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setValue('category', val, { shouldDirty: true, shouldValidate: true });
+                    const selectedCat = categories.find((c) => c.name === val);
+                    if (selectedCat) setValue('categoryId', selectedCat.id, { shouldDirty: true });
+                  }}
+                  className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 ${
+                    errors.category
+                      ? 'border-rose-400 focus:ring-rose-200'
+                      : 'border-slate-300 dark:border-slate-700 focus:ring-brand-500/30 focus:border-brand-600'
+                  }`}
+                >
+                  <option value="">Kategori Seçin ({categories.length})...</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Alt Birim / Şeflik</label>
-            <select
-              {...register('subUnitId', { valueAsNumber: true })}
-              disabled={!selectedDeptId}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600 disabled:bg-slate-100 disabled:text-slate-400"
+          {/* Code, Barcode, TIF */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <FormField
+              label={`Varlık Kodu ${isEdit ? '(Kayıtlı)' : '(Boşsa otomatik üretilir)'}`}
+              htmlFor="asset-form-code"
             >
-              <option value="">Alt Birim Seçin (Opsiyonel)...</option>
-              {subUnits.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+              <input
+                id="asset-form-code"
+                type="text"
+                {...register('code')}
+                placeholder="Örn: GBZ-AST-999"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 font-mono"
+              />
+            </FormField>
 
-        {/* Physical Location: Building, Floor, Room */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <FormField label="Barkod Numarası" htmlFor="asset-form-barcode">
+              <input
+                id="asset-form-barcode"
+                type="text"
+                {...register('barcode')}
+                placeholder="Örn: GBZ-869020261234"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 font-mono"
+              />
+            </FormField>
+
+            <FormField label="Resmi Taşınır (TİF) Hesap Kodu" htmlFor="asset-form-tif">
+              <AsyncSearchSelect
+                id="asset-form-tif"
+                placeholder="Taşınır kodu ara (Örn: 255.02, Dizüstü, Yazıcı)..."
+                searchPlaceholder="Resmi kod veya malzeme adı yazın..."
+                value={watch('tifCode')}
+                loadOptions={loadTasinirCodeOptions}
+                onChange={(val) => setValue('tifCode', val ? String(val) : '', { shouldValidate: true, shouldDirty: true })}
+              />
+            </FormField>
+          </div>
+
+          {/* Corporate Hierarchy: Department & SubUnit */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
+            <FormField
+              label={`Sorumlu Müdürlük ${user?.role === 'DEPT_MANAGER' ? '(Müdürlüğünüze Sabitli)' : ''}`}
+              htmlFor="asset-form-department"
+            >
+              <select
+                id="asset-form-department"
+                {...register('departmentId', { valueAsNumber: true })}
+                disabled={user?.role === 'DEPT_MANAGER'}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-500"
+              >
+                <option value="">Müdürlük Seçin ({departments.length})...</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+
+            <FormField label="Alt Birim / Şeflik" htmlFor="asset-form-subunit">
+              <select
+                id="asset-form-subunit"
+                {...register('subUnitId', { valueAsNumber: true })}
+                disabled={!selectedDeptId}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400"
+              >
+                <option value="">Alt Birim Seçin (Opsiyonel)...</option>
+                {subUnits.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          </div>
+
+          {/* Physical Location: Building, Floor, Room */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Hizmet Binası</label>
             <select
@@ -550,17 +572,23 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
 
         {/* Value, Acquisition Date, Warranty Date, Supplier */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Tahmini Değer (TL)
-            </label>
-            <input
-              type="number"
-              step="any"
-              {...register('estimatedValue', { valueAsNumber: true })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600"
-            />
-          </div>
+          <FormField
+            label="Tahmini Değer (TL)"
+            htmlFor="asset-form-value"
+            error={errors.estimatedValue?.message}
+          >
+            {(a11y) => (
+              <input
+                id="asset-form-value"
+                type="number"
+                step="any"
+                {...register('estimatedValue', { valueAsNumber: true })}
+                aria-invalid={a11y['aria-invalid']}
+                aria-describedby={a11y['aria-describedby']}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600"
+              />
+            )}
+          </FormField>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Edinme Tarihi</label>
@@ -713,44 +741,61 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         )}
 
         {/* Notes */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Açıklama & Notlar</label>
+        <FormField label="Açıklama & Notlar" htmlFor="asset-form-notes">
           <textarea
+            id="asset-form-notes"
             {...register('notes')}
             rows={2}
             placeholder="Varlık ile ilgili teknik ve idari notlar..."
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-600"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600"
           />
-        </div>
+        </FormField>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            İptal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex items-center px-5 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition-colors disabled:opacity-60"
-          >
-            {isSubmitting ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                Kaydediliyor...
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4 mr-2" />
-                {isEdit ? 'Değişiklikleri Kaydet' : 'Varlığı Kaydet'}
-              </>
-            )}
-          </button>
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <span className="hidden sm:inline text-[11px] text-slate-400">
+            Hızlı kaydet: <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded font-mono">Ctrl+S</kbd>
+          </span>
+          <div className="flex items-center gap-3 ml-auto">
+            <button
+              type="button"
+              onClick={requestClose}
+              className="px-4 py-2 text-sm font-medium rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center px-5 py-2 text-sm font-semibold rounded-lg bg-brand-700 text-white hover:bg-brand-800 shadow-sm transition-colors disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+                  Kaydediliyor...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  {isEdit ? 'Değişiklikleri Kaydet' : 'Varlığı Kaydet'}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </Modal>
+
+    <ConfirmDialog
+      isOpen={showDiscardConfirm}
+      onClose={cancelDiscard}
+      onConfirm={confirmDiscard}
+      variant="warning"
+      title="Kaydedilmemiş Değişiklikler Var"
+      description="Varlık formunda yaptığınız değişiklikler henüz kaydedilmedi. Çıkmak istediğinize emin misiniz?"
+      confirmLabel="Değişiklikleri At ve Kapat"
+      cancelLabel="Düzenlemeye Dön"
+    />
+    </>
   );
 };

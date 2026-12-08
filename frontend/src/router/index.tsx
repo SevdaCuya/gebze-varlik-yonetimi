@@ -27,6 +27,7 @@ const DocumentsView = lazy(() => import('../views/documents/DocumentsView').then
 const ReportsView = lazy(() => import('../views/reports/ReportsView').then((m) => ({ default: m.ReportsView })));
 const QRCodesView = lazy(() => import('../views/qrcodes/QRCodesView').then((m) => ({ default: m.QRCodesView })));
 const AssetsView = lazy(() => import('../views/assets/AssetsView').then((m) => ({ default: m.AssetsView })));
+const AssetDetailView = lazy(() => import('../views/assets/AssetDetailView').then((m) => ({ default: m.AssetDetailView })));
 const AssignmentsView = lazy(() => import('../views/assignments/AssignmentsView').then((m) => ({ default: m.AssignmentsView })));
 const MaintenancesView = lazy(() => import('../views/maintenances/MaintenancesView').then((m) => ({ default: m.MaintenancesView })));
 const StockView = lazy(() => import('../views/stock/StockView').then((m) => ({ default: m.StockView })));
@@ -108,6 +109,15 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <AssetsView />
+          </Suspense>
+        ),
+      },
+      // Full-Page Asset Detail (B5)
+      {
+        path: PATHS.ASSET_DETAIL.replace('/', ''),
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AssetDetailView />
           </Suspense>
         ),
       },

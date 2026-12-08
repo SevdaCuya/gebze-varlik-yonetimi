@@ -192,7 +192,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         badge: a.lifecycleStatus || a.status,
         icon: <Cpu className="w-4 h-4 text-indigo-600" />,
         action: () => {
-          navigate(`${PATHS.ASSETS}?q=${encodeURIComponent(a.code)}&openAssetId=${a.id}`);
+          navigate(`/assets/${a.id}`);
           onClose();
         },
       });

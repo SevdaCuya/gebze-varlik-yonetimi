@@ -56,3 +56,15 @@
 - **Atlananlar:** Yok.
 - **Karar Gerekçesi:** `react-refresh/only-export-components` lint uyarısını önlemek için durum meta sabitleri `badgeMeta.ts` ve tablo yardımcıları `dataTableUtils.ts` dosyalarına ayrıldı; mevcut E2E seçicileri (`#asset-query`, `#asset-filter-*`, `button[data-action=*]`, `Sayfa başına:`, `Toplam 74 kayıt`) korundu.
 - **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (4 dosya / 12 test geçti), `npm run build` (başarılı).
+
+- **B4 Commit:** `5311ff3`
+
+### B5 — Formlar, Denetim Farkı ve Tam Sayfa Varlık Detayı
+- **Yapılanlar:**
+  - `FormField.tsx`, `useFormGuard.ts` (`Ctrl+S` / `Cmd+S` kaydetme, `beforeunload` ve kirli form çıkış onayı) ve `ConfirmDialog.tsx` oluşturuldu.
+  - `AssetFormModal.tsx`, `PersonnelFormModal.tsx`, `AssignmentFormModal.tsx`, `UserFormModal.tsx` ve `ConfirmDeleteModal.tsx` standart form/onay bileşenlerine taşındı; alan doğrulama hataları `role="alert"` ile inline gösterildi ve mevcut E2E seçici/buton metinleri korundu.
+  - `auditDiffUtils.ts` & `AuditDiffViewer.tsx` (+ `AuditDiffViewer.test.tsx`) oluşturuldu ve `AuditLogsView.tsx` içine entegre edilerek JSON farkları alan bazlı kırmızı/yeşil satırlar halinde sunuldu.
+  - `AssetDetailView.tsx` (`/assets/:id`, 6 sekme: `Genel`, `Zimmet`, `Hareketler`, `Bakım`, `Belgeler`, `Denetim Geçmişi`) oluşturuldu; `router/paths.ts`, `router/index.tsx`, `AppLayout.tsx` breadcrumb, `AssetDetailModal.tsx` ("Tam Sayfa Detay") ve `CommandPalette.tsx` bağlantıları tamamlandı.
+- **Atlananlar:** Yok.
+- **Karar Gerekçesi:** `react-refresh/only-export-components` uyarısı vermemek için saf JSON diff yardımcısı `auditDiffUtils.ts` dosyasına ayrıldı; `AssetDetailModal` hızlı yan çekmece olarak korunurken tam sayfa detay rotası eklenerek derin bağlantı desteği sağlandı.
+- **Test Sonucu:** `npm run lint` (0 hata), `npx tsc --noEmit` (geçti), `npm test -- --run` (5 dosya / 15 test geçti), `npm run build` (12.70s, başarılı).

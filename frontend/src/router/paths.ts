@@ -6,6 +6,7 @@ export const PATHS = {
   DEPARTMENTS: '/departments',
   PERSONNEL: '/personnel',
   ASSETS: '/assets',
+  ASSET_DETAIL: '/assets/:id',
   CATEGORIES: '/categories',
   ASSIGNMENTS: '/assignments',
   MAINTENANCES: '/maintenances',

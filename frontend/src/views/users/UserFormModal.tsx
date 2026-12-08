@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from '../../components/common/Modal';
+import { FormField } from '../../components/common/FormField';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { useFormGuard } from '../../hooks/useFormGuard';
 import { useToast } from '../../context/ToastContext';
 import { userService } from '../../services/userService';
 import { hierarchyService } from '../../services/hierarchyService';
@@ -37,6 +40,8 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdTempPassword, setCreatedTempPassword] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; fullName?: string; email?: string }>({});
 
   // Lookups
   const { data: departments = [] } = useQuery({
@@ -79,9 +84,9 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
       setIsActive(true);
       setPassword('');
     }
+    setIsDirty(false);
+    setFieldErrors({});
   }, [userToEdit, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleCopy = () => {
     if (createdTempPassword) {
@@ -95,17 +100,34 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
   const handleCloseAll = () => {
     setCreatedTempPassword(null);
     setCopied(false);
+    setIsDirty(false);
     onClose();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitForm = useCallback(async () => {
+    const nextErrors: { username?: string; fullName?: string; email?: string } = {};
+    if (!isEdit && username.trim().length < 3) {
+      nextErrors.username = 'Kullanıcı adı en az 3 karakter olmalıdır.';
+    }
+    if (fullName.trim().length < 2) {
+      nextErrors.fullName = 'Ad soyad alanı zorunludur.';
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      nextErrors.email = 'Geçerli bir kurumsal e-posta adresi giriniz.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      showToast('Lütfen zorunlu ve hatalı alanları kontrol edin.', 'warning');
+      return;
+    }
+
+    setFieldErrors({});
     setIsSubmitting(true);
     try {
-      if (isEdit) {
+      if (isEdit && userToEdit) {
         await userService.update(userToEdit.id, {
-          fullName,
-          email,
+          fullName: fullName.trim(),
+          email: email.trim(),
           role,
           tmyRole: tmyRole || null,
           departmentId: departmentId ? Number(departmentId) : null,
@@ -113,13 +135,14 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
           isActive,
         });
         showToast(`'${userToEdit.username}' kullanıcısı başarıyla güncellendi.`);
+        setIsDirty(false);
         onSuccess();
         onClose();
       } else {
         const res = await userService.create({
-          username,
-          fullName,
-          email,
+          username: username.trim(),
+          fullName: fullName.trim(),
+          email: email.trim(),
           role,
           tmyRole: tmyRole || null,
           departmentId: departmentId ? Number(departmentId) : null,
@@ -127,6 +150,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
           password: password || undefined,
         });
         showToast(`'${username}' kullanıcısı oluşturuldu.`);
+        setIsDirty(false);
         onSuccess(res.temporaryPassword);
         if (res.temporaryPassword) {
           setCreatedTempPassword(res.temporaryPassword);
@@ -140,7 +164,39 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
     } finally {
       setIsSubmitting(false);
     }
+  }, [
+    departmentId,
+    email,
+    fullName,
+    isActive,
+    isEdit,
+    onClose,
+    onSuccess,
+    password,
+    personnelId,
+    role,
+    showToast,
+    tmyRole,
+    userToEdit,
+    username,
+  ]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitForm();
   };
+
+  const { showDiscardConfirm, requestClose, confirmDiscard, cancelDiscard } = useFormGuard({
+    open: isOpen && !createdTempPassword,
+    isDirty,
+    isSubmitting,
+    onSave: () => {
+      void submitForm();
+    },
+    onClose,
+  });
+
+  if (!isOpen) return null;
 
   if (createdTempPassword) {
     return (
@@ -184,188 +240,257 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
   }
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={isEdit ? `Kullanıcı Düzenle: ${userToEdit.username}` : 'Yeni Kullanıcı Hesabı Tanımla'}
-      maxWidth="lg"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Kullanıcı Adı *
-            </label>
-            <input
-              type="text"
-              id="user-username-input"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono disabled:bg-slate-100"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              disabled={isEdit}
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={requestClose}
+        title={isEdit ? `Kullanıcı Düzenle: ${userToEdit.username}` : 'Yeni Kullanıcı Hesabı Tanımla'}
+        maxWidth="lg"
+      >
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              label="Kullanıcı Adı"
+              htmlFor="user-username-input"
               required
-              placeholder="orn: fatih_koc"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Ad Soyad *
-            </label>
-            <input
-              type="text"
-              id="user-fullname-input"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              placeholder="Adı Soyadı"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              E-Posta Adresi *
-            </label>
-            <input
-              type="email"
-              id="user-email-input"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="kullanici@gebze.bel.tr"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Sistem Rolü *
-            </label>
-            <select
-              id="user-role-select"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-semibold"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              required
+              error={fieldErrors.username}
             >
-              <option value="ADMIN">Sistem Yöneticisi (ADMIN)</option>
-              <option value="DEPT_MANAGER">Müdürlük Yöneticisi (DEPT_MANAGER)</option>
-              <option value="STAFF">Saha / Taşınır Personeli (STAFF)</option>
-              <option value="AUDITOR">İç Denetçi / Müfettiş (AUDITOR)</option>
-              <option value="VIEWER">Görüntüleyici (VIEWER)</option>
-            </select>
-          </div>
+              {(a11y) => (
+                <input
+                  type="text"
+                  id="user-username-input"
+                  aria-invalid={a11y['aria-invalid']}
+                  aria-describedby={a11y['aria-describedby']}
+                  className={`w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:outline-none font-mono disabled:bg-slate-100 dark:disabled:bg-slate-800 ${
+                    fieldErrors.username
+                      ? 'border-rose-400 focus:ring-rose-200'
+                      : 'border-slate-300 dark:border-slate-700 focus:ring-brand-500/30'
+                  }`}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setIsDirty(true);
+                    if (fieldErrors.username) setFieldErrors((p) => ({ ...p, username: undefined }));
+                  }}
+                  disabled={isEdit}
+                  required
+                  placeholder="orn: fatih_koc"
+                />
+              )}
+            </FormField>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              TMY Mevzuat Görevi (Mali Rol)
-            </label>
-            <select
-              id="user-tmy-role-select"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              value={tmyRole}
-              onChange={(e) => setTmyRole(e.target.value)}
+            <FormField
+              label="Ad Soyad"
+              htmlFor="user-fullname-input"
+              required
+              error={fieldErrors.fullName}
             >
-              <option value="">Tanımsız / Standart</option>
-              <option value="HARCAMA_YETKILISI">Harcama Yetkilisi (Birim Amiri)</option>
-              <option value="GERCEKLESTIRME_GOREVLISI">Gerçekleştirme Görevlisi</option>
-              <option value="TASINIR_KAYIT_YETKILISI">Taşınır Kayıt Yetkilisi (TKY)</option>
-              <option value="TASINIR_KONTROL_YETKILISI">Taşınır Kontrol Yetkilisi (TKoY)</option>
-            </select>
+              {(a11y) => (
+                <input
+                  type="text"
+                  id="user-fullname-input"
+                  aria-invalid={a11y['aria-invalid']}
+                  aria-describedby={a11y['aria-describedby']}
+                  className={`w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:outline-none ${
+                    fieldErrors.fullName
+                      ? 'border-rose-400 focus:ring-rose-200'
+                      : 'border-slate-300 dark:border-slate-700 focus:ring-brand-500/30'
+                  }`}
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    setIsDirty(true);
+                    if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: undefined }));
+                  }}
+                  required
+                  placeholder="Adı Soyadı"
+                />
+              )}
+            </FormField>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Bağlı Müdürlük
-            </label>
-            <select
-              id="user-dept-select"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              value={departmentId}
-              onChange={(e) => setDepartmentId(Number(e.target.value) || '')}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              label="E-Posta Adresi"
+              htmlFor="user-email-input"
+              required
+              error={fieldErrors.email}
             >
-              <option value="">Tüm Kurum / Seçimsiz</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              {(a11y) => (
+                <input
+                  type="email"
+                  id="user-email-input"
+                  aria-invalid={a11y['aria-invalid']}
+                  aria-describedby={a11y['aria-describedby']}
+                  className={`w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:outline-none ${
+                    fieldErrors.email
+                      ? 'border-rose-400 focus:ring-rose-200'
+                      : 'border-slate-300 dark:border-slate-700 focus:ring-brand-500/30'
+                  }`}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setIsDirty(true);
+                    if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                  }}
+                  required
+                  placeholder="kullanici@gebze.bel.tr"
+                />
+              )}
+            </FormField>
+
+            <FormField label="Sistem Rolü" htmlFor="user-role-select" required>
+              <select
+                id="user-role-select"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/30 focus:outline-none font-semibold"
+                value={role}
+                onChange={(e) => {
+                  setRole(e.target.value);
+                  setIsDirty(true);
+                }}
+                required
+              >
+                <option value="ADMIN">Sistem Yöneticisi (ADMIN)</option>
+                <option value="DEPT_MANAGER">Müdürlük Yöneticisi (DEPT_MANAGER)</option>
+                <option value="STAFF">Saha / Taşınır Personeli (STAFF)</option>
+                <option value="AUDITOR">İç Denetçi / Müfettiş (AUDITOR)</option>
+                <option value="VIEWER">Görüntüleyici (VIEWER)</option>
+              </select>
+            </FormField>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              İlişkili Personel (Rehber)
-            </label>
-            <AsyncSearchSelect
-              id="user-person-select"
-              placeholder="Personel Bağlantısı Yok"
-              searchPlaceholder="Personel adı veya sicil no..."
-              value={personnelId}
-              loadOptions={loadPersonnelOptions}
-              onChange={(val) => setPersonnelId(val ? Number(val) : '')}
-            />
+            <FormField label="TMY Mevzuat Görevi (Mali Rol)" htmlFor="user-tmy-role-select">
+              <select
+                id="user-tmy-role-select"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/30 focus:outline-none"
+                value={tmyRole}
+                onChange={(e) => {
+                  setTmyRole(e.target.value);
+                  setIsDirty(true);
+                }}
+              >
+                <option value="">Tanımsız / Standart</option>
+                <option value="HARCAMA_YETKILISI">Harcama Yetkilisi (Birim Amiri)</option>
+                <option value="GERCEKLESTIRME_GOREVLISI">Gerçekleştirme Görevlisi</option>
+                <option value="TASINIR_KAYIT_YETKILISI">Taşınır Kayıt Yetkilisi (TKY)</option>
+                <option value="TASINIR_KONTROL_YETKILISI">Taşınır Kontrol Yetkilisi (TKoY)</option>
+              </select>
+            </FormField>
           </div>
-        </div>
 
-        {!isEdit && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              İlk Giriş Parolası (Opsiyonel)
-            </label>
-            <input
-              type="text"
-              id="user-password-input"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Boş bırakılırsa güvenli geçici şifre otomatik üretilir"
-            />
-          </div>
-        )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField label="Bağlı Müdürlük" htmlFor="user-dept-select">
+              <select
+                id="user-dept-select"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/30 focus:outline-none"
+                value={departmentId}
+                onChange={(e) => {
+                  setDepartmentId(Number(e.target.value) || '');
+                  setIsDirty(true);
+                }}
+              >
+                <option value="">Tüm Kurum / Seçimsiz</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
 
-        {isEdit && (
-          <div className="pt-2">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                id="user-isactive-checkbox"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+            <FormField label="İlişkili Personel (Rehber)" htmlFor="user-person-select">
+              <AsyncSearchSelect
+                id="user-person-select"
+                placeholder="Personel Bağlantısı Yok"
+                searchPlaceholder="Personel adı veya sicil no..."
+                value={personnelId}
+                loadOptions={loadPersonnelOptions}
+                onChange={(val) => {
+                  setPersonnelId(val ? Number(val) : '');
+                  setIsDirty(true);
+                }}
               />
-              <span className="text-xs font-semibold text-slate-800">
-                Hesap Aktif (Giriş Yapabilir)
-              </span>
-            </label>
+            </FormField>
           </div>
-        )}
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
-          >
-            Vazgeç
-          </button>
-          <button
-            type="submit"
-            id="btn-save-user"
-            disabled={isSubmitting}
-            className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm flex items-center gap-1.5 disabled:opacity-50"
-          >
-            {isEdit ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-            {isSubmitting ? 'Kaydediliyor...' : isEdit ? 'Değişiklikleri Kaydet' : 'Kullanıcıyı Oluştur'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+          {!isEdit && (
+            <FormField
+              label="İlk Giriş Parolası (Opsiyonel)"
+              htmlFor="user-password-input"
+              hint="Boş bırakılırsa güvenli geçici şifre otomatik üretilir."
+            >
+              <input
+                type="text"
+                id="user-password-input"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/30 focus:outline-none font-mono"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setIsDirty(true);
+                }}
+                placeholder="Boş bırakılırsa güvenli geçici şifre otomatik üretilir"
+              />
+            </FormField>
+          )}
+
+          {isEdit && (
+            <div className="pt-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  id="user-isactive-checkbox"
+                  checked={isActive}
+                  onChange={(e) => {
+                    setIsActive(e.target.checked);
+                    setIsDirty(true);
+                  }}
+                  className="w-4 h-4 text-brand-600 rounded border-slate-300 dark:border-slate-700 focus:ring-brand-500"
+                />
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  Hesap Aktif (Giriş Yapabilir)
+                </span>
+              </label>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <span className="hidden sm:inline text-[11px] text-slate-400">
+              Hızlı kaydet: <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded font-mono">Ctrl+S</kbd>
+            </span>
+            <div className="flex items-center gap-3 ml-auto">
+              <button
+                type="button"
+                onClick={requestClose}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Vazgeç
+              </button>
+              <button
+                type="submit"
+                id="btn-save-user"
+                disabled={isSubmitting}
+                className="px-4 py-2 text-xs font-semibold text-white bg-brand-700 hover:bg-brand-800 rounded-lg shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {isEdit ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                {isSubmitting ? 'Kaydediliyor...' : isEdit ? 'Değişiklikleri Kaydet' : 'Kullanıcıyı Oluştur'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={showDiscardConfirm}
+        onClose={cancelDiscard}
+        onConfirm={confirmDiscard}
+        variant="warning"
+        title="Kaydedilmemiş Değişiklikler Var"
+        description="Kullanıcı formundaki değişiklikler henüz kaydedilmedi. Çıkmak istediğinize emin misiniz?"
+        confirmLabel="Değişiklikleri At ve Kapat"
+        cancelLabel="Düzenlemeye Dön"
+      />
+    </>
   );
 };
 

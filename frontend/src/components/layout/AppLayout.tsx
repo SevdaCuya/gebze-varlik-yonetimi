@@ -144,7 +144,7 @@ export const AppLayout: React.FC = () => {
   ]);
 
   useEffect(() => {
-    const title = titleMap[location.pathname] || 'Gebze EKYS';
+    const title = currentTitle;
     setOpenTabs((prev) => {
       if (prev.some((t) => t.path === location.pathname)) {
         return prev;
@@ -152,7 +152,7 @@ export const AppLayout: React.FC = () => {
       const next = [...prev, { path: location.pathname, title }];
       return next.length > 10 ? next.slice(next.length - 10) : next;
     });
-  }, [location.pathname, titleMap]);
+  }, [location.pathname, currentTitle]);
 
   const handleCloseTab = (pathToClose: string) => {
     setOpenTabs((prev) => {
