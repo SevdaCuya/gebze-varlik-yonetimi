@@ -112,3 +112,22 @@
   - `npx playwright test e2e/a11y-axe.spec.ts` (`vite preview` + `A11Y_MOCK_API=1`): 2/2 test geçti (12/12 görünümde 0 ciddi/kritik ihlal).
   - `.\mvnw.cmd -DskipTests package`: `BUILD SUCCESS` (10.693s).
   - `.\mvnw.cmd test "-Dtest=KvkkMaskerTest,AuditComplianceTest"`: 10/10 geçti (0 hata, 0 atlama).
+- **B8 Commit:** `26780ce`
+
+### B9 — Demo Seeder, 1920×1080 Ekran Görüntüleri, README ve Sabah Raporu
+- **Yapılanlar:**
+  - `src/main/java/tr/gov/gebze/varlik/common/DemoAssetPresentationSeeder.java` (`@Profile("dev")`, idempotent `DEMO-VRK-001`..`012` — 11 yaşam döngüsü durumunun tamamını kapsar) eklendi ve `.\mvnw.cmd test-compile` ile Java 25 hedefinde derlendi.
+  - `frontend/e2e/capture-premium-screenshots.spec.ts` oluşturuldu ve `1920×1080` çözünürlükte `docs/ekran-goruntuleri/` altına 10 adet açık ve koyu tema PNG ekran görüntüsü kaydedildi (`01-login-light.png`..`10-audit-logs-light.png`).
+  - `README.md` güncellendi: `baslat.bat`, `baslat-paket.bat`, `durdur.bat`, Flyway `V1..V33`, `docs/tasarim-sistemi.md` ve güncel test komutları eklendi.
+- **Atlananlar:**
+  - `ATLANDI: Canlı Oracle üzerinde tam backend entegrasyon testi (.\mvnw.cmd test) ve port 8080 canlı E2E koşusu — Docker Desktop kapalı olduğu için DB gerektiren testler ve canlı DB seeder çalışması oturum sonunda doğrulanamadı; Vite preview + E2E_MOCK_API=1 ile doğrulandı.`
+- **Karar Gerekçesi:** Demo verisi yalnızca `dev` profilinde çalışacak ve mevcut varlık kodlarıyla çakışmayacak şekilde idempotent (`DEMO-VRK-001`..`012`) tasarlandı; üretim profili (`prod`) ve mevcut Flyway göçleri (`V1..V33`) değiştirilmedi.
+- **Test Sonucu:**
+  - `npm run lint`: 0 hata (24 önceden gelen uyarı).
+  - `npx tsc --noEmit`: 0 hata.
+  - `npm test -- --run`: 6 test dosyası / 19 test geçti.
+  - `scripts\build-frontend.ps1 -SkipInstall`: başarılı (`src/main/resources/static/` ve `target/classes/static/` eşitlendi).
+  - `.\mvnw.cmd -DskipTests package`: `BUILD SUCCESS` (10.457s).
+  - `.\mvnw.cmd test "-Dtest=KvkkMaskerTest,AuditComplianceTest"`: 10/10 geçti.
+  - `npx playwright test e2e/a11y-axe.spec.ts` (`vite preview` + `A11Y_MOCK_API=1`): 2/2 geçti (12/12 görünüm).
+  - `npx playwright test e2e/capture-premium-screenshots.spec.ts` (`vite preview` + `E2E_MOCK_API=1`): 1/1 geçti (10/10 PNG üretildi).
