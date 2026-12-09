@@ -492,7 +492,7 @@ export const AppLayout: React.FC = () => {
       </a>
 
       {/* Sabit Uygulama Başlık Çubuğu (Tam Genişlik Masaüstü Pencere Çerçevesi) */}
-      <div className="shrink-0 print:hidden">
+      <div className="relative z-[60] shrink-0 print:hidden">
         <TopBar
           onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
           onToggleSidebarCollapse={toggleSidebarCollapse}

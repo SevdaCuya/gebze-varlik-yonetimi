@@ -147,7 +147,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="desktop-titlebar bg-surface border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] h-[calc(42px+env(safe-area-inset-top,0px))] transition-colors duration-150">
+    <header className="desktop-titlebar relative z-[60] bg-surface border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 select-none pt-[env(safe-area-inset-top,0px)] h-[calc(42px+env(safe-area-inset-top,0px))] transition-colors duration-150">
       {/* Sol: Kurumsal Marka, Mobil Menü & Masaüstü Menü Çubuğu */}
       <div className="flex items-center gap-1.5 min-w-0">
         <button

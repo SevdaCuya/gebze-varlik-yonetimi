@@ -445,7 +445,7 @@ export const DesktopMenuBar: React.FC<DesktopMenuBarProps> = ({
                 role="menu"
                 aria-label={menu.label}
                 onKeyDown={(e) => handleMenuKeyDown(e, menu.items)}
-                className="absolute left-0 top-full mt-1 min-w-[240px] bg-surface border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg py-1 z-50 animate-modal-enter"
+                className="absolute left-0 top-full mt-1 min-w-[240px] bg-surface border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg py-1 z-[80] animate-modal-enter"
               >
                 {menu.items.map((item, itemIdx) => {
                   if (item.type === 'separator') {

@@ -44,6 +44,18 @@ test.describe('v3 Masaüstü Pencere Kabuğu ve Etkileşim Doğrulaması', () =>
     await expect(menubar).toBeVisible();
 
     const fileBtn = menubar.locator('[role="menuitem"]', { hasText: 'Dosya' });
+    await fileBtn.click();
+    const fileMenu = page.locator('[role="menu"][aria-label="Dosya"]');
+    await expect(fileMenu).toBeVisible();
+    const fileMenuBox = await fileMenu.boundingBox();
+    expect(fileMenuBox).not.toBeNull();
+    const isTopmostAtLeftEdge = await page.evaluate(({ x, y }) => {
+      const el = document.elementFromPoint(x, y);
+      return Boolean(el && el.closest('[role="menu"][aria-label="Dosya"]'));
+    }, { x: fileMenuBox!.x + 12, y: fileMenuBox!.y + 12 });
+    expect(isTopmostAtLeftEdge, 'Dosya menüsü Sidebar arkasında kalmamalı').toBe(true);
+    await page.keyboard.press('Escape');
+
     await fileBtn.focus();
     await page.keyboard.press('ArrowRight');
     const editBtn = menubar.locator('[role="menuitem"]', { hasText: 'Düzen' });

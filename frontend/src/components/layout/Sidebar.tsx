@@ -247,14 +247,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobil Karartma Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/60 z-40 lg:hidden backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-slate-950/60 z-[65] lg:hidden backdrop-blur-xs transition-opacity"
           onClick={onClose}
         />
       )}
 
       {/* Uygulama Sol Navigasyon Paneli (Daraltılabilir Rail) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-slate-950 text-slate-300 border-r border-slate-800/80 flex flex-col transition-all duration-150 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-[70] lg:z-20 bg-slate-950 text-slate-300 border-r border-slate-800/80 flex flex-col transition-all duration-150 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
           isOpen ? 'translate-x-0 w-[280px] max-w-[85vw] shadow-lg' : '-translate-x-full'
         } ${collapsed ? 'lg:w-[56px]' : 'lg:w-[224px]'}`}
       >
