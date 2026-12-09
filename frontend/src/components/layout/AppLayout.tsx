@@ -200,7 +200,7 @@ export const AppLayout: React.FC = () => {
   });
 
   return (
-    <div className="h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0b1120] text-[#0f172a] dark:text-slate-100">
+    <div className="h-[100dvh] w-screen overflow-hidden flex flex-col bg-canvas text-slate-900 dark:text-slate-100">
       {/* WCAG 2.1 AA Skip Link */}
       <a
         href="#main-content"

@@ -80,7 +80,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   const isLong = valStr.length > 9;
 
   const baseClass =
-    'group w-full text-left bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 px-3.5 py-3 shadow-2xs transition-all';
+    'group w-full text-left bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 px-3.5 py-3 shadow-2xs transition-all';
   const interactiveClass = onClick
     ? 'cursor-pointer hover:border-teal-400/80 dark:hover:border-teal-600/80 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500'
     : 'cursor-default hover:border-slate-300 dark:hover:border-slate-700';
@@ -140,7 +140,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 };
 
 export const StatCardSkeleton: React.FC = () => (
-  <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 px-3.5 py-3 shadow-2xs animate-pulse">
+  <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 px-3.5 py-3 shadow-2xs animate-pulse">
     <div className="flex items-start justify-between gap-3">
       <div className="flex-1 space-y-2">
         <div className="h-3 w-24 bg-slate-200 dark:bg-slate-700 rounded" />

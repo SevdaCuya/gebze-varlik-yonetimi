@@ -303,7 +303,7 @@ export const Modal: React.FC<ModalProps> = ({
         <aside
           aria-label={`Küçültülmüş Pencere: ${title}`}
           style={{ bottom: `${bottomOffsetRem}rem` }}
-          className="fixed right-5 z-[10000] flex items-center gap-3 px-4 py-2.5 bg-white/95 dark:bg-[#111c33]/95 backdrop-blur-md border border-teal-500 shadow-2xl rounded-2xl animate-page-enter text-slate-800 dark:text-slate-100 hover:ring-2 hover:ring-teal-400/50 transition-all duration-200"
+          className="fixed right-5 z-[10000] flex items-center gap-3 px-4 py-2.5 bg-surface/95 backdrop-blur-md border border-teal-500 shadow-2xl rounded-2xl animate-page-enter text-slate-800 dark:text-slate-100 hover:ring-2 hover:ring-teal-400/50 transition-all duration-200"
         >
           <button
             type="button"
@@ -394,7 +394,7 @@ export const Modal: React.FC<ModalProps> = ({
                   transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
                 }
           }
-          className={`relative w-full ${maxWidthClass} text-left bg-white dark:bg-[#111c33] shadow-2xl border-slate-200/90 dark:border-slate-700/80 flex flex-col z-10 select-text overflow-hidden pointer-events-auto ${
+          className={`relative w-full ${maxWidthClass} text-left bg-surface shadow-2xl border-slate-200/90 dark:border-slate-700/80 flex flex-col z-10 select-text overflow-hidden pointer-events-auto ${
             variant === 'drawer'
               ? 'h-full max-h-screen border-l animate-drawer-enter rounded-none'
               : 'rounded-xl border max-h-[min(88vh,740px)] animate-modal-enter'

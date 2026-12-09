@@ -323,7 +323,7 @@ export const AssignmentsView: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-[#111c33] px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
             <FileCheck className="w-5 h-5 text-teal-600" />
@@ -362,22 +362,22 @@ export const AssignmentsView: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-blue-600 shadow-2xs">
+        <div className="p-3.5 bg-surface rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-blue-600 shadow-2xs">
           <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Toplam Zimmet Fişi</div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{kpis.total}</div>
         </div>
-        <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-500 shadow-2xs">
+        <div className="p-3.5 bg-surface rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-500 shadow-2xs">
           <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Aktif Zimmetli</div>
           <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{kpis.active}</div>
         </div>
-        <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-slate-400 shadow-2xs">
+        <div className="p-3.5 bg-surface rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-slate-400 shadow-2xs">
           <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Ambara İade Edilen</div>
           <div className="text-2xl font-bold text-slate-700 dark:text-slate-300 mt-1 tabular-nums">{kpis.returned}</div>
         </div>
       </div>
 
       {/* Filters and Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input

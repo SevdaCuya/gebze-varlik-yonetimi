@@ -179,7 +179,7 @@ export const FleetView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Truck className="w-6 h-6 text-blue-600" />
@@ -259,25 +259,25 @@ export const FleetView: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
+        <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
           <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Filo</div>
           <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total} Araç</div>
         </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
+        <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
           <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wider flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             Görevde (Sahada)
           </div>
           <div className="text-2xl font-bold text-emerald-700 mt-1">{kpis.active}</div>
         </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-500 shadow-xs">
+        <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-sky-500 shadow-xs">
           <div className="text-xs font-semibold text-blue-600 uppercase tracking-wider flex items-center gap-1">
             <Clock className="w-3.5 h-3.5 text-blue-500" />
             Garajda (Beklemede)
           </div>
           <div className="text-2xl font-bold text-blue-700 mt-1">{kpis.garage}</div>
         </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
+        <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
           <div className="text-xs font-semibold text-amber-600 uppercase tracking-wider flex items-center gap-1">
             <Wrench className="w-3.5 h-3.5 text-amber-500" />
             Bakım & Arızada
@@ -286,7 +286,7 @@ export const FleetView: React.FC = () => {
         </div>
         <div
           onClick={() => setStatusFilter(statusFilter === 'EXPIRING' ? 'ALL' : 'EXPIRING')}
-          className={`p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-500 shadow-xs cursor-pointer hover:bg-rose-50/40 transition-colors ${
+          className={`p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-rose-500 shadow-xs cursor-pointer hover:bg-rose-50/40 transition-colors ${
             statusFilter === 'EXPIRING' ? 'ring-2 ring-rose-500' : ''
           }`}
           title="Filtrelemek için tıklayın"
@@ -516,25 +516,25 @@ export const FleetView: React.FC = () => {
         <div className="space-y-5">
           {/* Operations KPI Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Toplam Yakıt Tüketimi</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">
                 {opLogs.reduce((s, o) => s + (o.fuelLiters || 0), 0).toLocaleString('tr-TR')} Lt
               </div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Operasyon / Yakıt / Hasar Tutarı</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">
                 {formatCurrency(opLogs.reduce((s, o) => s + (o.costAmount || 0), 0))}
               </div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Ortalama Lastik Ömrü</div>
               <div className="text-2xl font-bold text-emerald-700 mt-1">
                 %{opLogs.length ? Math.round(opLogs.reduce((s, o) => s + (o.tireLifePercent || 80), 0) / opLogs.length) : 85}
               </div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-teal-600 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">GPS Telemetri Kaydı</div>
               <div className="text-2xl font-bold text-teal-700 mt-1">
                 {opLogs.filter((o) => o.gpsLat && o.gpsLng).length} Konum

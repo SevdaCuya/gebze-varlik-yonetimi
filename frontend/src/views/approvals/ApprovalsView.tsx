@@ -55,7 +55,7 @@ export const ApprovalsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             <ShieldCheck className="w-6 h-6 text-amber-600" />
@@ -78,7 +78,7 @@ export const ApprovalsView: React.FC = () => {
 
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
           <div className="p-3 bg-amber-50 text-amber-600 rounded-xl border border-amber-100">
             <Clock className="w-6 h-6" />
           </div>
@@ -87,7 +87,7 @@ export const ApprovalsView: React.FC = () => {
             <div className="text-2xl font-bold text-amber-900">{pendingCount}</div>
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
           <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl border border-emerald-100">
             <CheckCircle2 className="w-6 h-6" />
           </div>
@@ -96,7 +96,7 @@ export const ApprovalsView: React.FC = () => {
             <div className="text-2xl font-bold text-emerald-900">{approvedCount}</div>
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-4">
           <div className="p-3 bg-rose-50 text-rose-600 rounded-xl border border-rose-100">
             <XCircle className="w-6 h-6" />
           </div>
@@ -108,7 +108,7 @@ export const ApprovalsView: React.FC = () => {
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -136,7 +136,7 @@ export const ApprovalsView: React.FC = () => {
       </div>
 
       {/* Requests Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>

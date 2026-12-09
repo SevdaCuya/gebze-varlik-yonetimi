@@ -25,7 +25,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       role="alert"
       className={`rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 px-6 py-8 text-center flex flex-col items-center justify-center gap-3 ${className}`.trim()}
     >
-      <div className="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-900/50 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400">
+      <div className="w-11 h-11 rounded-xl bg-rose-100 dark:bg-rose-900/50 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400">
         <AlertTriangle className="w-5 h-5" aria-hidden="true" />
       </div>
       <div className="space-y-1 max-w-md">

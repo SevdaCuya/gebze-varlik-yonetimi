@@ -37,7 +37,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMenu }) => {
   return (
     <nav
       aria-label="Mobil Hızlı Menü"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 flex items-center justify-around px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom,0px))] select-none shadow-lg"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 flex items-center justify-around px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom,0px))] select-none shadow-lg"
     >
       {navItems.map((item) => {
         const isActive = location.pathname === item.path;

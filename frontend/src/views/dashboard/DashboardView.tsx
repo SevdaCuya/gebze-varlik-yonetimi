@@ -168,15 +168,15 @@ export const DashboardView: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Gösterge paneli yükleniyor">
-        <div className="h-12 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
+        <div className="h-12 bg-surface rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
             <StatCardSkeleton key={i} />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-72 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
-          <div className="h-72 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
+          <div className="h-72 bg-surface rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
+          <div className="h-72 bg-surface rounded-xl border border-slate-200 dark:border-slate-800 animate-pulse" />
         </div>
       </div>
     );
@@ -222,7 +222,7 @@ export const DashboardView: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Kompakt Uygulama Komut Çubuğu */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2.5">
           <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
             Yönetici Gösterge Paneli

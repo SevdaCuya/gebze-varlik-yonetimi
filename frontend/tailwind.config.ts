@@ -50,6 +50,7 @@ export default {
         canvas: 'var(--bg-canvas)',
         surface: 'var(--bg-surface)',
         elevated: 'var(--bg-elevated)',
+        subtle: 'var(--bg-subtle)',
       },
       fontFamily: {
         sans: [
@@ -63,9 +64,17 @@ export default {
           'sans-serif',
         ],
       },
+      borderRadius: {
+        control: 'var(--radius-control)',
+        card: 'var(--radius-card)',
+        modal: 'var(--radius-modal)',
+      },
       boxShadow: {
         '2xs': 'var(--shadow-2xs)',
         xs: 'var(--shadow-xs)',
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
       },
     },
   },

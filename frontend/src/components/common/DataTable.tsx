@@ -356,7 +356,7 @@ export function DataTable<TData>({
               </button>
 
               {isSavedOpen && (
-                <div className="absolute right-0 mt-1.5 w-72 bg-white dark:bg-[#111c33] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-3 z-40 space-y-2.5 animate-modal-enter">
+                <div className="absolute right-0 mt-1.5 w-72 bg-surface rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-3 z-40 space-y-2.5 animate-modal-enter">
                   <div className="text-[11px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                     <BookmarkPlus className="w-3.5 h-3.5 text-teal-600" />
                     Mevcut Filtreyi Kaydet
@@ -429,7 +429,7 @@ export function DataTable<TData>({
             </button>
 
             {isDensityOpen && (
-              <div className="absolute right-0 mt-1.5 w-36 bg-white dark:bg-[#111c33] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1 z-40 animate-modal-enter">
+              <div className="absolute right-0 mt-1.5 w-36 bg-surface rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1 z-40 animate-modal-enter">
                 {(['comfortable', 'normal', 'compact'] as TableDensity[]).map((mode) => (
                   <button
                     key={mode}
@@ -462,7 +462,7 @@ export function DataTable<TData>({
               </button>
 
               {isColsOpen && (
-                <div className="absolute right-0 mt-1.5 w-56 bg-white dark:bg-[#111c33] rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-2.5 z-40 space-y-1.5 animate-modal-enter">
+                <div className="absolute right-0 mt-1.5 w-56 bg-surface rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-2.5 z-40 space-y-1.5 animate-modal-enter">
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
                     <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                       Görünür Sütunlar
@@ -599,7 +599,7 @@ export function DataTable<TData>({
       )}
 
       {/* Tablo Çerçevesi */}
-      <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+      <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
         {error ? (
           <div className="p-10 text-center space-y-2.5" role="alert">
             <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />

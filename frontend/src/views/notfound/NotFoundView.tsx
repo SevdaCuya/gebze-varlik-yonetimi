@@ -9,7 +9,7 @@ export const NotFoundView: React.FC = () => {
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-6">
-      <div className="w-20 h-20 bg-rose-50 dark:bg-rose-950/50 rounded-2xl flex items-center justify-center text-rose-600 dark:text-rose-400 mb-6 border border-rose-100 dark:border-rose-800 shadow-xs">
+      <div className="w-20 h-20 bg-rose-50 dark:bg-rose-950/50 rounded-xl flex items-center justify-center text-rose-600 dark:text-rose-400 mb-6 border border-rose-100 dark:border-rose-800 shadow-xs">
         <FileQuestion className="w-10 h-10" aria-hidden="true" />
       </div>
 

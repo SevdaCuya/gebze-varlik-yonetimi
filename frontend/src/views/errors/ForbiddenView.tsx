@@ -12,7 +12,7 @@ export const ForbiddenView: React.FC = () => {
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-6">
-      <div className="w-20 h-20 bg-amber-50 dark:bg-amber-950/50 rounded-2xl flex items-center justify-center text-amber-600 dark:text-amber-400 mb-6 border border-amber-200 dark:border-amber-800 shadow-xs">
+      <div className="w-20 h-20 bg-amber-50 dark:bg-amber-950/50 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 mb-6 border border-amber-200 dark:border-amber-800 shadow-xs">
         <ShieldAlert className="w-10 h-10" aria-hidden="true" />
       </div>
 

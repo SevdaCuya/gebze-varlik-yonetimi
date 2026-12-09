@@ -397,7 +397,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Global Komut Paleti"
-        className="relative w-full max-w-2xl bg-white dark:bg-[#111c33] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[72vh] animate-modal-enter z-10"
+        className="relative w-full max-w-2xl bg-surface rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[72vh] animate-modal-enter z-10"
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">

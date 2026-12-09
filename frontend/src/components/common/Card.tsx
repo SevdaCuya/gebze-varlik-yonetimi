@@ -17,7 +17,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden ${className}`.trim()}
+      className={`bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden ${className}`.trim()}
     >
       {(title || action) && (
         <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative z-10">

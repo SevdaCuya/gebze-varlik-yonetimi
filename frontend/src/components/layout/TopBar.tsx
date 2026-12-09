@@ -145,7 +145,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="bg-white dark:bg-[#0f172a] border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2.5 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] transition-all">
+    <header className="bg-surface border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2.5 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] transition-all">
       {/* Sol: Mobil Menü & Dinamik Breadcrumb */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
         <button
@@ -253,7 +253,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {isNotifOpen && (
-            <div className="absolute right-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-[#111c33] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 animate-modal-enter text-left">
+            <div className="absolute right-0 mt-1.5 w-80 sm:w-96 bg-surface rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 animate-modal-enter text-left">
               <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Bell className="w-3.5 h-3.5 text-teal-600" />
@@ -381,7 +381,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             {isUserMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#111c33] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 animate-modal-enter text-left"
+                className="absolute right-0 mt-1.5 w-64 bg-surface rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 animate-modal-enter text-left"
               >
                 <div className="p-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-100 dark:border-slate-800">
                   <div className="text-xs font-bold text-slate-900 dark:text-white truncate">

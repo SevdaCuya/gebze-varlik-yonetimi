@@ -45,7 +45,7 @@ export const DepartmentsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Kurumsal Müdürlükler
@@ -91,7 +91,7 @@ export const DepartmentsView: React.FC = () => {
               <div
                 key={dept.id}
                 onClick={() => setSelectedDept(dept)}
-                className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-blue-300 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
+                className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-teal-600 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-blue-300 transition-all duration-200 cursor-pointer flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">

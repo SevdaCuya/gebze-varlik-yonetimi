@@ -339,7 +339,7 @@ export const PersonnelView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#111c33] px-4 py-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface px-4 py-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
             Personel Yönetimi

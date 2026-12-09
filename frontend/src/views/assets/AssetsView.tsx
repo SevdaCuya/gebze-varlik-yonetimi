@@ -494,7 +494,7 @@ export const AssetsView: React.FC = () => {
   return (
     <div className="space-y-3">
       {/* Compact Application Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
             Demirbaş ve Varlık Envanteri
@@ -548,7 +548,7 @@ export const AssetsView: React.FC = () => {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-2">
+      <div className="bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Global Search */}
           <div className="relative">

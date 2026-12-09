@@ -167,7 +167,7 @@ export const ProcurementView: React.FC = () => {
   return (
     <div className="space-y-3.5">
       {/* Compact App Toolbar & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -238,25 +238,25 @@ export const ProcurementView: React.FC = () => {
         <div className="space-y-3">
           {/* KPI Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-blue-600">
+            <div className="p-3 bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-blue-600">
               <div className="text-[10.5px] font-bold text-slate-500 uppercase">Toplam Tedarik</div>
               <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">
                 {kpis.total} Sipariş
               </div>
             </div>
-            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-amber-500">
+            <div className="p-3 bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-amber-500">
               <div className="text-[10.5px] font-bold text-amber-600 uppercase flex items-center gap-1">
                 <Clock className="w-3 h-3" /> Süreç Devam Eden
               </div>
               <div className="text-xl font-extrabold text-amber-700 mt-0.5 tabular-nums">{kpis.pending}</div>
             </div>
-            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-emerald-500">
+            <div className="p-3 bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-emerald-500">
               <div className="text-[10.5px] font-bold text-emerald-600 uppercase flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Teslim & Muhasebeleşen
               </div>
               <div className="text-xl font-extrabold text-emerald-700 mt-0.5 tabular-nums">{kpis.delivered}</div>
             </div>
-            <div className="p-3 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-indigo-500">
+            <div className="p-3 bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-indigo-500">
               <div className="text-[10.5px] font-bold text-indigo-600 uppercase">Toplam Tedarik Bütçesi</div>
               <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">
                 {formatCurrency(kpis.totalBudget)}
@@ -265,7 +265,7 @@ export const ProcurementView: React.FC = () => {
           </div>
 
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800">
             <div className="relative flex-1 max-w-md">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -303,7 +303,7 @@ export const ProcurementView: React.FC = () => {
           </div>
 
           {/* Orders Table */}
-          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+          <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
             {isLoading ? (
               <div className="p-10 text-center text-slate-500 text-xs">Satın alma siparişleri yükleniyor...</div>
             ) : filteredData.length === 0 ? (
@@ -383,7 +383,7 @@ export const ProcurementView: React.FC = () => {
             {(accounting?.balances || []).map((b) => (
               <div
                 key={b.accountCode}
-                className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-teal-600"
+                className="p-3.5 bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-teal-600"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-extrabold text-teal-700 dark:text-teal-400">
@@ -404,7 +404,7 @@ export const ProcurementView: React.FC = () => {
           </div>
 
           {/* MYS Yevmiye Fişleri Tablosu */}
-          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+          <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
             <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">

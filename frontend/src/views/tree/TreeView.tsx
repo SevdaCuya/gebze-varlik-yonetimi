@@ -114,7 +114,7 @@ export const TreeView: React.FC = () => {
           style={{ paddingLeft: `${depth * 1.25 + 0.5}rem` }}
           className={`flex items-center justify-between py-1.5 pr-2 rounded-lg cursor-pointer text-xs transition-colors ${
             isSelected
-              ? 'bg-[#0f1e36] text-white font-semibold shadow-xs'
+              ? 'bg-brand-900 text-white font-semibold shadow-xs'
               : matchesSearch
               ? 'hover:bg-slate-100 text-slate-700'
               : 'opacity-40 hover:opacity-100 text-slate-500'
@@ -172,7 +172,7 @@ export const TreeView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Üst Başlık & Mod Seçimi */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Kurumsal ve Fiziksel Hiyerarşi Ağacı

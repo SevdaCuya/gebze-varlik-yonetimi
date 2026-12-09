@@ -275,7 +275,7 @@ export const RealEstatesView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Üst Bilgilendirme ve Başlık */}
-      <div className="bg-white dark:bg-[#111c33] p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-surface p-5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -323,7 +323,7 @@ export const RealEstatesView: React.FC = () => {
 
       {/* 4 Özet Kart */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="bg-surface p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Toplam Taşınmaz</span>
             <div className="p-2 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 border border-blue-100">
@@ -336,7 +336,7 @@ export const RealEstatesView: React.FC = () => {
           <p className="text-[11px] text-slate-400 mt-0.5">Arsa, Bina ve Tesisler</p>
         </div>
 
-        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="bg-surface p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">2886 İle Kirada</span>
             <div className="p-2 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-100">
@@ -349,7 +349,7 @@ export const RealEstatesView: React.FC = () => {
           <p className="text-[11px] text-slate-400 mt-0.5">Yıllık Kira: {formatCurrency(totalAnnualRent)}</p>
         </div>
 
-        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="bg-surface p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hizmette / Tahsisli</span>
             <div className="p-2 rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-400 border border-teal-100">
@@ -362,7 +362,7 @@ export const RealEstatesView: React.FC = () => {
           <p className="text-[11px] text-slate-400 mt-0.5">Belediye Birimlerine Tahsisli</p>
         </div>
 
-        <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="bg-surface p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Toplam Değer</span>
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-100">
@@ -377,7 +377,7 @@ export const RealEstatesView: React.FC = () => {
       </div>
 
       {/* Arama ve Filtreleme */}
-      <div className="bg-white dark:bg-[#111c33] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-surface p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -517,7 +517,7 @@ export const RealEstatesView: React.FC = () => {
       </Modal>
 
       {/* Taşınmazlar Listesi Tablosu */}
-      <div className="bg-white dark:bg-[#111c33] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center text-slate-400">Taşınmaz kayıtları yükleniyor...</div>
         ) : items.length === 0 ? (

@@ -26,7 +26,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     <div
       className={`rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 px-6 py-10 text-center flex flex-col items-center justify-center gap-3 ${className}`.trim()}
     >
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
+      <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
         {icon || <Inbox className="w-6 h-6" aria-hidden="true" />}
       </div>
       <div className="space-y-1 max-w-md">

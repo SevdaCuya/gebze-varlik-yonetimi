@@ -164,7 +164,7 @@ export const UrbanCbsView: React.FC = () => {
   return (
     <div className="space-y-3.5">
       {/* Compact Application Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -249,7 +249,7 @@ export const UrbanCbsView: React.FC = () => {
 
           {/* Interactive Gebze CBS Map + Inspector Split */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-            <div className="lg:col-span-2 bg-[#0f172a] rounded-xl border border-slate-800 p-3 relative overflow-hidden shadow-sm">
+            <div className="lg:col-span-2 bg-slate-900 rounded-xl border border-slate-800 p-3 relative overflow-hidden shadow-sm">
               <div className="flex items-center justify-between text-[11px] text-slate-300 mb-2 px-1">
                 <span className="font-bold text-teal-400">
                   GEBZE BELEDİYESİ CBS (COĞRAFİ BİLGİ SİSTEMİ) CANLI KENT VARLIK KATMANI
@@ -257,7 +257,7 @@ export const UrbanCbsView: React.FC = () => {
                 <span className="font-mono text-slate-400">WGS84 • 40.79°N, 29.43°E</span>
               </div>
 
-              <svg viewBox="0 0 800 360" className="w-full h-[310px] rounded-lg bg-[#0b1324] border border-slate-800/90">
+              <svg viewBox="0 0 800 360" className="w-full h-[310px] rounded-lg bg-slate-950 border border-slate-800/90">
                 {/* Coordinate Grid Lines */}
                 {[80, 160, 240, 320, 400, 480, 560, 640, 720].map((gx) => (
                   <line key={`vx-${gx}`} x1={gx} y1={0} x2={gx} y2={360} stroke="#1e293b" strokeWidth="1" strokeDasharray="3 3" />
@@ -330,7 +330,7 @@ export const UrbanCbsView: React.FC = () => {
             </div>
 
             {/* Selected Asset CBS Inspector Card */}
-            <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 flex flex-col justify-between">
+            <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 flex flex-col justify-between">
               {selectedAsset ? (
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between">
@@ -390,7 +390,7 @@ export const UrbanCbsView: React.FC = () => {
           </div>
 
           {/* CBS Assets Table */}
-          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+          <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 font-semibold text-slate-700 dark:text-slate-300">
@@ -437,7 +437,7 @@ export const UrbanCbsView: React.FC = () => {
         </div>
       ) : (
         /* TAB 2: ALO 153 & CİMER VATANDAŞ BİLDİRİMLERİ */
-        <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+        <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 font-semibold text-slate-700 dark:text-slate-300">

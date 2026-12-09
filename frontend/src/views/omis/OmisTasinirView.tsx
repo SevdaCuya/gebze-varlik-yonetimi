@@ -165,7 +165,7 @@ export const OmisTasinirView: React.FC = () => {
   return (
     <div className="space-y-3.5">
       {/* Top OMİS Module Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs print:hidden">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs print:hidden">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'ornek7' as OmisTab, label: 'Örnek-7: Taşınır İstek & Devir', icon: <ArrowRightLeft className="w-3.5 h-3.5" /> },
@@ -219,7 +219,7 @@ export const OmisTasinirView: React.FC = () => {
       {/* TAB 1: ÖRNEK-7 TAŞINIR İSTEK & AMBARLAR ARASI DEVİR */}
       {activeTab === 'ornek7' && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800">
+          <div className="flex items-center justify-between bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               OMİS E-Taşınır İstek Belgeleri (Örnek-7) & Ambarlar Arası Devir Talepleri ({requisitions.length})
             </span>
@@ -241,7 +241,7 @@ export const OmisTasinirView: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+          <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
@@ -345,7 +345,7 @@ export const OmisTasinirView: React.FC = () => {
 
       {/* TAB 2: ÖRNEK-1 TÜKETİM MALZEMELERİ DEFTERİ (150) */}
       {activeTab === 'ornek1' && (
-        <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 space-y-4">
+        <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-900 pb-3">
             <div>
               <div className="text-xs font-bold text-teal-700 uppercase">TAŞINIR MAL YÖNETMELİĞİ — ÖRNEK: 1</div>
@@ -402,7 +402,7 @@ export const OmisTasinirView: React.FC = () => {
 
       {/* TAB 3: ÖRNEK-2 DAYANIKLI TAŞINIRLAR DEFTERİ (253/254/255) */}
       {activeTab === 'ornek2' && (
-        <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 space-y-4">
+        <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-900 pb-3">
             <div>
               <div className="text-xs font-bold text-teal-700 uppercase">TAŞINIR MAL YÖNETMELİĞİ — ÖRNEK: 2</div>
@@ -469,7 +469,7 @@ export const OmisTasinirView: React.FC = () => {
       {/* TAB 4: ÖRNEK-8 ODA / ORTAK ALAN DAYANIKLI TAŞINIRLAR KAPI LİSTESİ (A4) */}
       {activeTab === 'ornek8' && (
         <div className="space-y-3">
-          <div className="bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3 print:hidden">
+          <div className="bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3 print:hidden">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
               Kapı Listesi (Örnek-8) Üretilecek Oda / Ortak Alanı Seçin:
             </span>
@@ -557,7 +557,7 @@ export const OmisTasinirView: React.FC = () => {
       {/* TAB 5: ÖRNEK-14 HARCAMA BİRİMİ TAŞINIR YÖNETİM HESABI CETVELİ (SAYIŞTAY) */}
       {activeTab === 'ornek14' && (
         <div className="space-y-3">
-          <div className="bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3 print:hidden">
+          <div className="bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3 print:hidden">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
               Harcama Birimi Seçimi (Örnek-14 Kesin Hesap Cetveli):
             </span>
@@ -638,7 +638,7 @@ export const OmisTasinirView: React.FC = () => {
       {/* TAB 6: TAŞINIR – MUHASEBE MUTABAKATI & DÖNEMSEL AMORTİSMAN */}
       {activeTab === 'reconciliation' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800 space-y-4">
+          <div className="bg-surface p-5 rounded-xl border border-slate-200/90 dark:border-slate-800 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -713,7 +713,7 @@ export const OmisTasinirView: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+          <div className="bg-surface p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
               Dönemsel Amortisman Tahakkuk Defteri (630.01.07 Borç / 257 Alacak)
             </h3>
@@ -759,7 +759,7 @@ export const OmisTasinirView: React.FC = () => {
             <div className="p-8 bg-white rounded-xl border text-center text-xs text-slate-400">Resmi tutanak verileri yükleniyor...</div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
-              <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+              <div className="bg-surface p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
                 <h3 className="text-xs font-extrabold uppercase text-teal-800 mb-2">
                   Örnek-9: Muayene ve Kabul Komisyonu Tutanakları ({(extraFormsData?.ornek9MuayeneKabul || []).length})
                 </h3>
@@ -789,7 +789,7 @@ export const OmisTasinirView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+              <div className="bg-surface p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
                 <h3 className="text-xs font-extrabold uppercase text-amber-800 mb-2">
                   Örnek-10: Kayıttan Düşme Teklif ve Komisyon Onay Tutanakları ({(extraFormsData?.ornek10KayittanDusme || []).length})
                 </h3>
@@ -819,7 +819,7 @@ export const OmisTasinirView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-[#111c33] p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+              <div className="bg-surface p-5 rounded-xl border border-slate-200/90 dark:border-slate-800">
                 <h3 className="text-xs font-extrabold uppercase text-indigo-800 mb-2">
                   Örnek-11: Ambar ve Birimler Arası Devir-Teslim Hareket Tutanakları ({(extraFormsData?.ornek11DevirTeslim || []).length})
                 </h3>

@@ -142,7 +142,7 @@ export const CategoriesView: React.FC = () => {
   return (
     <div className="space-y-3.5">
       {/* Compact Application Toolbar & Tab Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#111c33] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -189,7 +189,7 @@ export const CategoriesView: React.FC = () => {
               className={`p-2.5 rounded-xl border text-left transition-colors ${
                 tcAccountFilter === ''
                   ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-500 ring-1 ring-teal-500/40'
-                  : 'bg-white dark:bg-[#111c33] border-slate-200/90 dark:border-slate-800 hover:border-slate-300'
+                  : 'bg-surface border-slate-200/90 dark:border-slate-800 hover:border-slate-300'
               }`}
             >
               <div className="text-[10px] font-bold uppercase text-slate-500">Tüm Hesaplar</div>
@@ -212,7 +212,7 @@ export const CategoriesView: React.FC = () => {
                 className={`p-2.5 rounded-xl border text-left transition-colors ${
                   tcAccountFilter === g.accountCode
                     ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-500 ring-1 ring-teal-500/40'
-                    : 'bg-white dark:bg-[#111c33] border-slate-200/90 dark:border-slate-800 hover:border-slate-300'
+                    : 'bg-surface border-slate-200/90 dark:border-slate-800 hover:border-slate-300'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -234,7 +234,7 @@ export const CategoriesView: React.FC = () => {
           </div>
 
           {/* Search & Leaf Filter Bar */}
-          <div className="bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -262,7 +262,7 @@ export const CategoriesView: React.FC = () => {
           </div>
 
           {/* Official Taşınır Codes Table */}
-          <div className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+          <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
@@ -379,7 +379,7 @@ export const CategoriesView: React.FC = () => {
       ) : (
         /* TAB 2: Belediye Ana Kategorileri */
         <div className="space-y-3">
-          <div className="bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Belediye Envanteri Hızlı Kategori Grupları ({filteredCategories.length})
             </span>
@@ -412,7 +412,7 @@ export const CategoriesView: React.FC = () => {
                 <div
                   key={cat.id}
                   onClick={() => setSelectedCat(cat)}
-                  className="bg-white dark:bg-[#111c33] rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-teal-600 p-4 shadow-2xs hover:shadow-md hover:border-teal-300 transition-all cursor-pointer flex flex-col justify-between group"
+                  className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 border-t-4 border-t-teal-600 p-4 shadow-2xs hover:shadow-md hover:border-teal-300 transition-all cursor-pointer flex flex-col justify-between group"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">

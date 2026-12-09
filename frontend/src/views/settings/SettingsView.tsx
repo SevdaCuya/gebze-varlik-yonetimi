@@ -238,7 +238,7 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Settings className="w-6 h-6 text-slate-700" />
@@ -369,7 +369,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* 3. Kurumsal Webhook & Dış Sistem Entegrasyon Katmanı */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-700">
@@ -524,7 +524,7 @@ export const SettingsView: React.FC = () => {
 
       {/* 4. Ulusal Entegrasyon Köprüsü (MERNİS / KBS-TAKBİS / e-Belediye) & Kurumsal Yedekleme */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700">
@@ -589,7 +589,7 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between space-y-4">
+        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700">

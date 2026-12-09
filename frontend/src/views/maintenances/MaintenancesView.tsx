@@ -323,7 +323,7 @@ export const MaintenancesView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Wrench className="w-6 h-6 text-amber-600" />
@@ -425,19 +425,19 @@ export const MaintenancesView: React.FC = () => {
         <div className="space-y-6">
           {/* KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam İş Emri</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total}</div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
               <div className="text-xs font-semibold text-amber-600 uppercase tracking-wider">Açık / Devam Eden</div>
               <div className="text-2xl font-bold text-amber-700 mt-1">{kpis.open}</div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
               <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Tamamlanan Bakımlar</div>
               <div className="text-2xl font-bold text-emerald-700 mt-1">{kpis.completed}</div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-400 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-slate-400 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Harcama</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(kpis.totalCost)}</div>
             </div>
@@ -526,7 +526,7 @@ export const MaintenancesView: React.FC = () => {
       {activeTab === 'costSummary' && (
         <div className="space-y-6">
           {/* Info Card */}
-          <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-950">
+          <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-950">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl shrink-0">
                 <AlertTriangle className="w-5 h-5" />
@@ -678,7 +678,7 @@ export const MaintenancesView: React.FC = () => {
       {activeTab === 'periodicSchedules' && (
         <div className="space-y-6">
           {/* Info Card */}
-          <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950">
+          <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-950">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-blue-100 text-blue-800 rounded-xl shrink-0">
                 <ShieldCheck className="w-5 h-5" />
@@ -705,7 +705,7 @@ export const MaintenancesView: React.FC = () => {
               return (
                 <div
                   key={sch.id}
-                  className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow"
+                  className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
@@ -790,11 +790,11 @@ export const MaintenancesView: React.FC = () => {
       {activeTab === 'slaContracts' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-teal-600 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Aktif SLA Sözleşmesi</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">{slaContracts.length} Firma</div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Ortalama SLA Uyum Oranı</div>
               <div className="text-2xl font-bold text-emerald-700 mt-1">
                 %
@@ -803,7 +803,7 @@ export const MaintenancesView: React.FC = () => {
                   : '98.5'}
               </div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Ort. Duruş Süresi (Downtime)</div>
               <div className="text-2xl font-bold text-amber-700 mt-1">
                 {slaContracts.length
@@ -812,7 +812,7 @@ export const MaintenancesView: React.FC = () => {
                 Saat
               </div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
+            <div className="p-4 bg-white rounded-xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
               <div className="text-xs font-semibold text-slate-500 uppercase">Yıllık SLA Sözleşme Bütçesi</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">
                 {formatCurrency(slaContracts.reduce((s, c) => s + (c.annualCost || 0), 0))}

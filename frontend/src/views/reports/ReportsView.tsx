@@ -333,7 +333,7 @@ export const ReportsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Başlık ve Butonlar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs print:hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Raporlama ve Amortisman Analizi
@@ -890,7 +890,7 @@ export const ReportsView: React.FC = () => {
       {activeTab === 'custom' && (
         <div className="space-y-6">
           {/* Kayıtlı Görünüm Seçici ve Üst Kontrol Çubuğu */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+          <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 <Bookmark className="w-4 h-4 text-teal-600 shrink-0" />
@@ -1009,7 +1009,7 @@ export const ReportsView: React.FC = () => {
           </Card>
 
           {/* Filtreleme Kriterleri */}
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 print:hidden">
+          <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 print:hidden">
             <div className="flex-1 max-w-md">
               <SearchInput
                 value={customSearch}
