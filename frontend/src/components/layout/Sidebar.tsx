@@ -341,7 +341,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {user.fullName}
                   </div>
                   <div className="text-[10px] text-slate-400 truncate leading-tight">
-                    {user.departmentName || roleLabels[role] || role}
+                    {roleLabels[role] || role}
                   </div>
                 </div>
               )}

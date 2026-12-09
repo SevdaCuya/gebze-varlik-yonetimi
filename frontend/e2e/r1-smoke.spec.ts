@@ -123,10 +123,10 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
     await expect(page.locator('aside >> text=Kullanıcılar')).not.toBeVisible();
 
     // İzinli menüler
-    await expect(page.locator('aside >> text=Ana Ekran')).toBeVisible();
-    await expect(page.locator('aside >> text=Personel')).toBeVisible();
-    await expect(page.locator('aside >> text=Varlık Envanteri')).toBeVisible();
-    await expect(page.locator('aside >> text=Zimmet İşlemleri')).toBeVisible();
+    await expect(page.locator('aside nav >> text=Ana Ekran')).toBeVisible();
+    await expect(page.locator('aside nav >> text=Personel')).toBeVisible();
+    await expect(page.locator('aside nav >> text=Varlık Envanteri')).toBeVisible();
+    await expect(page.locator('aside nav >> text=Zimmet İşlemleri')).toBeVisible();
 
     // Doğrudan URL ile yasaklı rotaya erişim testi: /users
     await page.goto('/users');

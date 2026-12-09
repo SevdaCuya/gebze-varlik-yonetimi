@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Lock, AlertCircle, CheckCircle, Check, Circle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
@@ -8,6 +9,7 @@ import { evaluatePasswordRules } from './passwordRules';
 export const ChangePasswordModal: React.FC = () => {
   const { mustChangePassword, setMustChangePassword, refreshSession } = useAuth();
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -54,6 +56,7 @@ export const ChangePasswordModal: React.FC = () => {
       setNewPassword('');
       setConfirmPassword('');
       await refreshSession();
+      await queryClient.invalidateQueries();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Şifre güncellenirken bir hata oluştu.';
       setError(msg);

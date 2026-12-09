@@ -192,11 +192,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       <button
         type="button"
         onClick={onOpenCommandPalette}
-        className="hidden md:flex items-center justify-between gap-3 w-full max-w-sm lg:max-w-md px-3.5 py-1.5 rounded-full bg-subtle hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-300 transition-colors cursor-text"
+        className="hidden md:flex items-center justify-between gap-3 w-full max-w-sm lg:max-w-md px-3.5 py-1.5 rounded-full bg-subtle hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 transition-colors cursor-text"
         title="Global Komut Paleti, Canlı Varlık ve Personel Arama (Ctrl+K)"
       >
         <span className="flex items-center gap-2 truncate">
-          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 shrink-0" />
+          <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
           <span className="truncate">Ara… varlık, personel veya modül</span>
         </span>
         <span className="flex items-center gap-0.5 shrink-0">

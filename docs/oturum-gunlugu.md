@@ -154,3 +154,42 @@
 ## Oturum Kapanışı
 - Tüm B1–B9 bölümleri ve canlı Oracle/8080 doğrulama düzeltmeleri `premium-ui-final` dalında tamamlandı; `main` dalına dokunulmadı ve push yapılmadı.
 - Ayrıntılı Sabah Raporu: [oturum-ozeti.md](oturum-ozeti.md)
+
+---
+
+## C1–C8 Üst Seviye Kurumsal Tasarım Turu (`premium-ui-v2`)
+
+`premium-ui-final` üzerinden açılan `premium-ui-v2` dalında C1–C8 bölümleri sırayla uygulanıp her bölüm ayrı commit olarak kaydedildi (`main` dalı `0272ba9` dokunulmadan bırakıldı, push yapılmadı).
+
+### Yapılan Bölümler ve Commit Listesi
+- **C1 (`a65c739`) — Görsel Denetim ve Token Sertleştirme:** 10 adet v1 ekran görüntüsü ve 29 `*View.tsx` ekranı denetlendi; `index.css` içinde 3 katmanlı yüzey/koyu tema (`#0b0f19` → `#111827` → `#182234` → `#1f2937`), 4px boşluk, 16/20/24 ikon, 8/12/16 radius ve `sm`/`md`/`lg` gölge ölçekleri bağlandı. Tüm keyfi `bg-[#...]` / `text-[#...]` kullanımları temizlendi (`REMAINING_HEX=0`), `docs/tasarim-sistemi.md` içine v2 bölümü eklendi.
+- **C2 (`1f6e8e9`) — Uygulama Kabuğu Cilası:** Ortak `PageHeader` bileşeni 23 ana ekrana yayıldı (mevcut `h1` ve seçiciler korundu). `Sidebar.tsx` (`bg-slate-950`, aktif öğede sol vurgu şeridi, daraltılmış modda kayan tooltip, altta kompakt kullanıcı kartı), `TopBar.tsx` (net 1px kenarlık, hafif breadcrumb, `Ara… Ctrl K` pill tetikleyicisi), `AppLayout.tsx` (`max-w-[1600px] mx-auto`) ve `WorkspaceTabs.tsx` cilalandı.
+- **C3 (`881c877`) — Pano (Dashboard) Hero Seviyesi:** `tr-TR` tarihli karşılama şeridi, ilk ekranda görünür 3 öncelik kartı (`Kritik Uyarılar`, `Bakım ve Onarım`, `Dört Göz Onay Bekleyen`), bağımlılıksız SVG `<MiniSparkline>` ile KPI kartları (`StatCard.tsx`) ve renk körlüğüne uygun Okabe-Ito analitik çubukları + kart tooltip'ler eklendi.
+- **C4 (`f3ff9f9`) — Tablo ve Liste Deneyimi:** `DataTable.tsx` (kaydırmaya duyarlı yapışkan başlık gölgesi, zebra yerine hover satır vurgusu, sağa hizalı `tabular-nums`, 8 satırlı sütun taklidi yükleme iskeleti, yerleşik `EmptyState`/`ErrorState`), `Badge.tsx` sakin dolgu/metin dengesi, `PersonnelView.tsx` tek araç çubuğu birleştirmesi ve `AuditLogsView.tsx` nötr slate dönüşümü yapıldı (`AssetsView` CSV dışa aktarma butonu çiftini önlemek için `PageHeader`'daki `#btn-export-assets-csv` korundu).
+- **C5 (`8fe666d`) — Varlık Detayı ve Formlar:** `AssetDetailView.tsx` (üst sade kimlik kartı + QR, `ArrowLeft`/`ArrowRight`/`Home`/`End` destekli 6 sekme çubuğu, uzun not genişletme, `Hareketler` sekmesinde dikey yaşam döngüsü zaman çizelgesi), iki sütunlu/bölüm başlıklı/yapışkan alt çubuklu formlar (`AssetFormModal`, `PersonnelFormModal`, `AssignmentFormModal`, `UserFormModal`) ve `Modal.tsx` (`rounded-2xl`, `shadow-lg`, `140ms`) güncellendi.
+- **C6 (`600a66c`) — Login ve Marka Anı:** Yerel `frontend/public/favicon.svg` oluşturuldu, `index.html` ve `ThemeContext.tsx` dinamik açık/koyu `theme-color` desteği aldı. `LoginView.tsx` `1366` genişlikte de dengeli iki bölmeli düzene, SVG ızgara desenine ve `role="status"` Caps Lock uyarısına geçirildi (`<h1>Varlık Yönetim Sistemi</h1>` korundu).
+- **C7 (`9c12573`) — Durumlar, Geri Bildirim ve Mikro Detaylar:** Ortak `StateIllustration.tsx` ile `EmptyState`, `ErrorState`, `ConfirmDialog`, `ForbiddenView`, `NotFoundView`, `ServerErrorView` tek SVG diline alındı; `ToastContext.tsx` (`bg-surface border-l-4`, `role="alert"` korundu), `AppLayout.tsx` (`print:hidden`) ve `index.css` (`::selection`, `:focus-visible`, `::placeholder`, `hr`, `kbd`, `@media print`) eklendi.
+
+### C8 Doğrulama, Bulgu Düzeltmeleri ve Otonom Kararlar
+- **Otonom Kararlar:**
+  - Yeni npm paketi eklenmedi (`0` bağımlılık artışı); sparkline, marka amblemi ve durum illüstrasyonları saf yerel SVG ile çözüldü (`default-src 'self'` CSP korundu).
+  - Mevcut E2E seçici sözleşmesi (`#login-username`, `#login-password`, `#asset-query`, `#btn-open-asset-form`, `Varlığı Kaydet`, `Evet, Varlığı Sil`, `Çıkış`, `div[role="alert"]`, `button[data-action=*]`) korundu.
+  - `main` dalına dokunulmadı; yalnızca `premium-ui-v2` dalında çalışıldı.
+- **C8 Sırasında Yakalanıp Düzeltilen Bulgular:**
+  1. `tsc -b` sıkı tip daraltma hataları: `Sidebar.tsx` içinde mevcut olmayan `user.departmentName` alanı kaldırıldı; `AssetDetailView.tsx` içinde `moveActor` tipi `string | undefined` olarak daraltıldı.
+  2. WCAG 2.0 AA kontrast (`@axe-core/playwright` canlı tarama): `TopBar.tsx` arama pill metni `text-slate-600 dark:text-slate-300`, `DashboardView.tsx` grafik lejandı `text-slate-600 dark:text-slate-300` değerine çıkarıldı.
+  3. `r1-smoke.spec.ts` #4 seçici çakışması: `aside >> text=Personel` alt kullanıcı kartındaki `Saha Personeli` metniyle çakıştığı için `aside nav >> text=...` olarak kapsam daraltıldı (silme/gevşetme yok).
+  4. `r1-smoke.spec.ts` #7 yarış koşulu: `DashboardView.tsx` içine `enabled: !mustChangePassword` ve `ChangePasswordModal.tsx` içine `await queryClient.invalidateQueries()` eklendi.
+  5. `r5-production-spa.spec.ts` #2 durum başlık sözleşmesi: `NotFoundView.tsx`, `ForbiddenView.tsx` ve `ServerErrorView.tsx` başlıkları `404 - SAYFA BULUNAMADI`, `403 - ERİŞİM YETKİSİ YOK` ve `500 - SİSTEM HATASI` tireli biçimine geri hizalandı.
+  6. `capture-v2-screenshots.spec.ts`: Login açık/koyu görüntüleri oturum öncesi alınarak `login-light.png` üzerinde yapay `Oturum süreniz doldu` uyarısının çıkması önlendi.
+- **Paket Boyutu Karşılaştırması (`vite build`, B1–B9 Bazına Göre):**
+  - `vendor`: `209.16 kB` (`+0.0%`)
+  - `index.js`: `166.18 kB` (baz `151.93 kB`, `+9.38%` — `%10` sınırının altında)
+  - `index.css`: `102.46 kB` (baz `101.83 kB`, `+0.62%`)
+  - `AssetsView`: `101.58 kB` (baz `102.03 kB`, `-0.44%`)
+- **Canlı `localhost:8080` + Oracle 23ai Doğrulaması:**
+  - `scripts\build-frontend.ps1 -SkipInstall` ve `.\mvnw.cmd -DskipTests package` temiz geçti (`BUILD SUCCESS`).
+  - Canlı `8080` üzerinde Playwright + Axe paketi **23/23 geçti** (`a11y-axe` 2/2, `belediye-kabul-e2e` 5/5, `r1-smoke` 8/8, `r5-production-spa` 7/7, `capture-v2-screenshots` 1/1; `CLEANUP_OK: ASSETS=16460 DEPTS=30 BLDS=12 ROOMS=56`).
+  - `1366x768`, `1920x1080` ve `2560x1440` çözünürlüklerinde 12'şer adet olmak üzere toplam 36 v2 ekran görüntüsü ve [karsilastirma.md](ekran-goruntuleri/v2/karsilastirma.md) üretildi.
+  - Bilinen istisnalar (kapsam dışı legacy): eski sabit `74 kayıt` / eski başlık seçicilerine dayalı `r2-read-views`, `r3a-assets`, `r3b-operations`, `r4-management` E2E dosyaları ve `FREEPDB1` içinde önceden var olan `GBZ-VRK-26715` kaydı nedeniyle `DevSchemaIsolationVerificationTest` (`16460 != 16459`).
+

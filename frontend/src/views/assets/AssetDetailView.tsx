@@ -550,7 +550,12 @@ export const AssetDetailView: React.FC = () => {
                 const moveType = 'typeLabel' in m ? m.typeLabel || m.type : m.movementType;
                 const moveNote = 'note' in m ? m.note : 'notes' in m ? m.notes : undefined;
                 const moveDate = 'timestamp' in m ? m.timestamp : m.movedAt;
-                const moveActor = 'actorName' in m ? m.actorName : 'performedBy' in m ? m.performedBy : undefined;
+                const moveActor =
+                  'actorName' in m && typeof m.actorName === 'string'
+                    ? m.actorName
+                    : 'performedBy' in m && typeof m.performedBy === 'string'
+                    ? m.performedBy
+                    : undefined;
                 return (
                   <li key={m.id} className="pl-5 relative">
                     <span

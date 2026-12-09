@@ -100,3 +100,53 @@ Toplam fark (`main..ffb5b61`): `81 files changed, 7103 insertions(+), 2123 delet
    git checkout main
    git merge --no-ff premium-ui-final
    ```
+
+---
+
+## v2 — Üst Seviye Kurumsal Tasarım Turu (C1–C8, `premium-ui-v2`)
+
+### (a) Yapılanlar (Bölüm Bölüm)
+- **C1 (`a65c739`):** Tüm ekranların v2 görsel denetimi, 3 katmanlı yüzey/koyu tema (`#0b0f19` → `#111827` → `#182234` → `#1f2937`), 4px boşluk, 16/20/24 ikon ve 8/12/16 radius ölçeği, `REMAINING_HEX=0`, [tasarim-sistemi.md](tasarim-sistemi.md) v2 bölümü.
+- **C2 (`1f6e8e9`):** Ortak `PageHeader` (23 görünüm), rafine `Sidebar` (`bg-slate-950`, sol vurgu şeridi, daraltılmış tooltip, kullanıcı kartı), net 1px kenarlıklı `TopBar` + `Ara… Ctrl K` pill tetikleyicisi, `max-w-[1600px]` içerik çerçevesi.
+- **C3 (`881c877`):** `tr-TR` tarihli hero şeridi, ilk ekranda 3 öncelik kartı, bağımlılıksız SVG sparkline KPI kartları, Okabe-Ito renk körlüğü uyumlu grafikler ve tooltip'ler.
+- **C4 (`f3ff9f9`):** `DataTable` kaydırmalı yapışkan başlık gölgesi, hover satır vurgusu, sağa hizalı `tabular-nums`, 8 satırlı iskelet, ortak `StatusBadge`, `PersonnelView` araç çubuğu birleştirmesi ve sakin `AuditLogsView`.
+- **C5 (`8fe666d`):** `AssetDetailView` sade kimlik kartı, klavye erişimli 6 sekme çubuğu, dikey yaşam döngüsü zaman çizelgesi, iki sütunlu/yapışkan alt çubuklu formlar ve `Modal` animasyon/gölge cilası.
+- **C6 (`600a66c`):** İki bölmeli kurumsal `LoginView`, Caps Lock uyarısı, yerel `favicon.svg` ve dinamik açık/koyu `theme-color`.
+- **C7 (`9c12573`):** Ortak `StateIllustration` SVG dili, `EmptyState`/`ErrorState`/`ConfirmDialog`/403/404/500 uyumu, `print:hidden` ve `@media print` yazdırma düzeni, `:focus-visible`/`kbd`/scrollbar cilası.
+- **C8:** `tsc -b` daraltmaları, canlı WCAG AA kontrast ve `must_change_password` yarış düzeltmeleri, 36 adet çoklu çözünürlük ekran görüntüsü, [karsilastirma.md](ekran-goruntuleri/v2/karsilastirma.md) ve rapor güncellemeleri.
+
+### (b) Atlananlar ve Nedenleri
+- Atlanan C1–C8 bölümü yok. Docker (`gebze-varlik-oracle23ai`) açık olduğu için canlı `localhost:8080` üretim paketi üzerinde tam E2E + `@axe-core/playwright` doğrulaması eksiksiz yürütüldü.
+
+### (c) Otonom Kararlar, Bağımlılık ve Paket Boyutu
+- **Yeni bağımlılık:** `0` adet eklendi; CSP `default-src 'self'` tamamen korundu.
+- **Vite üretim paketi (`B1–B9` bazına göre):** `vendor` `209.16 kB` (`+0.0%`), `index.js` `166.18 kB` (`151.93 kB` → `+9.38%`, `%10` sınırının altında), `index.css` `102.46 kB` (`101.83 kB` → `+0.62%`), `AssetsView` `101.58 kB` (`102.03 kB` → `-0.44%`).
+
+### (d) Test Sayıları ve Sonuçları
+- **Frontend statik & birim (`frontend/`):** `npm run lint` (0 hata), `npx tsc --noEmit` ve `tsc -b` (0 hata), `npm test -- --run` (6 dosya / 19 test geçti), `vite build` temiz.
+- **Backend paketleme:** `.\mvnw.cmd -DskipTests package` (`BUILD SUCCESS`).
+- **Canlı `localhost:8080` E2E + Axe:** **23/23 geçti** (`a11y-axe.spec.ts` 2/2, `belediye-kabul-e2e.spec.ts` 5/5, `r1-smoke.spec.ts` 8/8, `r5-production-spa.spec.ts` 7/7, `capture-v2-screenshots.spec.ts` 1/1; `CLEANUP_OK: ASSETS=16460`).
+- **Bilinen istisnalar:** Legacy sabit veriye/eski seçiciye dayanan `r2-read-views`, `r3a-assets`, `r3b-operations`, `r4-management` E2E dosyaları ile `FREEPDB1` içinde önceden mevcut `GBZ-VRK-26715` kaydından etkilenen `DevSchemaIsolationVerificationTest`.
+
+### (e) `premium-ui-v2` Commit Listesi
+- `a65c739` — C1 görsel denetim ve semantik token sertleştirme
+- `1f6e8e9` — C2 uygulama kabuğu, sidebar, topbar ve ortak PageHeader cilası
+- `881c877` — C3 pano karşılama şeridi, sparkline KPI kartları ve analitik cilası
+- `f3ff9f9` — C4 DataTable, araç çubuğu, iskelet satırlar ve StatusBadge cilası
+- `8fe666d` — C5 varlık detay zaman çizelgesi, 2 sütunlu formlar ve modal cilası
+- `600a66c` — C6 iki bölmeli kurumsal giriş ekranı, caps-lock uyarısı ve yerel SVG marka
+- `9c12573` — C7 geri bildirim durumları, yazdırma stilleri ve mikro detaylar
+- C8 doğrulama, 36 çoklu çözünürlük ekran görüntüsü ve v2 raporu (bu oturumdaki kapanış commit'i)
+
+### (f) Ekran Görüntüleri ve Çıktılar
+- Karşılaştırma Raporu: [karsilastirma.md](ekran-goruntuleri/v2/karsilastirma.md)
+- Çoklu Çözünürlük Görüntüleri: `docs/ekran-goruntuleri/v2/1366x768/`, `docs/ekran-goruntuleri/v2/1920x1080/`, `docs/ekran-goruntuleri/v2/2560x1440/` (toplam 36 PNG)
+- Çalışma Günlüğü: [oturum-gunlugu.md](oturum-gunlugu.md)
+
+### (g) Bir sonraki adım önerisi
+```powershell
+.\baslat-paket.bat build
+git log --oneline main..premium-ui-v2
+git checkout main
+git merge --no-ff premium-ui-v2
+```

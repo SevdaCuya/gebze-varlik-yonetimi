@@ -30,7 +30,7 @@ export const ServerErrorView: React.FC<ServerErrorViewProps> = ({
       </div>
 
       <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-semibold bg-subtle text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 mb-3">
-        500 &bull; SİSTEM HATASI
+        500 - SİSTEM HATASI
       </div>
 
       <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-100 tracking-[-0.02em] mb-2">

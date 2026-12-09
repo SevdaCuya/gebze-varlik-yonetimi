@@ -45,7 +45,7 @@ interface PriorityAlertItem {
 
 export const DashboardView: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, mustChangePassword } = useAuth();
   const [deptSearch, setDeptSearch] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const [hoveredLifecycleIdx, setHoveredLifecycleIdx] = useState<number | null>(null);
@@ -65,9 +65,10 @@ export const DashboardView: React.FC = () => {
   const { data: dashboard, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard'],
     queryFn: dashboardService.getSummary,
+    enabled: !mustChangePassword,
   });
 
-  const canViewDataQuality = Boolean(user && user.role !== 'STAFF');
+  const canViewDataQuality = Boolean(user && user.role !== 'STAFF' && !mustChangePassword);
   const { data: dataQuality, isLoading: isLoadingQuality } = useQuery({
     queryKey: ['dashboard-data-quality'],
     queryFn: enterpriseService.getDataQualityReport,
@@ -582,7 +583,7 @@ export const DashboardView: React.FC = () => {
             ) : (
               <>
                 {/* Hafif Yatay Izgara Eksen Özeti */}
-                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 border-b border-dashed border-slate-200 dark:border-slate-800 pb-1">
+                <div className="flex items-center justify-between text-[10px] font-mono font-medium text-slate-600 dark:text-slate-300 border-b border-dashed border-slate-200 dark:border-slate-800 pb-1">
                   <span>YIL / DÖNEM</span>
                   <span>%0 — %50 — %100 YATIRIM PAYI</span>
                 </div>
