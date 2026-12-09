@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { urbanCbsService, UrbanAsset } from '../../services/urbanCbsService';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
 
@@ -162,9 +163,15 @@ export const UrbanCbsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3.5">
-      {/* Compact Application Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+    <div className="space-y-4">
+      <PageHeader
+        title="CBS Harita & Kent Varlıkları (Alo 153)"
+        description="İlçe geneli saha kent mobilyaları, park/aydınlatma altyapısı ve Alo 153 / CİMER arıza kayıtları"
+        icon={<MapPin className="w-5 h-5" />}
+      />
+
+      {/* Tab Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
           <button
             type="button"

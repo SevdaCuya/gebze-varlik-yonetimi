@@ -244,9 +244,9 @@ export const AppLayout: React.FC = () => {
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 overflow-y-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-3.5 pb-24 md:pb-3.5 focus:outline-none"
+            className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 pb-24 md:pb-6 focus:outline-none"
           >
-            <div className="relative w-full">
+            <div className="relative w-full max-w-[1600px] mx-auto">
               {Object.entries(pageCacheRef.current).map(([path, component]) => {
                 const isCurrent = path === location.pathname;
                 return (

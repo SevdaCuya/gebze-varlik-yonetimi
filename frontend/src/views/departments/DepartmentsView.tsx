@@ -9,6 +9,7 @@ import {
 import { hierarchyService } from '../../services/hierarchyService';
 import { assetService } from '../../services/assetService';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { Department, SubUnit } from '../../types/hierarchy';
 
@@ -44,30 +45,25 @@ export const DepartmentsView: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Kurumsal Müdürlükler
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Gebze Belediyesi kurumsal organizasyon şeması, müdürlükler ve alt şeflikler
-          </p>
-        </div>
-
-        <div className="w-full sm:w-72">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Müdürlük, kod veya yönetici ara..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
-            />
+    <div className="space-y-5">
+      <PageHeader
+        title="Kurumsal Müdürlükler"
+        description="Gebze Belediyesi kurumsal organizasyon şeması, müdürlükler ve alt şeflikler"
+        actions={
+          <div className="w-full sm:w-72">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Müdürlük, kod veya yönetici ara..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+              />
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {isLoadingDepts ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

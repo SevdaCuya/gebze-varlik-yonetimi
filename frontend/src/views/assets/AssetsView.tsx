@@ -7,6 +7,7 @@ import { hierarchyService } from '../../services/hierarchyService';
 import { Asset, LIFECYCLE_STATUS_LABELS } from '../../types/asset';
 import { StatusBadge } from '../../components/common/Badge';
 import { DataTable } from '../../components/common/DataTable';
+import { PageHeader } from '../../components/common/PageHeader';
 import type { ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import { useAuth } from '../../hooks/useAuth';
@@ -492,60 +493,59 @@ export const AssetsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3">
-      {/* Compact Application Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
-            Demirbaş ve Varlık Envanteri
-          </h1>
-          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-mono font-bold tabular-nums shrink-0">
+    <div className="space-y-4">
+      <PageHeader
+        title="Demirbaş ve Varlık Envanteri"
+        description="Kayıtlı taşınır, demirbaş ve kurumsal varlık envanteri yönetimi"
+        badge={
+          <span className="px-2 py-0.5 rounded-md bg-subtle text-slate-700 dark:text-slate-300 text-[11px] font-mono font-semibold tabular-nums">
             {total > 10000 ? '10.000+' : total} kayıt
           </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            id="btn-export-assets-csv"
-            data-action="export-assets-csv"
-            onClick={handleExportCsv}
-            className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0"
-            title="Filtrelenmiş varlıkları CSV (Excel) formatında indir"
-          >
-            <Download className="w-3.5 h-3.5 mr-1.5 text-teal-600" />
-            CSV Aktar
-          </button>
-
-          {(user?.role === 'ADMIN' || user?.role === 'DEPT_MANAGER') && (
+        }
+        actions={
+          <>
             <button
               type="button"
-              id="btn-open-bulk-import"
-              data-action="open-bulk-import"
-              onClick={() => setIsBulkImportOpen(true)}
-              className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0"
+              id="btn-export-assets-csv"
+              data-action="export-assets-csv"
+              onClick={handleExportCsv}
+              className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-surface text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-subtle transition-colors shrink-0"
+              title="Filtrelenmiş varlıkları CSV (Excel) formatında indir"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
-              Toplu Excel
+              <Download className="w-3.5 h-3.5 mr-1.5 text-teal-600" />
+              CSV Aktar
             </button>
-          )}
 
-          {canWrite && (
-            <button
-              type="button"
-              id="btn-open-asset-form"
-              onClick={() => {
-                setAssetToEdit(null);
-                setIsFormOpen(true);
-              }}
-              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-2xs transition-colors shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5 mr-1.5" />
-              Yeni Varlık Ekle
-            </button>
-          )}
-        </div>
-      </div>
+            {(user?.role === 'ADMIN' || user?.role === 'DEPT_MANAGER') && (
+              <button
+                type="button"
+                id="btn-open-bulk-import"
+                data-action="open-bulk-import"
+                onClick={() => setIsBulkImportOpen(true)}
+                className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-surface text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-subtle transition-colors shrink-0"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+                Toplu Excel
+              </button>
+            )}
+
+            {canWrite && (
+              <button
+                type="button"
+                id="btn-open-asset-form"
+                onClick={() => {
+                  setAssetToEdit(null);
+                  setIsFormOpen(true);
+                }}
+                className="inline-flex items-center px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                Yeni Varlık Ekle
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Filter Toolbar */}
       <div className="bg-surface p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-2">

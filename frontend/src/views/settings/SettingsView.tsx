@@ -10,6 +10,7 @@ import {
 import { useToast } from '../../hooks/useToast';
 import { useAuth } from '../../hooks/useAuth';
 import { SystemSetting } from '../../types/settings';
+import { PageHeader } from '../../components/common/PageHeader';
 import {
   Settings,
   Shield,
@@ -236,29 +237,24 @@ export const SettingsView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Settings className="w-6 h-6 text-slate-700" />
-            Sistem Ayarları & Kurumsal Yetki Matrisi
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Genel kurumsal parametreler, oturum süreleri, güvenlik kuralları ve rol bazlı erişim denetimi (RBAC).
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isRefetching}
-          className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors self-start sm:self-auto"
-          title="Yenile"
-        >
-          <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Sistem Ayarları & Kurumsal Yetki Matrisi"
+        description="Genel kurumsal parametreler, oturum süreleri, güvenlik kuralları ve rol bazlı erişim denetimi (RBAC)."
+        icon={<Settings className="w-5 h-5" />}
+        actions={
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+            title="Yenile"
+            aria-label="Yenile"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+          </button>
+        }
+      />
 
       {/* Section 1: System Parameters */}
       <div className="space-y-4">

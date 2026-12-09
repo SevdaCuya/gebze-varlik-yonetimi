@@ -24,11 +24,11 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
   if (tabs.length === 0) return null;
 
   return (
-    <div className="h-[34px] bg-subtle border-b border-slate-200/90 dark:border-slate-800 flex items-center justify-between px-2 shrink-0 select-none overflow-hidden">
+    <div className="h-[34px] bg-subtle border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 sm:px-5 shrink-0 select-none overflow-hidden z-20">
       <div
         role="tablist"
         aria-label="Açık çalışma sekmeleri"
-        className="flex items-center gap-0.5 overflow-x-auto no-scrollbar h-full pt-1"
+        className="flex items-center gap-1 overflow-x-auto no-scrollbar h-full pt-1"
       >
         {tabs.map((tab) => {
           const isActive = tab.path === activePath;
@@ -44,9 +44,9 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
                   onClose(tab.path);
                 }
               }}
-              className={`group relative flex items-center gap-2 h-full px-3 text-[11.5px] rounded-t-md cursor-pointer transition-colors max-w-[200px] border-t border-x ${
+              className={`group relative flex items-center gap-2 h-full px-3 text-[11.5px] rounded-t-lg cursor-pointer transition-colors max-w-[200px] border-t border-x ${
                 isActive
-                  ? 'bg-canvas text-slate-900 dark:text-white font-semibold border-slate-200 dark:border-slate-700/90 z-10'
+                  ? 'bg-canvas text-slate-900 dark:text-slate-100 font-semibold border-slate-200 dark:border-slate-800 z-10'
                   : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >

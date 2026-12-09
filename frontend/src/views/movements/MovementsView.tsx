@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { movementService } from '../../services/movementService';
 import { Card } from '../../components/common/Card';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { formatDateTime } from '../../components/common/formatters';
 import { CursorResponse } from '../../types/api';
@@ -57,47 +58,43 @@ export const MovementsView: React.FC = () => {
   const filteredMovements = movements;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Hareketler ve Konum Transferleri
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Demirbaşların zimmet, bakım, transfer, depo ve sonlandırma hareketlerinin denetim günlüğü
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Hareketler ve Konum Transferleri"
+        description="Demirbaşların zimmet, bakım, transfer, depo ve sonlandırma hareketlerinin denetim günlüğü"
+        actions={
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <select
+              aria-label="Hareket türü filtresi"
+              value={typeFilter}
+              onChange={(e) => handleTypeChange(e.target.value)}
+              className="text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+            >
+              <option value="">Tüm Hareket Türleri</option>
+              <option value="ZIMMET_VERME">Zimmet Verme</option>
+              <option value="ZIMMET_IADE">Zimmet İade</option>
+              <option value="TRANSFER">Lokasyon Transferi</option>
+              <option value="BAKIMA_GONDERIM">Bakıma Gönderim</option>
+              <option value="BAKIMDAN_DONUS">Bakımdan Dönüş</option>
+              <option value="DEPOYA_CEKME">Depoya Çekme</option>
+              <option value="HURDAYA_AYIRMA">Hurdaya Ayırma</option>
+            </select>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <select
-            value={typeFilter}
-            onChange={(e) => handleTypeChange(e.target.value)}
-            className="text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
-          >
-            <option value="">Tüm Hareket Türleri</option>
-            <option value="ZIMMET_VERME">Zimmet Verme</option>
-            <option value="ZIMMET_IADE">Zimmet İade</option>
-            <option value="TRANSFER">Lokasyon Transferi</option>
-            <option value="BAKIMA_GONDERIM">Bakıma Gönderim</option>
-            <option value="BAKIMDAN_DONUS">Bakımdan Dönüş</option>
-            <option value="DEPOYA_CEKME">Depoya Çekme</option>
-            <option value="HURDAYA_AYIRMA">Hurdaya Ayırma</option>
-          </select>
-
-          <div className="w-full sm:w-64">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Varlık kodu, isim, konum ara..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
-              />
+            <div className="w-full sm:w-64">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Varlık kodu, isim, konum ara..."
+                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <Card
         title={`Varlık Hareket Kayıtları (${filteredMovements.length})`}

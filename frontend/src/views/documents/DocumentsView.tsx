@@ -10,6 +10,7 @@ import {
 import { documentService } from '../../services/documentService';
 import { useToast } from '../../hooks/useToast';
 import { Card } from '../../components/common/Card';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { formatDate } from '../../components/common/formatters';
 import { AssetDocument } from '../../types/document';
@@ -103,41 +104,36 @@ export const DocumentsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Belge ve Evrak Arşivi
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Fatura, garanti belgesi, tapu kaydı, zimmet tutanakları ve fotoğrafların dijital arşiv yönetimi
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Belge ve Evrak Arşivi"
+        description="Fatura, garanti belgesi, tapu kaydı, zimmet tutanakları ve fotoğrafların dijital arşiv yönetimi"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setIsUploadOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition-colors"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Yeni Belge / Fotoğraf Yükle
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              resetForm();
-              setIsUploadOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            Yeni Belge / Fotoğraf Yükle
-          </button>
-
-          <select
-            value={docTypeFilter}
-            onChange={(e) => setDocTypeFilter(e.target.value)}
-            className="text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
-          >
-            <option value="">Tüm Belge Türleri</option>
-            <option value="Fatura">Fatura</option>
-            <option value="Garanti Belgesi">Garanti Belgesi</option>
-            <option value="Tapu Belgesi">Tapu Belgesi</option>
-            <option value="Varlık Fotoğrafı">Varlık Fotoğrafı</option>
-            <option value="Zimmet Tutanağı">Zimmet Tutanağı</option>
+            <select
+              aria-label="Belge türü filtresi"
+              value={docTypeFilter}
+              onChange={(e) => setDocTypeFilter(e.target.value)}
+              className="text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+            >
+              <option value="">Tüm Belge Türleri</option>
+              <option value="Fatura">Fatura</option>
+              <option value="Garanti Belgesi">Garanti Belgesi</option>
+              <option value="Tapu Belgesi">Tapu Belgesi</option>
+              <option value="Varlık Fotoğrafı">Varlık Fotoğrafı</option>
+              <option value="Zimmet Tutanağı">Zimmet Tutanağı</option>
             <option value="Bakım & Onarım Raporu">Bakım & Onarım Raporu</option>
             <option value="Teknik Şartname">Teknik Şartname</option>
             <option value="TİF Belgesi">TİF Belgesi</option>
@@ -145,18 +141,19 @@ export const DocumentsView: React.FC = () => {
 
           <div className="w-full sm:w-60">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Evrak no, başlık ara..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30"
               />
             </div>
           </div>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       <Card
         title={`Kayıtlı Dijital Evraklar (${filteredDocuments.length})`}

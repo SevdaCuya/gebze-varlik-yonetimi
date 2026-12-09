@@ -17,6 +17,7 @@ import { hierarchyService } from '../../services/hierarchyService';
 import { assetService } from '../../services/assetService';
 import { tasinirCodeService } from '../../services/tasinirCodeService';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { AssetCategory } from '../../types/hierarchy';
 import { useAuth } from '../../hooks/useAuth';
@@ -140,9 +141,15 @@ export const CategoriesView: React.FC = () => {
   const tcTotalPages = tcPageData?.totalPages || 0;
 
   return (
-    <div className="space-y-3.5">
-      {/* Compact Application Toolbar & Tab Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+    <div className="space-y-4">
+      <PageHeader
+        title="Kategoriler & Resmi Taşınır Kod Rehberi"
+        description="Hazine ve Maliye Bakanlığı Güncel TMY Kod Rehberi (150 / 253 / 254 / 255) ve belediye demirbaş sınıflandırmaları"
+        icon={<BookOpen className="w-5 h-5" />}
+      />
+
+      {/* Tab Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
           <button
             type="button"

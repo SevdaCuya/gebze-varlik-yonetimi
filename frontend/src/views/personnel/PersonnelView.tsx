@@ -20,6 +20,7 @@ import { assignmentService } from '../../services/assignmentService';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { DataTable } from '../../components/common/DataTable';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
@@ -339,18 +340,11 @@ export const PersonnelView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface px-4 py-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Personel Yönetimi
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Gebze Belediyesi çalışanları, birim dağılımları ve zimmet takip listesi ({total} kişi)
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          {canManage && (
+      <PageHeader
+        title="Personel Yönetimi"
+        description={`Gebze Belediyesi çalışanları, birim dağılımları ve zimmet takip listesi (${total} kişi)`}
+        actions={
+          canManage ? (
             <>
               <button
                 type="button"
@@ -359,7 +353,7 @@ export const PersonnelView: React.FC = () => {
                   setPersonnelToEdit(null);
                   setIsFormOpen(true);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 shadow-xs transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 transition-colors shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 Yeni Personel Ekle
@@ -369,13 +363,17 @@ export const PersonnelView: React.FC = () => {
                 type="button"
                 id="btn-open-personnel-import"
                 onClick={() => setIsImportOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 shadow-xs transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-brand-900 text-white text-xs font-semibold hover:bg-brand-800 transition-colors shrink-0"
               >
                 <FileSpreadsheet className="w-4 h-4 text-teal-400" />
                 Toplu İçe Aktar (Excel)
               </button>
             </>
-          )}
+          ) : undefined
+        }
+      />
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 bg-surface px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
 
           <select
             aria-label="Müdürlük filtresi"
@@ -404,7 +402,6 @@ export const PersonnelView: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
 
       {/* Ortak DataTable */}
       <DataTable<Personnel>

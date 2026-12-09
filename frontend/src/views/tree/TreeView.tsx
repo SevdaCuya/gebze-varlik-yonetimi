@@ -15,6 +15,7 @@ import {
 import { hierarchyService } from '../../services/hierarchyService';
 import { assetService } from '../../services/assetService';
 import { Card } from '../../components/common/Card';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { QRCodeSvg } from '../../components/common/QRCodeSvg';
 import { HierarchyTreeNode } from '../../types/hierarchy';
@@ -170,52 +171,45 @@ export const TreeView: React.FC = () => {
   const displayedAssets = roomId != null ? roomAssets : deptId != null ? deptAssets : [];
 
   return (
-    <div className="space-y-6">
-      {/* Üst Başlık & Mod Seçimi */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Kurumsal ve Fiziksel Hiyerarşi Ağacı
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Yerleşke, bina, kat, oda veya kurumsal müdürlük hiyerarşisi üzerinden interaktif gezinti
-          </p>
-        </div>
-
-        {/* Mod Butonları */}
-        <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
-          <button
-            type="button"
-            onClick={() => {
-              setTreeMode('physical');
-              setSelectedNode(null);
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              treeMode === 'physical'
-                ? 'bg-white text-gebze-navy shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Building className="w-3.5 h-3.5" />
-            Fiziksel Yerleşke Ağacı
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTreeMode('corporate');
-              setSelectedNode(null);
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              treeMode === 'corporate'
-                ? 'bg-white text-gebze-navy shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            Kurumsal Müdürlük Ağacı
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Kurumsal ve Fiziksel Hiyerarşi Ağacı"
+        description="Yerleşke, bina, kat, oda veya kurumsal müdürlük hiyerarşisi üzerinden interaktif gezinti"
+        actions={
+          <div className="inline-flex rounded-lg bg-subtle p-1 border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => {
+                setTreeMode('physical');
+                setSelectedNode(null);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                treeMode === 'physical'
+                  ? 'bg-surface text-slate-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Building className="w-3.5 h-3.5" />
+              Fiziksel Yerleşke Ağacı
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTreeMode('corporate');
+                setSelectedNode(null);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                treeMode === 'corporate'
+                  ? 'bg-surface text-slate-900 dark:text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              Kurumsal Müdürlük Ağacı
+            </button>
+          </div>
+        }
+      />
 
       {/* İki Panelli Düzen: Sol Ağaç, Sağ Detay & Demirbaşlar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

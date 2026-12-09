@@ -8,6 +8,7 @@ import { StockItemCreateModal } from './StockItemCreateModal';
 import { TifVoucherModal } from './TifVoucherModal';
 import { useAuth } from '../../hooks/useAuth';
 import { formatCurrency } from '../../components/common/formatters';
+import { PageHeader } from '../../components/common/PageHeader';
 import {
   Boxes,
   Search,
@@ -113,57 +114,52 @@ export const StockView: React.FC = () => {
   }, [stockItems, warehouseFilter, categoryFilter, statusFilter, searchQuery]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Boxes className="w-6 h-6 text-teal-600" />
-            Depo ve Sarf Malzeme Stok Yönetimi
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Belediye ambarları, sarf malzeme stokları, asgari kritik eşikler ve birim tahsis hareketleri.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Depo ve Sarf Malzeme Stok Yönetimi"
+        description="Belediye ambarları, sarf malzeme stokları, asgari kritik eşikler ve birim tahsis hareketleri."
+        icon={<Boxes className="w-5 h-5" />}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefetchingItems}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              title="Yenile"
+              aria-label="Yenile"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefetchingItems ? 'animate-spin' : ''}`} />
+            </button>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefetchingItems}
-            className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors"
-            title="Yenile"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefetchingItems ? 'animate-spin' : ''}`} />
-          </button>
-
-          {canWrite && (
-            <>
-              <button
-                type="button"
-                data-action="new-stock-item"
-                onClick={() => setIsCreateModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-xs transition-all hover:shadow"
-              >
-                <Plus className="w-4 h-4 text-teal-600" />
-                Yeni Stok Kartı
-              </button>
-              <button
-                type="button"
-                data-action="new-stock-tx"
-                onClick={() => {
-                  setPreselectedItem(null);
-                  setIsTxModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-xs transition-all hover:shadow"
-              >
-                <Plus className="w-4 h-4" />
-                Stok Hareketi Yap
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+            {canWrite && (
+              <>
+                <button
+                  type="button"
+                  data-action="new-stock-item"
+                  onClick={() => setIsCreateModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-surface hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+                >
+                  <Plus className="w-4 h-4 text-teal-600" />
+                  Yeni Stok Kartı
+                </button>
+                <button
+                  type="button"
+                  data-action="new-stock-tx"
+                  onClick={() => {
+                    setPreselectedItem(null);
+                    setIsTxModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  Stok Hareketi Yap
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

@@ -15,11 +15,8 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import {
-  reportService,
-  SavedReportView,
-  CustomReportResult,
-} from '../../services/reportService';
+import { reportService, SavedReportView, CustomReportResult } from '../../services/reportService';
+import { PageHeader } from '../../components/common/PageHeader';
 import { hierarchyService } from '../../services/hierarchyService';
 import { enterpriseService } from '../../services/enterpriseService';
 import { useToast } from '../../hooks/useToast';
@@ -331,39 +328,34 @@ export const ReportsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Başlık ve Butonlar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Raporlama ve Amortisman Analizi
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Resmi Taşınır Mal Yönetmeliği Form 13 Sayım Cetveli, Amortisman Defteri ve Terkin Raporları
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 transition-all shadow-xs"
-            title="Excel uyumlu UTF-8 CSV İndir"
-          >
-            <Download className="w-4 h-4" />
-            CSV Olarak İndir
-          </button>
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition-all shadow-xs"
-            title="Resmi Şablonda Yazdır veya PDF Kaydet"
-          >
-            <Printer className="w-4 h-4" />
-            Yazdır / PDF
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        className="print:hidden"
+        title="Raporlama ve Amortisman Analizi"
+        description="Resmi Taşınır Mal Yönetmeliği Form 13 Sayım Cetveli, Amortisman Defteri ve Terkin Raporları"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors"
+              title="Excel uyumlu UTF-8 CSV İndir"
+            >
+              <Download className="w-4 h-4" />
+              CSV Olarak İndir
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-900 dark:hover:bg-slate-600 transition-colors"
+              title="Resmi Şablonda Yazdır veya PDF Kaydet"
+            >
+              <Printer className="w-4 h-4" />
+              Yazdır / PDF
+            </button>
+          </>
+        }
+      />
 
       {/* Rapor Sekmeleri */}
       <div className="border-b border-slate-200 flex items-center gap-2 print:hidden">

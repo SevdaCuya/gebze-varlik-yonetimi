@@ -18,6 +18,7 @@ import {
 import { omisService } from '../../services/omisService';
 import { hierarchyService } from '../../services/hierarchyService';
 import { tasinirCodeService } from '../../services/tasinirCodeService';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { QRCodeSvg } from '../../components/common/QRCodeSvg';
 import { AsyncSearchSelect, AsyncSearchSelectItem } from '../../components/common/AsyncSearchSelect';
@@ -163,9 +164,40 @@ export const OmisTasinirView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
+      <PageHeader
+        className="print:hidden"
+        title="OMİS E-Taşınır & Resmi Defter Yönetimi"
+        description="Örnek-1, Örnek-2, Örnek-7, Örnek-8, Örnek-14 defter ve taşınır–muhasebe mutabakat belgeleri"
+        icon={<ClipboardList className="w-5 h-5" />}
+        actions={
+          <>
+            {activeTab === 'ornek7' && canWrite && (
+              <button
+                type="button"
+                onClick={() => setIsNewReqOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Yeni İstek / Devir Belgesi
+              </button>
+            )}
+            {activeTab !== 'ornek7' && (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 text-teal-400" />
+                Resmi Belge Yazdır (A4)
+              </button>
+            )}
+          </>
+        }
+      />
+
       {/* Top OMİS Module Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs print:hidden">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 print:hidden">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'ornek7' as OmisTab, label: 'Örnek-7: Taşınır İstek & Devir', icon: <ArrowRightLeft className="w-3.5 h-3.5" /> },
@@ -180,39 +212,16 @@ export const OmisTasinirView: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-teal-600 text-white shadow-2xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                  ? 'bg-teal-600 text-white'
+                  : 'bg-subtle text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               {tab.icon}
               <span>{tab.label}</span>
             </button>
           ))}
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {activeTab === 'ornek7' && canWrite && (
-            <button
-              type="button"
-              onClick={() => setIsNewReqOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Yeni İstek / Devir Belgesi
-            </button>
-          )}
-          {activeTab !== 'ornek7' && (
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold"
-            >
-              <Printer className="w-3.5 h-3.5 text-teal-400" />
-              Resmi Belge Yazdır (A4)
-            </button>
-          )}
         </div>
       </div>
 

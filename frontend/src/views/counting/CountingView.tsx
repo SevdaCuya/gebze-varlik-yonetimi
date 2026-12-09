@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { enterpriseService } from '../../services/enterpriseService';
+import { PageHeader } from '../../components/common/PageHeader';
 import { CountingScanModal } from './CountingScanModal';
 import { AuditReportModal } from './AuditReportModal';
 import { useAuth } from '../../hooks/useAuth';
@@ -107,40 +108,34 @@ export const CountingView: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <ClipboardCheck className="w-6 h-6 text-emerald-600" />
-            Fiziksel Sayım, Barkod Okuma ve Mutabakat
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Yıl sonu ve periyodik sayım seansları, barkod/QR eşleşmeleri ve ambar mutabakat takip sistemi.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefetchingAudits}
-            className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors"
-            title="Yenile"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefetchingAudits ? 'animate-spin' : ''}`} />
-          </button>
-
-          {activeAudit && (
+    <div className="space-y-5">
+      <PageHeader
+        title="Fiziksel Sayım, Barkod Okuma ve Mutabakat"
+        description="Yıl sonu ve periyodik sayım seansları, barkod/QR eşleşmeleri ve ambar mutabakat takip sistemi."
+        icon={<ClipboardCheck className="w-5 h-5" />}
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setIsReportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-xs transition-colors"
+              onClick={handleRefresh}
+              disabled={isRefetchingAudits}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              title="Yenile"
+              aria-label="Yenile"
             >
-              <Printer className="w-4 h-4 text-emerald-600" />
-              Sayım Cetveli (A4)
+              <RefreshCw className={`w-4 h-4 ${isRefetchingAudits ? 'animate-spin' : ''}`} />
             </button>
-          )}
+
+            {activeAudit && (
+              <button
+                type="button"
+                onClick={() => setIsReportModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-surface hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              >
+                <Printer className="w-4 h-4 text-emerald-600" />
+                Sayım Cetveli (A4)
+              </button>
+            )}
 
           {canWrite && activeAudit && activeAudit.status !== 'TAMAMLANDI' && (
             <button
@@ -151,7 +146,7 @@ export const CountingView: React.FC = () => {
                 }
               }}
               disabled={completeMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 rounded-lg transition-colors"
             >
               <Lock className="w-4 h-4" />
               Sayımı Tamamla & Kilitle
@@ -164,14 +159,15 @@ export const CountingView: React.FC = () => {
               id="btn-open-audit-scan"
               data-action="new-audit-scan"
               onClick={() => setIsScanModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-all hover:shadow"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors"
             >
               <ScanLine className="w-4 h-4" />
               Barkod / QR Okut
             </button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Session Selector Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

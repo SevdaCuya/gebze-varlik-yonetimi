@@ -16,6 +16,7 @@ import { UserFormModal } from './UserFormModal';
 import { ResetPasswordModal } from './ResetPasswordModal';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
+import { PageHeader } from '../../components/common/PageHeader';
 import {
   Users,
   Search,
@@ -285,45 +286,40 @@ export const UsersView: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-blue-600" />
-            Kullanıcı Hesap Yönetimi ve Güvenlik
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Sistem kullanıcıları, rol atamaları, şifre sıfırlama ve hesap erişim kısıtlamaları (Sadece ADMIN).
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Kullanıcı Hesap Yönetimi ve Güvenlik"
+        description="Sistem kullanıcıları, rol atamaları, şifre sıfırlama ve hesap erişim kısıtlamaları (Sadece ADMIN)."
+        icon={<Users className="w-5 h-5" />}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isRefetching}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              title="Yenile"
+              aria-label="Yenile"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+            </button>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isRefetching}
-            className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors"
-            title="Yenile"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-          </button>
-
-          <button
-            type="button"
-            id="btn-open-user-form"
-            data-action="new-user"
-            onClick={() => {
-              setUserToEdit(null);
-              setIsFormOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-all hover:shadow"
-          >
-            <Plus className="w-4 h-4" />
-            Yeni Kullanıcı Ekle
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              id="btn-open-user-form"
+              data-action="new-user"
+              onClick={() => {
+                setUserToEdit(null);
+                setIsFormOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Yeni Kullanıcı Ekle
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

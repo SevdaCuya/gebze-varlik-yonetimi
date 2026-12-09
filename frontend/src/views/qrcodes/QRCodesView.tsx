@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { assetService } from '../../services/assetService';
 import { Card } from '../../components/common/Card';
+import { PageHeader } from '../../components/common/PageHeader';
 import { QRCodeSvg } from '../../components/common/QRCodeSvg';
 import { AssetDetailResponse } from '../../types/asset';
 
@@ -76,61 +77,56 @@ export const QRCodesView: React.FC = () => {
   const activeAsset = assetDetail?.asset || firstFoundAsset;
 
   return (
-    <div className="space-y-6">
-      {/* Header and Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <QrCode className="w-6 h-6 text-blue-600" />
-            QR Kod ve Toplu Etiket Baskı Yönetimi
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Taşınır demirbaş barkod/QR kod sorgulama, şablon seçimi (A4 3x8, A4 2x7, Termal) ve toplu yazdırma
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        className="print:hidden"
+        title="QR Kod ve Toplu Etiket Baskı Yönetimi"
+        description="Taşınır demirbaş barkod/QR kod sorgulama, şablon seçimi (A4 3x8, A4 2x7, Termal) ve toplu yazdırma"
+        icon={<QrCode className="w-5 h-5" />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Template Selector */}
+            <div className="flex items-center gap-1 bg-subtle p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setSelectedTemplate('A4_3x8')}
+                className={`px-2.5 py-1 rounded-md transition-colors ${
+                  selectedTemplate === 'A4_3x8' ? 'bg-surface text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                A4 3x8 (70x37mm)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedTemplate('A4_2x7')}
+                className={`px-2.5 py-1 rounded-md transition-colors ${
+                  selectedTemplate === 'A4_2x7' ? 'bg-surface text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                A4 2x7 (99x38mm)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedTemplate('THERMAL_50x30')}
+                className={`px-2.5 py-1 rounded-md transition-colors ${
+                  selectedTemplate === 'THERMAL_50x30' ? 'bg-surface text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Termal (50x30mm)
+              </button>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Template Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
             <button
               type="button"
-              onClick={() => setSelectedTemplate('A4_3x8')}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors ${
-                selectedTemplate === 'A4_3x8' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600'
-              }`}
+              onClick={handlePrint}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white transition-colors"
             >
-              A4 3x8 (70x37mm)
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedTemplate('A4_2x7')}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors ${
-                selectedTemplate === 'A4_2x7' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              A4 2x7 (99x38mm)
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedTemplate('THERMAL_50x30')}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors ${
-                selectedTemplate === 'THERMAL_50x30' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Termal (50x30mm)
+              <Printer className="w-4 h-4" />
+              {selectedIds.length > 0 ? `Seçilenleri Yazdır (${selectedIds.length})` : 'Tümünü Yazdır'}
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors"
-          >
-            <Printer className="w-4 h-4" />
-            {selectedIds.length > 0 ? `Seçilenleri Yazdır (${selectedIds.length})` : 'Tümünü Yazdır'}
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* 1. Hızlı QR / Barkod Sorgulama Alanı */}
       <Card

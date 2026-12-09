@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { enterpriseService } from '../../services/enterpriseService';
 import { AuditDiffViewer } from '../../components/common/AuditDiffViewer';
+import { PageHeader } from '../../components/common/PageHeader';
 import {
   ShieldCheck,
   Search,
@@ -108,29 +109,24 @@ export const AuditLogsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-purple-600" />
-            Sistem Denetim ve Güvenlik Olay Günlüğü
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Kullanıcı oturumları, başarısız giriş denemeleri, yetkisiz erişim teşebbüsleri ve kurumsal veri değişiklikleri.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isRefetching}
-          className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors self-start sm:self-auto"
-          title="Yenile"
-        >
-          <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Sistem Denetim ve Güvenlik Olay Günlüğü"
+        description="Kullanıcı oturumları, başarısız giriş denemeleri, yetkisiz erişim teşebbüsleri ve kurumsal veri değişiklikleri."
+        icon={<ShieldCheck className="w-5 h-5" />}
+        actions={
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+            title="Yenile"
+            aria-label="Yenile"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+          </button>
+        }
+      />
 
       {/* Information Banner (Gerçek Veri Gösterimi) */}
       <div className="p-4 bg-purple-50/50 border border-purple-100 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-purple-900">

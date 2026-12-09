@@ -145,9 +145,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="bg-surface border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2.5 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] transition-all">
+    <header className="bg-surface border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] transition-colors duration-150">
       {/* Sol: Mobil Menü & Dinamik Breadcrumb */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -176,7 +176,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </button>
                 ) : (
                   <span
-                    className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate"
+                    className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 tracking-tight truncate"
                     aria-current={isLast ? 'page' : undefined}
                   >
                     {crumb.label}
@@ -192,16 +192,21 @@ export const TopBar: React.FC<TopBarProps> = ({
       <button
         type="button"
         onClick={onOpenCommandPalette}
-        className="hidden md:flex items-center justify-between gap-3 w-full max-w-md px-3 py-1.5 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 transition-colors cursor-text"
+        className="hidden md:flex items-center justify-between gap-3 w-full max-w-sm lg:max-w-md px-3.5 py-1.5 rounded-full bg-subtle hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-300 transition-colors cursor-text"
         title="Global Komut Paleti, Canlı Varlık ve Personel Arama (Ctrl+K)"
       >
         <span className="flex items-center gap-2 truncate">
-          <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-          <span className="truncate">Modül, varlık kodu, personel veya komut ara...</span>
+          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 shrink-0" />
+          <span className="truncate">Ara… varlık, personel veya modül</span>
         </span>
-        <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded shadow-2xs shrink-0">
-          Ctrl+K
-        </kbd>
+        <span className="flex items-center gap-0.5 shrink-0">
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-medium bg-surface text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded">
+            Ctrl
+          </kbd>
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-medium bg-surface text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded">
+            K
+          </kbd>
+        </span>
       </button>
 
       {/* Sağ: Hızlı Ekle, Arama, Bildirimler, Kısayollar, Tema, Kullanıcı Menüsü & Çıkış */}

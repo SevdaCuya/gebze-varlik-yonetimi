@@ -10,6 +10,7 @@ import { MaintenanceWorkOrderModal } from './MaintenanceWorkOrderModal';
 import { CreateApprovalModal } from '../approvals/CreateApprovalModal';
 import { useAuth } from '../../hooks/useAuth';
 import { DataTable } from '../../components/common/DataTable';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
@@ -321,46 +322,41 @@ export const MaintenancesView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Wrench className="w-6 h-6 text-amber-600" />
-            Bakım, Onarım ve Teknik Servis Yönetimi
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            İş emirleri takibi, kümülatif bakım maliyet birikimi, %50+ eşikli hurda adaylığı tespiti ve periyodik sözleşmeler.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              refetch();
-              if (activeTab === 'costSummary') refetchCosts();
-            }}
-            disabled={isRefetching}
-            className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors"
-            title="Yenile"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-          </button>
-
-          {canWrite && (
+    <div className="space-y-5">
+      <PageHeader
+        title="Bakım, Onarım ve Teknik Servis Yönetimi"
+        description="İş emirleri takibi, kümülatif bakım maliyet birikimi, %50+ eşikli hurda adaylığı tespiti ve periyodik sözleşmeler."
+        icon={<Wrench className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
+        actions={
+          <>
             <button
               type="button"
-              data-action="new-maintenance"
-              onClick={() => setIsFormOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs transition-all hover:shadow"
+              onClick={() => {
+                refetch();
+                if (activeTab === 'costSummary') refetchCosts();
+              }}
+              disabled={isRefetching}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              title="Yenile"
+              aria-label="Yenile"
             >
-              <Plus className="w-4 h-4" />
-              Yeni Bakım Talebi Aç
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
             </button>
-          )}
-        </div>
-      </div>
+
+            {canWrite && (
+              <button
+                type="button"
+                data-action="new-maintenance"
+                onClick={() => setIsFormOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Yeni Bakım Talebi Aç
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200">

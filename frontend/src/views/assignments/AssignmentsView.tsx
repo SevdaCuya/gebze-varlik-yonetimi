@@ -9,6 +9,7 @@ import { AssignmentSlipModal } from './AssignmentSlipModal';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
 import { DataTable } from '../../components/common/DataTable';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import {
@@ -322,43 +323,37 @@ export const AssignmentsView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <FileCheck className="w-5 h-5 text-teal-600" />
-            Zimmet ve Taşınır Tahsis Yönetimi
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Belediye personeline tahsis edilen zimmet fişleri, kullanım mahalleri ve ambar iade süreçleri.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isRefetching}
-            className="p-2 text-slate-600 hover:text-teal-600 hover:bg-teal-50 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
-            title="Yenile"
-            aria-label="Yenile"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-          </button>
-
-          {canWrite && (
+      <PageHeader
+        title="Zimmet ve Taşınır Tahsis Yönetimi"
+        description="Belediye personeline tahsis edilen zimmet fişleri, kullanım mahalleri ve ambar iade süreçleri."
+        icon={<FileCheck className="w-5 h-5" />}
+        actions={
+          <>
             <button
               type="button"
-              data-action="new-assignment"
-              onClick={() => setIsFormOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg shadow-xs transition-all"
+              onClick={() => refetch()}
+              disabled={isRefetching}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-600 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              title="Yenile"
+              aria-label="Yenile"
             >
-              <Plus className="w-4 h-4" />
-              Yeni Zimmet Fişi Düzenle
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
             </button>
-          )}
-        </div>
-      </div>
+
+            {canWrite && (
+              <button
+                type="button"
+                data-action="new-assignment"
+                onClick={() => setIsFormOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Yeni Zimmet Fişi Düzenle
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

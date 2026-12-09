@@ -5,6 +5,7 @@ import { hierarchyService } from '../../services/hierarchyService';
 import { tasinirCodeService } from '../../services/tasinirCodeService';
 import { formatCurrency } from '../../components/common/formatters';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { AsyncSearchSelect, AsyncSearchSelectItem } from '../../components/common/AsyncSearchSelect';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
@@ -165,17 +166,62 @@ export const ProcurementView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3.5">
-      {/* Compact App Toolbar & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+    <div className="space-y-4">
+      <PageHeader
+        title="Satın Alma & MYS / 5018 Muhasebe Entegrasyonu"
+        description="Doğrudan temin, ihale talepleri, kabul fişleri ve 5018 sayılı kanun kapsamında MYS muhasebe entegrasyonu"
+        icon={<ShoppingCart className="w-5 h-5" />}
+        actions={
+          <>
+            {activeTab === 'accounting' && (
+              <button
+                type="button"
+                onClick={() => window.open('/api/procurement/accounting-export', '_blank')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-subtle text-xs font-semibold transition-colors"
+              >
+                <Download className="w-3.5 h-3.5 text-teal-600" />
+                MYS / Muhasebe CSV
+              </button>
+            )}
+
+            {canWrite && activeTab === 'orders' && (
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Yeni Satın Alma Talebi
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                refetch();
+                queryClient.invalidateQueries({ queryKey: ['procurement-accounting'] });
+              }}
+              disabled={isRefetching}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-teal-700 hover:bg-subtle border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+              title="Yenile"
+              aria-label="Yenile"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+            </button>
+          </>
+        }
+      />
+
+      {/* Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               activeTab === 'orders'
-                ? 'bg-teal-600 text-white shadow-2xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                ? 'bg-teal-600 text-white'
+                : 'bg-subtle text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             <ShoppingCart className="w-3.5 h-3.5" />
@@ -185,51 +231,14 @@ export const ProcurementView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('accounting')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               activeTab === 'accounting'
-                ? 'bg-teal-600 text-white shadow-2xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                ? 'bg-teal-600 text-white'
+                : 'bg-subtle text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             <Landmark className="w-3.5 h-3.5" />
             Muhasebe Entegrasyonu (MYS / 5018) ({accounting?.vouchers?.length || 0})
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {activeTab === 'accounting' && (
-            <button
-              type="button"
-              onClick={() => window.open('/api/procurement/accounting-export', '_blank')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 text-xs font-semibold"
-            >
-              <Download className="w-3.5 h-3.5 text-teal-600" />
-              MYS / Muhasebe CSV
-            </button>
-          )}
-
-          {canWrite && activeTab === 'orders' && (
-            <button
-              type="button"
-              onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-2xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Yeni Satın Alma Talebi
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              refetch();
-              queryClient.invalidateQueries({ queryKey: ['procurement-accounting'] });
-            }}
-            disabled={isRefetching}
-            className="p-1.5 text-slate-600 hover:text-teal-700 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
-            title="Yenile"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefetching ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>

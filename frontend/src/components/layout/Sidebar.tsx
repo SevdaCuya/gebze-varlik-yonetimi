@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -60,6 +60,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { user } = useAuth();
   const role = user?.role || 'VIEWER';
+  const [collapsedTooltip, setCollapsedTooltip] = useState<{ label: string; top: number } | null>(null);
+
+  const roleLabels: Record<string, string> = {
+    ADMIN: 'Sistem Yöneticisi',
+    DEPT_MANAGER: 'Müdürlük Yöneticisi',
+    STAFF: 'Saha Personeli',
+    AUDITOR: 'İç Denetçi',
+    VIEWER: 'Kurum İzleyicisi',
+  };
+  const initials = (user?.fullName || 'K')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const showCollapsedTip = (e: React.SyntheticEvent<HTMLElement>, label: string) => {
+    if (!collapsed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setCollapsedTooltip({ label, top: rect.top + rect.height / 2 });
+  };
+
+  const hideCollapsedTip = () => {
+    setCollapsedTooltip(null);
+  };
 
   const groups: NavGroup[] = [
     {
@@ -194,23 +219,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Uygulama Sol Navigasyon Paneli (Daraltılabilir Rail) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-navy-950 text-slate-300 border-r border-navy-800/90 flex flex-col transition-all duration-200 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
-          isOpen ? 'translate-x-0 w-[280px] max-w-[85vw] shadow-2xl' : '-translate-x-full'
-        } ${collapsed ? 'lg:w-[60px]' : 'lg:w-[232px]'}`}
+        className={`fixed inset-y-0 left-0 z-50 bg-slate-950 text-slate-300 border-r border-slate-800/80 flex flex-col transition-all duration-150 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
+          isOpen ? 'translate-x-0 w-[280px] max-w-[85vw] shadow-lg' : '-translate-x-full'
+        } ${collapsed ? 'lg:w-[60px]' : 'lg:w-[236px]'}`}
       >
         {/* Uygulama Marka Başlığı (TopBar ile hizalı + safe area) */}
         <div
-          className={`flex items-center border-b border-navy-800/90 bg-navy-950 shrink-0 pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] ${
+          className={`flex items-center border-b border-slate-800/80 bg-slate-950 shrink-0 pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] ${
             collapsed ? 'justify-center px-2' : 'justify-between px-3.5'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 bg-gradient-to-br from-teal-500 to-teal-700 rounded-lg flex items-center justify-center font-black text-xs text-white shadow-sm ring-1 ring-teal-400/30 shrink-0">
+            <div className="w-7 h-7 bg-gradient-to-br from-teal-500 to-teal-700 rounded-lg flex items-center justify-center font-bold text-xs text-white shrink-0">
               GB
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <div className="text-xs font-extrabold text-white tracking-wide leading-tight truncate">
+                <div className="text-xs font-bold text-white tracking-wide leading-tight truncate">
                   GEBZE EKYS
                 </div>
                 <div className="text-[10px] font-medium text-slate-400 leading-tight truncate">
@@ -244,11 +269,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             return (
               <div key={group.label} className="space-y-0.5">
                 {!collapsed ? (
-                  <div className="px-2.5 pb-1 text-[10px] font-bold text-slate-400 tracking-wider uppercase select-none">
+                  <div className="px-2.5 pb-1 text-[10px] font-semibold text-slate-400 tracking-[0.06em] uppercase select-none">
                     {group.label}
                   </div>
                 ) : (
-                  <div className="mx-2 my-1 border-t border-navy-800/80 first:hidden" />
+                  <div className="mx-2 my-1 border-t border-slate-800/80 first:hidden" />
                 )}
 
                 <div className="space-y-0.5">
@@ -256,22 +281,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <NavLink
                       key={item.path}
                       to={item.path}
-                      onClick={onClose}
+                      onClick={() => {
+                        hideCollapsedTip();
+                        onClose();
+                      }}
+                      onMouseEnter={(e) => showCollapsedTip(e, item.name)}
+                      onMouseLeave={hideCollapsedTip}
+                      onFocus={(e) => showCollapsedTip(e, item.name)}
+                      onBlur={hideCollapsedTip}
                       title={collapsed ? item.name : undefined}
                       className={({ isActive }) =>
                         `group relative flex items-center rounded-lg text-[13px] sm:text-[12.5px] font-medium transition-colors duration-100 ${
-                          collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5 sm:py-1.5'
+                          collapsed ? 'justify-center p-2' : 'gap-2.5 px-3 py-2 sm:py-1.5'
                         } ${
                           isActive
-                            ? 'bg-teal-600/20 text-teal-300 font-semibold ring-1 ring-teal-500/30'
-                            : 'text-slate-300 hover:bg-navy-800/80 hover:text-white'
+                            ? 'bg-white/[0.08] text-white font-semibold'
+                            : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                         }`
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          {isActive && !collapsed && (
-                            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-teal-400" />
+                          {isActive && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-teal-400" aria-hidden="true" />
                           )}
                           <span
                             className={`flex-shrink-0 ${
@@ -291,13 +323,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </nav>
 
-        {/* Alt Daraltma / Genişletme Butonu (Desktop) */}
-        <div className="hidden lg:flex items-center justify-center p-2 border-t border-navy-800/90 shrink-0">
+        {/* Alt Kullanıcı / Birim Özeti & Daraltma Butonu (Desktop) */}
+        <div className="hidden lg:flex flex-col gap-1.5 p-2 border-t border-slate-800/80 shrink-0">
+          {user && (
+            <div
+              title={collapsed ? `${user.fullName} — ${roleLabels[role] || role}` : undefined}
+              className={`flex items-center rounded-lg py-1.5 bg-white/[0.03] border border-slate-800/70 ${
+                collapsed ? 'justify-center px-1' : 'gap-2.5 px-2.5'
+              }`}
+            >
+              <div className="w-7 h-7 rounded-md bg-teal-600/20 border border-teal-500/30 text-teal-300 flex items-center justify-center text-[11px] font-bold shrink-0">
+                {initials}
+              </div>
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11.5px] font-semibold text-slate-100 truncate leading-tight">
+                    {user.fullName}
+                  </div>
+                  <div className="text-[10px] text-slate-400 truncate leading-tight">
+                    {user.departmentName || roleLabels[role] || role}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
-            onClick={onToggleCollapse}
+            onClick={() => {
+              hideCollapsedTip();
+              onToggleCollapse();
+            }}
             title={collapsed ? 'Menüyü Genişlet (Ctrl+B)' : 'Menüyü Daralt (Ctrl+B)'}
-            className={`w-full flex items-center rounded-lg py-1.5 text-[11px] font-medium text-slate-400 hover:text-white hover:bg-navy-800/80 transition-colors ${
+            className={`w-full flex items-center rounded-lg py-1.5 text-[11px] font-medium text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors ${
               collapsed ? 'justify-center px-1' : 'justify-between px-2.5'
             }`}
           >
@@ -309,6 +367,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </button>
         </div>
+
+        {/* Daraltılmış Mod Floating Tooltip */}
+        {collapsed && collapsedTooltip && (
+          <div
+            role="tooltip"
+            style={{ top: collapsedTooltip.top }}
+            className="hidden lg:block fixed left-[66px] -translate-y-1/2 z-50 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-medium border border-slate-700 shadow-md pointer-events-none whitespace-nowrap"
+          >
+            {collapsedTooltip.label}
+          </div>
+        )}
       </aside>
     </>
   );

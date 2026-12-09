@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { hierarchyService } from '../../services/hierarchyService';
 import { Modal } from '../../components/common/Modal';
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { Building, Room } from '../../types/hierarchy';
 import { Asset } from '../../types/asset';
@@ -64,15 +65,12 @@ export const LocationsView: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-          Binalar, Katlar ve Odalar
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Gebze Belediyesi fiziki yerleşkeleri, kat planları, oda ve ambar demirbaş envanteri
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Binalar, Katlar ve Odalar"
+        description="Gebze Belediyesi fiziki yerleşkeleri, kat planları, oda ve ambar demirbaş envanteri"
+        icon={<Building2 className="w-5 h-5" />}
+      />
 
       {/* 12 Yerleşke / Bina Seçim Hapları */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
