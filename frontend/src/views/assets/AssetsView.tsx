@@ -674,7 +674,6 @@ export const AssetsView: React.FC = () => {
         sorting={sorting}
         onSortingChange={handleSortChange}
         getRowId={(r) => String(r.id)}
-        onExportCsv={handleExportCsv}
         csvExportFileName="gebze-varlik-envanteri.csv"
         activeFilters={activeFilters}
         onClearAllFilters={handleResetFilters}

@@ -19,14 +19,14 @@ import {
   Columns3,
   Download,
   FilterX,
-  Inbox,
-  AlertTriangle,
   RefreshCw,
   Rows3,
   Trash2,
   X,
   CheckSquare,
 } from 'lucide-react';
+import { EmptyState } from './EmptyState';
+import { ErrorState } from './ErrorState';
 import { formatNumber } from './formatters';
 import {
   ActiveFilterChip,
@@ -148,6 +148,7 @@ export function DataTable<TData>({
   const [isDensityOpen, setIsDensityOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [newFilterName, setNewFilterName] = useState('');
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const colsRef = useRef<HTMLDivElement>(null);
   const densityRef = useRef<HTMLDivElement>(null);
@@ -197,7 +198,7 @@ export function DataTable<TData>({
           aria-label="Tüm satırları seç"
           checked={table.getIsAllPageRowsSelected()}
           onChange={table.getToggleAllPageRowsSelectedHandler()}
-          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 text-teal-600 focus:ring-teal-500 cursor-pointer"
+          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 accent-teal-600 text-teal-600 focus:ring-teal-500 cursor-pointer"
         />
       ),
       cell: ({ row }) => (
@@ -208,7 +209,7 @@ export function DataTable<TData>({
           disabled={!row.getCanSelect()}
           onChange={row.getToggleSelectedHandler()}
           onClick={(e) => e.stopPropagation()}
-          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 text-teal-600 focus:ring-teal-500 cursor-pointer"
+          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 accent-teal-600 text-teal-600 focus:ring-teal-500 cursor-pointer"
         />
       ),
     };
@@ -599,100 +600,101 @@ export function DataTable<TData>({
       )}
 
       {/* Tablo Çerçevesi */}
-      <div className="bg-surface rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+      <div className="bg-surface rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         {error ? (
-          <div className="p-10 text-center space-y-2.5" role="alert">
-            <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Veriler Yüklenemedi</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              {error.message || 'Sunucudan tablo verileri alınırken bir hata oluştu.'}
-            </p>
-            {onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Yeniden Dene
-              </button>
-            )}
+          <div className="p-6">
+            <ErrorState
+              title="Veriler Yüklenemedi"
+              message={error.message || 'Sunucudan tablo verileri alınırken bir hata oluştu.'}
+              onRetry={onRetry}
+              retryLabel="Yeniden Dene"
+            />
           </div>
         ) : isLoading && data.length === 0 ? (
-          <div className="p-5 space-y-3" aria-busy="true" aria-label="Tablo verileri yükleniyor">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80" aria-busy="true" aria-label="Tablo verileri yükleniyor">
+            <div className="bg-elevated px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 grid grid-cols-6 gap-4">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="h-3 w-20 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+              ))}
+            </div>
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="grid grid-cols-6 gap-4 items-center py-2.5 border-b border-slate-100 dark:border-slate-800 animate-pulse"
+                className="px-4 py-3 grid grid-cols-6 gap-4 items-center animate-pulse"
               >
-                <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded col-span-2" />
-                <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
+                <div className="h-3.5 w-20 bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
+                <div className="h-3.5 w-44 max-w-full bg-slate-100 dark:bg-slate-800 rounded col-span-2" />
+                <div className="h-3.5 w-24 bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
+                <div className="h-5 w-20 bg-slate-100 dark:bg-slate-800 rounded-full col-span-1" />
+                <div className="h-3.5 w-16 ml-auto bg-slate-100 dark:bg-slate-800 rounded col-span-1" />
               </div>
             ))}
           </div>
         ) : renderedRows.length === 0 ? (
-          <div className="p-12 text-center">
-            <Inbox className="w-11 h-11 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
-              {emptyTitle}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-              {emptyDescription}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {activeFilters.length > 0 && onClearAllFilters && (
-                <button
-                  type="button"
-                  onClick={onClearAllFilters}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                >
-                  <FilterX className="w-3.5 h-3.5" />
-                  Filtreleri Sıfırla
-                </button>
-              )}
-              {emptyAction}
-            </div>
+          <div className="p-6">
+            <EmptyState
+              title={emptyTitle}
+              description={emptyDescription}
+              actionLabel={activeFilters.length > 0 && onClearAllFilters ? 'Filtreleri Sıfırla' : undefined}
+              onAction={activeFilters.length > 0 && onClearAllFilters ? onClearAllFilters : undefined}
+            />
+            {emptyAction && <div className="mt-3 flex justify-center">{emptyAction}</div>}
           </div>
         ) : (
-          <div className={`overflow-auto ${maxHeightClass}`}>
+          <div
+            onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 2)}
+            className={`overflow-auto ${maxHeightClass}`}
+          >
             <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 shadow-2xs">
+              <thead
+                className={`bg-elevated border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 transition-shadow duration-150 ${
+                  isScrolled ? 'shadow-sm' : ''
+                }`}
+              >
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id}>
-                    {hg.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        style={{
-                          width: header.getSize() !== 150 ? header.getSize() : undefined,
-                        }}
-                        className={`relative px-3 py-2.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider select-none ${
-                          header.id === '__select__' ? 'w-10 text-center' : ''
-                        }`}
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(header.column.columnDef.header, header.getContext())}
-                        {header.column.getCanResize() && (
-                          <div
-                            onMouseDown={header.getResizeHandler()}
-                            onTouchStart={header.getResizeHandler()}
-                            onClick={(e) => e.stopPropagation()}
-                            className={`absolute right-0 top-1.5 bottom-1.5 w-1 cursor-col-resize rounded hover:bg-teal-500 transition-colors ${
-                              header.column.getIsResizing() ? 'bg-teal-600' : 'bg-transparent'
-                            }`}
-                            title="Sütun genişliğini ayarla"
-                          />
-                        )}
-                      </th>
-                    ))}
+                    {hg.headers.map((header) => {
+                      const colMeta = header.column.columnDef.meta as
+                        | { align?: 'left' | 'right' | 'center'; numeric?: boolean }
+                        | undefined;
+                      const alignClass =
+                        header.id === '__select__'
+                          ? 'w-10 text-center'
+                          : colMeta?.align === 'right' || colMeta?.numeric
+                          ? 'text-right'
+                          : colMeta?.align === 'center'
+                          ? 'text-center'
+                          : '';
+                      return (
+                        <th
+                          key={header.id}
+                          style={{
+                            width: header.getSize() !== 150 ? header.getSize() : undefined,
+                          }}
+                          className={`relative px-3.5 py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none ${alignClass}`}
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(header.column.columnDef.header, header.getContext())}
+                          {header.column.getCanResize() && (
+                            <div
+                              onMouseDown={header.getResizeHandler()}
+                              onTouchStart={header.getResizeHandler()}
+                              onClick={(e) => e.stopPropagation()}
+                              className={`absolute right-0 top-1.5 bottom-1.5 w-1 cursor-col-resize rounded hover:bg-teal-500 transition-colors ${
+                                header.column.getIsResizing() ? 'bg-teal-600' : 'bg-transparent'
+                              }`}
+                              title="Sütun genişliğini ayarla"
+                            />
+                          )}
+                        </th>
+                      );
+                    })}
                   </tr>
                 ))}
               </thead>
 
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-[13px]">
                 {renderedRows.map((row) => (
                   <tr
                     key={row.id}
@@ -702,23 +704,34 @@ export function DataTable<TData>({
                       if (target.closest('button, a, input, select, textarea, label')) return;
                       onRowClick(row.original);
                     }}
-                    className={`transition-colors ${
+                    className={`transition-colors duration-100 ${
                       row.getIsSelected()
-                        ? 'bg-teal-50/70 dark:bg-teal-950/30'
-                        : 'hover:bg-slate-50/90 dark:hover:bg-slate-800/40'
+                        ? 'bg-teal-50/60 dark:bg-teal-950/35'
+                        : 'hover:bg-subtle/70'
                     } ${onRowClick ? 'cursor-pointer' : ''}`}
                   >
-                    {row.getVisibleCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        colSpan={visibleColCount === 0 ? 1 : undefined}
-                        className={`${cellPad} align-middle ${
-                          cell.column.id === '__select__' ? 'text-center' : ''
-                        }`}
-                      >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
+                    {row.getVisibleCells().map((cell) => {
+                      const colMeta = cell.column.columnDef.meta as
+                        | { align?: 'left' | 'right' | 'center'; numeric?: boolean }
+                        | undefined;
+                      const cellAlign =
+                        cell.column.id === '__select__'
+                          ? 'text-center'
+                          : colMeta?.align === 'right' || colMeta?.numeric
+                          ? 'text-right tabular-nums'
+                          : colMeta?.align === 'center'
+                          ? 'text-center'
+                          : '';
+                      return (
+                        <td
+                          key={cell.id}
+                          colSpan={visibleColCount === 0 ? 1 : undefined}
+                          className={`${cellPad} align-middle ${cellAlign}`}
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
