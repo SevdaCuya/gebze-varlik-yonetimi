@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { schedulePrefetch, cancelPrefetch } from '../../utils/prefetch';
 import {
   LayoutDashboard,
   Network,
@@ -59,6 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
 }) => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const role = user?.role || 'VIEWER';
   const [collapsedTooltip, setCollapsedTooltip] = useState<{ label: string; top: number } | null>(null);
 
@@ -207,6 +210,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
+  const prefetchRouteData = (path: string) => {
+    if (path === PATHS.DASHBOARD) {
+      schedulePrefetch(queryClient, ['dashboard'], () =>
+        import('../../services/dashboardService').then((m) => m.dashboardService.getSummary())
+      );
+    } else if (path === PATHS.ASSETS) {
+      schedulePrefetch(queryClient, ['assets', 0, 15, '', '', '', '', ''], () =>
+        import('../../services/assetService').then((m) =>
+          m.assetService.getAll({ page: 0, size: 15 })
+        )
+      );
+    } else if (path === PATHS.PERSONNEL) {
+      schedulePrefetch(queryClient, ['personnel', '', 0, 20, '', ''], () =>
+        import('../../services/personnelService').then((m) =>
+          m.personnelService.getAll({ page: 0, size: 20 })
+        )
+      );
+    } else if (path === PATHS.ASSIGNMENTS) {
+      schedulePrefetch(queryClient, ['assignments'], () =>
+        import('../../services/assignmentService').then((m) =>
+          m.assignmentService.getAll({ size: 100 })
+        )
+      );
+    } else if (path === PATHS.MAINTENANCES) {
+      schedulePrefetch(queryClient, ['maintenances'], () =>
+        import('../../services/maintenanceService').then((m) =>
+          m.maintenanceService.getAll({ size: 100 })
+        )
+      );
+    }
+  };
+
   return (
     <>
       {/* Mobil Karartma Overlay */}
@@ -285,8 +320,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         hideCollapsedTip();
                         onClose();
                       }}
-                      onMouseEnter={(e) => showCollapsedTip(e, item.name)}
-                      onMouseLeave={hideCollapsedTip}
+                      onMouseEnter={(e) => {
+                        showCollapsedTip(e, item.name);
+                        prefetchRouteData(item.path);
+                      }}
+                      onMouseLeave={() => {
+                        hideCollapsedTip();
+                        cancelPrefetch();
+                      }}
                       onFocus={(e) => showCollapsedTip(e, item.name)}
                       onBlur={hideCollapsedTip}
                       title={collapsed ? item.name : undefined}

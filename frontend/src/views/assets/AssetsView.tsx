@@ -15,6 +15,7 @@ import { formatCurrency } from '../../components/common/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import { useWorkspace } from '../../hooks/useWorkspace';
 import { useToast } from '../../hooks/useToast';
+import { schedulePrefetch, cancelPrefetch } from '../../utils/prefetch';
 import { AssetDetailModal } from './AssetDetailModal';
 import { AssetFormModal } from './AssetFormModal';
 import { AssetTransferModal } from './AssetTransferModal';
@@ -810,6 +811,12 @@ export const AssetsView: React.FC = () => {
               setPreviewOpen(true);
             }}
             onRowDoubleClick={(item) => navigate(`/assets/${item.id}`)}
+            onRowHover={(item) =>
+              schedulePrefetch(queryClient, ['asset-detail-page', item.id], () =>
+                assetService.getById(item.id)
+              )
+            }
+            onRowHoverCancel={cancelPrefetch}
             onRowEdit={
               canWrite
                 ? (item) => {

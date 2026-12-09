@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../hooks/useAuth';
 import {
   TabViewState,
@@ -31,6 +32,7 @@ function readStoredPreviewOpen(username: string): boolean {
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const userKey = user?.username || 'anon';
 
   const [density, setDensityState] = useState<WorkspaceDensity>(() => readStoredDensity(userKey));
@@ -44,6 +46,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const tabStateRef = useRef<Record<string, TabViewState>>({});
   const commandListenersRef = useRef<Set<(cmd: WorkspaceCommand) => void>>(new Set());
+
+  // Başarılı arka plan sorgu güncellemelerinde son eşitleme saatini tazele
+  useEffect(() => {
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'success') {
+        setLastSyncedAt(new Date());
+      }
+    });
+  }, [queryClient]);
 
   // Kullanıcı değiştiğinde kişisel UI tercihlerini (yoğunluk & önizleme paneli) yükle
   useEffect(() => {

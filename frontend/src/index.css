@@ -676,6 +676,10 @@ html.dark textarea {
 
   aside,
   header,
+  footer,
+  [role="separator"],
+  [role="tablist"],
+  [role="menu"],
   .no-print,
   .print\:hidden {
     display: none !important;

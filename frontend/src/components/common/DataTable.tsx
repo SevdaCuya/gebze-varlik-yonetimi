@@ -88,6 +88,8 @@ export interface DataTableProps<TData> {
   onRowDoubleClick?: (row: TData) => void;
   onRowEdit?: (row: TData) => void;
   onRowDelete?: (row: TData) => void;
+  onRowHover?: (row: TData) => void;
+  onRowHoverCancel?: () => void;
   getRowContextMenuItems?: (row: TData) => ContextMenuItem[];
   activeRowId?: string | null;
 
@@ -134,6 +136,8 @@ export function DataTable<TData>({
   onRowDoubleClick,
   onRowEdit,
   onRowDelete,
+  onRowHover,
+  onRowHoverCancel,
   getRowContextMenuItems,
   activeRowId,
   activeFilters = [],
@@ -840,6 +844,8 @@ export function DataTable<TData>({
                     key={row.id}
                     data-row-index={rowIdx}
                     data-active-row={isActiveRow ? 'true' : undefined}
+                    onMouseEnter={() => onRowHover?.(row.original)}
+                    onMouseLeave={() => onRowHoverCancel?.()}
                     onContextMenu={(e) => {
                       if (!getRowContextMenuItems) return;
                       e.preventDefault();
