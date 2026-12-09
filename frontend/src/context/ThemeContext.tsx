@@ -39,6 +39,17 @@ export function applyThemeToDocument(resolved: ResolvedTheme): void {
     root.classList.remove('dark');
     root.style.colorScheme = 'light';
   }
+
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic-theme-color="true"]');
+  if (!meta && document.head) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.setAttribute('data-dynamic-theme-color', 'true');
+    document.head.appendChild(meta);
+  }
+  if (meta) {
+    meta.content = resolved === 'dark' ? '#0b0f19' : '#f8fafc';
+  }
 }
 
 export function initializeThemeBeforeRender(): void {
