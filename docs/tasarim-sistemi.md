@@ -104,3 +104,28 @@ Yapılan 26 ekranlık incelemede aşağıdaki tutarsızlıklar tespit edilip sta
 - **Radius Ölçeği:** Kontrol (`--radius-control`: `8px` / `rounded-lg`), Kart (`--radius-card`: `12px` / `rounded-xl`), Modal/Dialog (`--radius-modal`: `16px` / `rounded-2xl`).
 - **Gölge Ölçeği:** `shadow-sm` (hafif kart hover), `shadow-md` (dropdown & popover), `shadow-lg` (modal & komut paleti).
 - **Hareket Süresi:** Sayfa geçişleri `140ms`, modal `120ms`, çekmece `140ms` (`≤150ms`); `@media (prefers-reduced-motion: reduce)` tüm animasyonları devre dışı bırakır.
+
+---
+
+## 7. v3 — Sabit Masaüstü Pencere Kabuğu ve Klavye Kısayol Sınırları
+
+### 7.1 Sabit Kabuk Mimarisi (`100dvh`)
+- Kök düzen `html, body, #root` için `height: 100dvh; overflow: hidden; overscroll-behavior: none` kullanır; sayfa gövdesi hiçbir zaman dikey kaymaz.
+- Yalnızca çalışma alanı içindeki liste, tablo ve sağ önizleme panelleri kendi içinde kaydırılır.
+- Menü çubuğu, başlık, sekme şeridi, kenar rayı ve durum çubuğunda yanlışlıkla sürükle-seç kazalarını önlemek için `user-select: none` uygulanır; tablo hücreleri (`td`, `th`), form girişleri, kod blokları ve önizleme değerleri seçilebilir bırakılır.
+- Baskı (`@media print`) modunda kök `height: auto; overflow: visible` kuralına döner ve masaüstü krom gizlenir.
+
+### 7.2 Klavye Kısayolları ve Tarayıcı Çakışma Sınırları
+Tarayıcı veya işletim sistemiyle çakışabilecek kısayollar uygulama penceresi odaktayken kontrollü biçimde yönetilir:
+
+| Kısayol | Davranış | Çakışma ve Güvenlik Sınırı |
+| :--- | :--- | :--- |
+| `Ctrl+K` / `/` / `Ctrl+F` | Komut paleti veya aktif liste arama girişi | Sayfa arama alanını `[data-search-input]` ile önceliklendirir; girdi bulunamazsa komut paletini açar |
+| `Ctrl+B` / `Ctrl+\` | Sol menü ve sağ önizleme panelini aç/kapat | Tarayıcı yer imleri çakışmasını pencere içi panel kontrolü olarak engeller |
+| `F5` / `Ctrl+R` | TanStack Query önbelleğini geçersiz kılarak veri yenileme | `Shift` basılı değilken (`Ctrl+Shift+R` sert tarayıcı yenileme serbest) yalnızca veri yeniler |
+| `Ctrl+W` | Aktif çalışma sekmesini kapat (kirli form korumalı) | Yalnızca metin girişi dışında ve birden fazla uygulama sekmesi açıkken yakalanır; tarayıcının tek sekmeli penceresini kilitlemez |
+| `Ctrl+Tab` / `Ctrl+1..9` | Uygulama sekmeleri arası geçiş | Yalnızca uygulama içinde tanımlı sekmeler için çalışır |
+| `Alt+D / U / G / V / R / Y` | Üst menü çubuğu (`Dosya/Düzen/Görünüm/Varlık/Raporlar/Yardım`) | Giriş alanlarında (`input`, `textarea`, `select`) devre dışıdır |
+| Sağ Tık (`onContextMenu`) | Satır aksiyon bağlam menüsü (`DataTable`) | Yalnızca veri tablosu satırlarında özel menü açar; giriş alanları ve genel sayfa alanlarında tarayıcı sağ tık menüsü korunur |
+| `ArrowUp/Down`, `Space`, `Enter`, `F2`, `Del` | Odaklı tablo satırı gezinme ve işlem | Tablo kaydırma kabı odaktayken çalışır; modal veya metin girdilerinde tetiklenmez |
+

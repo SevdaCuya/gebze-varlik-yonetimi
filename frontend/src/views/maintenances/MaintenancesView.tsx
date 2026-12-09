@@ -15,6 +15,7 @@ import { DataTable } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { SplitPane } from '../../components/common/SplitPane';
+import type { ContextMenuItem } from '../../components/common/ContextMenu';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import {
@@ -452,6 +453,7 @@ export const MaintenancesView: React.FC = () => {
               <input
                 type="text"
                 id="maint-search"
+                data-search-input="true"
                 value={globalFilter}
                 onChange={(e) => setGlobalFilter(e.target.value)}
                 placeholder="İş emri no, demirbaş, servis veya açıklama ara..."
@@ -531,6 +533,32 @@ export const MaintenancesView: React.FC = () => {
                   setPreviewOpen(true);
                 }}
                 onRowDoubleClick={(m) => handleOpenWorkOrder(m.id)}
+                getRowContextMenuItems={(m): ContextMenuItem[] => [
+                  {
+                    id: 'open-wo',
+                    label: 'İş Emri Fişini Aç',
+                    shortcut: 'Enter',
+                    icon: <Printer className="w-3.5 h-3.5" />,
+                    onSelect: () => handleOpenWorkOrder(m.id),
+                  },
+                  {
+                    id: 'open-asset',
+                    label: 'Varlık Detayına Git',
+                    icon: <FileText className="w-3.5 h-3.5" />,
+                    onSelect: () => navigate(`/assets/${m.assetId}`),
+                  },
+                  {
+                    id: 'complete-wo',
+                    label: 'Bakımı Tamamla',
+                    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                    disabled: !canWrite || m.status === 'TAMAMLANDI',
+                    disabledReason: !canWrite ? 'Yazma yetkiniz yok' : 'İş emri zaten tamamlanmış',
+                    onSelect: () => {
+                      setSelectedRecordForComplete(m);
+                      setIsCompleteOpen(true);
+                    },
+                  },
+                ]}
               />
             }
             right={

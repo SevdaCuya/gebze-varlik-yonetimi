@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { WorkspaceContext } from '../../context/workspaceContextShared';
+import { ContextMenu, type ContextMenuItem } from './ContextMenu';
 import {
   useReactTable,
   getCoreRowModel,
@@ -76,7 +78,7 @@ export interface DataTableProps<TData> {
   sorting?: SortingState;
   onSortingChange?: (nextSorting: SortingState) => void;
 
-  // Selection, bulk actions, export & row drawer click
+  // Selection, bulk actions, export & row drawer/split/context actions
   enableRowSelection?: boolean;
   getRowId?: (row: TData, index: number) => string;
   bulkActions?: BulkAction<TData>[];
@@ -84,6 +86,9 @@ export interface DataTableProps<TData> {
   csvExportFileName?: string;
   onRowClick?: (row: TData) => void;
   onRowDoubleClick?: (row: TData) => void;
+  onRowEdit?: (row: TData) => void;
+  onRowDelete?: (row: TData) => void;
+  getRowContextMenuItems?: (row: TData) => ContextMenuItem[];
   activeRowId?: string | null;
 
   // Filter chips & saved filters
@@ -127,6 +132,9 @@ export function DataTable<TData>({
   csvExportFileName = 'disa-aktarim.csv',
   onRowClick,
   onRowDoubleClick,
+  onRowEdit,
+  onRowDelete,
+  getRowContextMenuItems,
   activeRowId,
   activeFilters = [],
   onClearAllFilters,
@@ -153,7 +161,17 @@ export function DataTable<TData>({
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [newFilterName, setNewFilterName] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
+  const [focusedRowIdx, setFocusedRowIdx] = useState<number>(-1);
+  const [contextMenuState, setContextMenuState] = useState<{
+    isOpen: boolean;
+    x: number;
+    y: number;
+    items: ContextMenuItem[];
+  }>({ isOpen: false, x: 0, y: 0, items: [] });
 
+  const workspace = useContext(WorkspaceContext);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const lastAnchorIdxRef = useRef<number>(-1);
   const colsRef = useRef<HTMLDivElement>(null);
   const densityRef = useRef<HTMLDivElement>(null);
   const savedRef = useRef<HTMLDivElement>(null);
@@ -276,6 +294,23 @@ export function DataTable<TData>({
   });
 
   const selectedRows = table.getSelectedRowModel().rows.map((r) => r.original);
+  const selectedRowCount = selectedRows.length;
+  const setTableStats = workspace?.setTableStats;
+
+  useEffect(() => {
+    if (!setTableStats) return;
+    setTableStats({
+      total: effectiveTotalCount,
+      loaded: data.length,
+      selectedCount: selectedRowCount,
+      label: tableId,
+    });
+  }, [setTableStats, effectiveTotalCount, data.length, selectedRowCount, tableId]);
+
+  useEffect(() => {
+    if (!setTableStats) return;
+    return () => setTableStats(null);
+  }, [setTableStats]);
 
   const handleDensityChange = (next: TableDensity) => {
     setDensity(next);
@@ -646,8 +681,96 @@ export function DataTable<TData>({
           </div>
         ) : (
           <div
+            ref={tableContainerRef}
+            tabIndex={0}
+            aria-label={`${tableId} veri tablosu`}
             onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 2)}
-            className={`overflow-auto ${maxHeightClass}`}
+            onKeyDown={(e) => {
+              const target = e.target as HTMLElement;
+              if (
+                target.tagName === 'INPUT' ||
+                target.tagName === 'TEXTAREA' ||
+                target.tagName === 'SELECT'
+              ) {
+                return;
+              }
+              if (renderedRows.length === 0) return;
+
+              if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && enableRowSelection) {
+                e.preventDefault();
+                const allSelected: RowSelectionState = {};
+                renderedRows.forEach((r) => {
+                  allSelected[r.id] = true;
+                });
+                setRowSelection(allSelected);
+                return;
+              }
+
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const currentIdx =
+                  focusedRowIdx >= 0 && focusedRowIdx < renderedRows.length
+                    ? focusedRowIdx
+                    : activeRowId
+                      ? renderedRows.findIndex((r) => r.id === activeRowId)
+                      : -1;
+                const nextIdx =
+                  e.key === 'ArrowDown'
+                    ? Math.min(renderedRows.length - 1, currentIdx + 1)
+                    : Math.max(0, currentIdx <= 0 ? 0 : currentIdx - 1);
+                setFocusedRowIdx(nextIdx);
+                lastAnchorIdxRef.current = nextIdx;
+                const targetRow = renderedRows[nextIdx];
+                if (targetRow) {
+                  onRowClick?.(targetRow.original);
+                  const rowEl = tableContainerRef.current?.querySelector(
+                    `tr[data-row-index="${nextIdx}"]`
+                  ) as HTMLElement | null;
+                  rowEl?.scrollIntoView({ block: 'nearest' });
+                }
+                return;
+              }
+
+              const activeIdx =
+                focusedRowIdx >= 0 && focusedRowIdx < renderedRows.length
+                  ? focusedRowIdx
+                  : activeRowId
+                    ? renderedRows.findIndex((r) => r.id === activeRowId)
+                    : -1;
+              if (activeIdx < 0) return;
+              const activeRow = renderedRows[activeIdx];
+              if (!activeRow) return;
+
+              if (e.key === ' ' && enableRowSelection) {
+                e.preventDefault();
+                activeRow.toggleSelected();
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                onRowDoubleClick?.(activeRow.original);
+              } else if (e.key === 'F2' && onRowEdit) {
+                e.preventDefault();
+                onRowEdit(activeRow.original);
+              } else if (e.key === 'Delete' && onRowDelete) {
+                e.preventDefault();
+                onRowDelete(activeRow.original);
+              } else if (
+                (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) &&
+                getRowContextMenuItems
+              ) {
+                e.preventDefault();
+                const rowEl = tableContainerRef.current?.querySelector(
+                  `tr[data-row-index="${activeIdx}"]`
+                ) as HTMLElement | null;
+                const rect = rowEl?.getBoundingClientRect();
+                setContextMenuState({
+                  isOpen: true,
+                  x: rect ? rect.left + 48 : 200,
+                  y: rect ? rect.bottom - 4 : 200,
+                  items: getRowContextMenuItems(activeRow.original),
+                });
+              }
+            }}
+            className={`overflow-auto ${maxHeightClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40`}
           >
             <table className="w-full text-left border-collapse">
               <thead
@@ -699,17 +822,53 @@ export function DataTable<TData>({
               </thead>
 
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-[13px]">
-                {renderedRows.map((row) => {
-                  const isActiveRow = activeRowId != null && row.id === activeRowId;
+                {renderedRows.map((row, rowIdx) => {
+                  const isActiveRow =
+                    (activeRowId != null && row.id === activeRowId) || focusedRowIdx === rowIdx;
                   return (
                   <tr
                     key={row.id}
+                    data-row-index={rowIdx}
                     data-active-row={isActiveRow ? 'true' : undefined}
+                    onContextMenu={(e) => {
+                      if (!getRowContextMenuItems) return;
+                      e.preventDefault();
+                      setFocusedRowIdx(rowIdx);
+                      lastAnchorIdxRef.current = rowIdx;
+                      onRowClick?.(row.original);
+                      setContextMenuState({
+                        isOpen: true,
+                        x: e.clientX,
+                        y: e.clientY,
+                        items: getRowContextMenuItems(row.original),
+                      });
+                    }}
                     onClick={(e) => {
-                      if (!onRowClick) return;
                       const target = e.target as HTMLElement;
                       if (target.closest('button, a, input, select, textarea, label')) return;
-                      onRowClick(row.original);
+
+                      if (enableRowSelection && e.shiftKey && lastAnchorIdxRef.current >= 0) {
+                        const start = Math.min(lastAnchorIdxRef.current, rowIdx);
+                        const end = Math.max(lastAnchorIdxRef.current, rowIdx);
+                        const rangeSelection: RowSelectionState = e.ctrlKey || e.metaKey ? { ...rowSelection } : {};
+                        for (let i = start; i <= end; i++) {
+                          rangeSelection[renderedRows[i].id] = true;
+                        }
+                        setRowSelection(rangeSelection);
+                        setFocusedRowIdx(rowIdx);
+                        return;
+                      }
+
+                      if (enableRowSelection && (e.ctrlKey || e.metaKey)) {
+                        row.toggleSelected();
+                        setFocusedRowIdx(rowIdx);
+                        lastAnchorIdxRef.current = rowIdx;
+                        return;
+                      }
+
+                      setFocusedRowIdx(rowIdx);
+                      lastAnchorIdxRef.current = rowIdx;
+                      if (onRowClick) onRowClick(row.original);
                     }}
                     onDoubleClick={(e) => {
                       if (!onRowDoubleClick) return;
@@ -814,6 +973,14 @@ export function DataTable<TData>({
           </div>
         )}
       </div>
+
+      <ContextMenu
+        isOpen={contextMenuState.isOpen}
+        x={contextMenuState.x}
+        y={contextMenuState.y}
+        items={contextMenuState.items}
+        onClose={() => setContextMenuState((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

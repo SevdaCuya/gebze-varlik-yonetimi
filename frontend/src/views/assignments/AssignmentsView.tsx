@@ -13,6 +13,7 @@ import { DataTable } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { SplitPane } from '../../components/common/SplitPane';
+import type { ContextMenuItem } from '../../components/common/ContextMenu';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import {
   FileCheck,
@@ -382,6 +383,7 @@ export const AssignmentsView: React.FC = () => {
           <input
             type="text"
             id="zimmet-search"
+            data-search-input="true"
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Fiş no, demirbaş kodu, personel veya birim ara..."
@@ -461,6 +463,26 @@ export const AssignmentsView: React.FC = () => {
               setPreviewOpen(true);
             }}
             onRowDoubleClick={(item) => setSelectedAssignmentForSlip(item)}
+            getRowContextMenuItems={(item): ContextMenuItem[] => [
+              {
+                id: 'open-slip',
+                label: 'Tutanak Fişini Aç (A4)',
+                shortcut: 'Enter',
+                icon: <FileCheck className="w-3.5 h-3.5" />,
+                onSelect: () => setSelectedAssignmentForSlip(item),
+              },
+              {
+                id: 'return-asset',
+                label: 'Ambara İade Al',
+                icon: <RotateCcw className="w-3.5 h-3.5" />,
+                disabled: !canWrite || item.status !== 'AKTIF',
+                disabledReason: !canWrite ? 'Yazma yetkiniz yok' : 'Zaten iade edilmiş zimmet',
+                onSelect: () => {
+                  setSelectedAssignmentForReturn(item);
+                  setIsReturnOpen(true);
+                },
+              },
+            ]}
           />
         }
         right={

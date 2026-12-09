@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { WorkspaceTabs, WorkspaceTab } from './WorkspaceTabs';
@@ -33,11 +34,14 @@ export const AppLayout: React.FC = () => {
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
-  const { user } = useAuth();
-  const { tabTitleOverrides, getTabState, setTabState, togglePreview } = useWorkspace();
+  const { user, canWrite } = useAuth();
+  const { tabTitleOverrides, getTabState, setTabState, togglePreview, markSynced, dispatchCommand } =
+    useWorkspace();
+  const queryClient = useQueryClient();
   const gChordRef = useRef<number>(0);
   const mainRef = useRef<HTMLElement>(null);
   const prevPathRef = useRef<string>('');
+  const openTabsRef = useRef<WorkspaceTab[]>([]);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -55,7 +59,10 @@ export const AppLayout: React.FC = () => {
     });
   }, []);
 
-  // Global keyboard shortcuts: Ctrl+K, Ctrl+B, ? (Shortcuts), and G+<key> chord navigation
+  const requestCloseActiveTabRef = useRef<() => void>(() => {});
+  const selectTabByPathRef = useRef<(path: string) => void>(() => {});
+
+  // Global keyboard shortcuts: Ctrl+K/B/\/F/N/W/1..9, F5, /, ?, Ctrl+Tab and G+<key>
   useEffect(() => {
     const isTypingTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof HTMLElement)) return false;
@@ -63,23 +70,89 @@ export const AppLayout: React.FC = () => {
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
     };
 
+    const focusListSearch = () => {
+      const searchEl = document.querySelector<HTMLInputElement>(
+        '[data-search-input="true"], #asset-query'
+      );
+      if (searchEl) {
+        searchEl.focus();
+        searchEl.select();
+        return true;
+      }
+      return false;
+    };
+
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const mod = e.ctrlKey || e.metaKey;
+      const keyLower = e.key.toLowerCase();
+
+      if (mod && keyLower === 'k') {
         e.preventDefault();
         setIsCommandOpen((prev) => !prev);
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      if (mod && keyLower === 'b') {
         e.preventDefault();
         toggleSidebarCollapse();
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+      if (mod && e.key === '\\') {
         e.preventDefault();
         togglePreview();
         return;
       }
-      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) {
+      if (mod && keyLower === 'f') {
+        e.preventDefault();
+        if (!focusListSearch()) {
+          setIsCommandOpen(true);
+        }
+        return;
+      }
+      if (mod && keyLower === 'n' && canWrite) {
+        e.preventDefault();
+        navigate(`${PATHS.ASSETS}?new=1`);
+        dispatchCommand('new-asset');
+        return;
+      }
+      if (e.key === 'F5' || (mod && keyLower === 'r' && !e.shiftKey)) {
+        e.preventDefault();
+        void queryClient.invalidateQueries();
+        markSynced();
+        dispatchCommand('refresh');
+        return;
+      }
+      if (mod && /^[1-9]$/.test(e.key)) {
+        const targetTab = openTabsRef.current[Number(e.key) - 1];
+        if (targetTab) {
+          e.preventDefault();
+          selectTabByPathRef.current(targetTab.path);
+        }
+        return;
+      }
+      if (mod && keyLower === 'w' && openTabsRef.current.length > 1 && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        requestCloseActiveTabRef.current();
+        return;
+      }
+      if (e.ctrlKey && e.key === 'Tab' && openTabsRef.current.length > 1) {
+        e.preventDefault();
+        const tabsList = openTabsRef.current;
+        const currIdx = tabsList.findIndex((t) => t.path === location.pathname);
+        const delta = e.shiftKey ? -1 : 1;
+        const nextIdx = (currIdx + delta + tabsList.length) % tabsList.length;
+        selectTabByPathRef.current(tabsList[nextIdx].path);
+        return;
+      }
+
+      if (isTypingTarget(e.target) || mod || e.altKey) {
+        return;
+      }
+
+      if (e.key === '/') {
+        e.preventDefault();
+        if (!focusListSearch()) {
+          setIsCommandOpen(true);
+        }
         return;
       }
 
@@ -90,7 +163,6 @@ export const AppLayout: React.FC = () => {
       }
 
       const now = Date.now();
-      const keyLower = e.key.toLowerCase();
       if (keyLower === 'g') {
         gChordRef.current = now;
         return;
@@ -107,7 +179,16 @@ export const AppLayout: React.FC = () => {
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [toggleSidebarCollapse, togglePreview, navigate]);
+  }, [
+    canWrite,
+    dispatchCommand,
+    location.pathname,
+    markSynced,
+    navigate,
+    queryClient,
+    togglePreview,
+    toggleSidebarCollapse,
+  ]);
 
   const titleMap = useMemo<Record<string, string>>(
     () => ({
@@ -355,10 +436,21 @@ export const AppLayout: React.FC = () => {
     });
   };
 
-  const handleSelectTab = (targetPath: string) => {
-    const target = openTabs.find((t) => t.path === targetPath);
-    const search = target?.search || '';
-    navigate(`${targetPath}${search}`);
+  const handleSelectTab = useCallback(
+    (targetPath: string) => {
+      const target = openTabs.find((t) => t.path === targetPath);
+      const search = target?.search || '';
+      navigate(`${targetPath}${search}`);
+    },
+    [navigate, openTabs]
+  );
+
+  openTabsRef.current = openTabs;
+  selectTabByPathRef.current = handleSelectTab;
+  requestCloseActiveTabRef.current = () => {
+    if (openTabs.length > 1) {
+      requestClosePaths([location.pathname]);
+    }
   };
 
   // Desktop Keep-Alive Page Cache (preserves open modals across tab switches)

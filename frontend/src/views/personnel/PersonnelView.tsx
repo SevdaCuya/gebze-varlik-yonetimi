@@ -25,6 +25,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { DataTable } from '../../components/common/DataTable';
 import { SplitPane } from '../../components/common/SplitPane';
+import type { ContextMenuItem } from '../../components/common/ContextMenu';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { Personnel } from '../../types/personnel';
 import { Department } from '../../types/hierarchy';
@@ -400,6 +401,7 @@ export const PersonnelView: React.FC = () => {
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
+                    data-search-input="true"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Ad, unvan, sicil no ara..."
@@ -446,6 +448,53 @@ export const PersonnelView: React.FC = () => {
               setPreviewOpen(true);
             }}
             onRowDoubleClick={(p) => setSelectedPersonnel(p)}
+            onRowEdit={
+              canManage
+                ? (p) => {
+                    setPersonnelToEdit(p);
+                    setIsFormOpen(true);
+                  }
+                : undefined
+            }
+            onRowDelete={canManage ? (p) => setPersonnelToDelete(p) : undefined}
+            getRowContextMenuItems={(p): ContextMenuItem[] => [
+              {
+                id: 'open-assignments',
+                label: 'Zimmetli Varlıkları Aç',
+                shortcut: 'Enter',
+                icon: <Package className="w-3.5 h-3.5" />,
+                onSelect: () => setSelectedPersonnel(p),
+              },
+              {
+                id: 'clearance',
+                label: 'İlişik Kesme Belgesi',
+                icon: <FileCheck className="w-3.5 h-3.5" />,
+                onSelect: () => setClearancePersonnel(p),
+              },
+              { id: 'sep-p1', type: 'separator' },
+              {
+                id: 'edit-p',
+                label: 'Personeli Düzenle',
+                shortcut: 'F2',
+                icon: <Pencil className="w-3.5 h-3.5" />,
+                disabled: !canManage,
+                disabledReason: 'Personel düzenleme yetkiniz yok',
+                onSelect: () => {
+                  setPersonnelToEdit(p);
+                  setIsFormOpen(true);
+                },
+              },
+              {
+                id: 'delete-p',
+                label: 'Pasife Al',
+                shortcut: 'Del',
+                danger: true,
+                icon: <Trash2 className="w-3.5 h-3.5" />,
+                disabled: !canManage,
+                disabledReason: 'Personel silme yetkiniz yok',
+                onSelect: () => setPersonnelToDelete(p),
+              },
+            ]}
           />
         }
         right={

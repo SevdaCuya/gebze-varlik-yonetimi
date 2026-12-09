@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -9,10 +9,12 @@ import { StatusBadge } from '../../components/common/Badge';
 import { DataTable } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { SplitPane } from '../../components/common/SplitPane';
+import type { ContextMenuItem } from '../../components/common/ContextMenu';
 import type { ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import { useWorkspace } from '../../hooks/useWorkspace';
+import { useToast } from '../../hooks/useToast';
 import { AssetDetailModal } from './AssetDetailModal';
 import { AssetFormModal } from './AssetFormModal';
 import { AssetTransferModal } from './AssetTransferModal';
@@ -23,7 +25,9 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Copy,
   Download,
+  ExternalLink,
   Eye,
   FileSpreadsheet,
   FilterX,
@@ -33,13 +37,15 @@ import {
   Search,
   Send,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 
 export const AssetsView: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { canWrite, canDelete, user } = useAuth();
-  const { isPreviewOpen, setPreviewOpen } = useWorkspace();
+  const { isPreviewOpen, setPreviewOpen, subscribeCommand } = useWorkspace();
+  const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
 
@@ -423,7 +429,7 @@ export const AssetsView: React.FC = () => {
     [canWrite, canDelete]
   );
 
-  const handleExportCsv = () => {
+  const handleExportCsv = useCallback(() => {
     const exportUrl = assetService.getExportUrl({
       q: urlQ || undefined,
       departmentId: urlDept ? Number(urlDept) : undefined,
@@ -432,6 +438,106 @@ export const AssetsView: React.FC = () => {
       sort: urlSort || undefined,
     });
     window.open(exportUrl, '_blank');
+  }, [urlQ, urlDept, urlCat, urlStatus, urlSort]);
+
+  useEffect(() => {
+    return subscribeCommand((cmd) => {
+      if (cmd === 'new-asset' && canWrite) {
+        setAssetToEdit(null);
+        setIsFormOpen(true);
+      } else if (cmd === 'export-csv') {
+        handleExportCsv();
+      } else if (cmd === 'focus-search') {
+        document.getElementById('asset-query')?.focus();
+      }
+    });
+  }, [subscribeCommand, canWrite, handleExportCsv]);
+
+  const getAssetContextMenu = (item: Asset): ContextMenuItem[] => {
+    const status = item.lifecycleStatus || item.status;
+    const isTerminal = status === 'HURDA' || status === 'DEVREDILDI' || status === 'TERKIN';
+    return [
+      {
+        id: 'open-page',
+        label: 'Aç (Tam Sayfa Detay)',
+        shortcut: 'Enter',
+        icon: <ExternalLink className="w-3.5 h-3.5" />,
+        onSelect: () => navigate(`/assets/${item.id}`),
+      },
+      {
+        id: 'open-modal',
+        label: 'Yeni Sekmede / Kartta Aç',
+        icon: <Eye className="w-3.5 h-3.5" />,
+        onSelect: () => {
+          setSelectedAssetIdForDetail(item.id);
+          setIsDetailOpen(true);
+        },
+      },
+      { id: 'sep-1', type: 'separator' },
+      {
+        id: 'edit',
+        label: 'Varlığı Düzenle',
+        shortcut: 'F2',
+        icon: <Pencil className="w-3.5 h-3.5" />,
+        disabled: !canWrite,
+        disabledReason: 'Düzenleme yetkiniz bulunmuyor',
+        onSelect: () => {
+          setAssetToEdit(item);
+          setIsFormOpen(true);
+        },
+      },
+      {
+        id: 'transfer',
+        label: 'Transfer / Zimmetle',
+        icon: <Send className="w-3.5 h-3.5" />,
+        disabled: !canWrite || isTerminal,
+        disabledReason: !canWrite
+          ? 'Yazma yetkiniz bulunmuyor'
+          : 'Hurda / devredilmiş varlık transfer edilemez',
+        onSelect: () => {
+          setAssetToTransfer(item);
+          setIsTransferOpen(true);
+        },
+      },
+      {
+        id: 'maintenance',
+        label: 'Bakıma Gönder',
+        icon: <Wrench className="w-3.5 h-3.5" />,
+        disabled: !canWrite || isTerminal,
+        disabledReason: !canWrite
+          ? 'Yazma yetkiniz bulunmuyor'
+          : 'Hurda / devredilmiş varlık bakıma alınamaz',
+        onSelect: () => {
+          setAssetForLifecycle(item);
+          setLifecyclePreselectedTarget('BAKIMDA');
+          setIsLifecycleOpen(true);
+        },
+      },
+      { id: 'sep-2', type: 'separator' },
+      {
+        id: 'copy-code',
+        label: 'Varlık Kodunu Kopyala',
+        icon: <Copy className="w-3.5 h-3.5" />,
+        onSelect: () => {
+          void navigator.clipboard?.writeText(item.code);
+          showToast(`${item.code} panoya kopyalandı.`, 'info');
+        },
+      },
+      { id: 'sep-3', type: 'separator' },
+      {
+        id: 'delete',
+        label: 'Sil (Arşive Al)',
+        shortcut: 'Del',
+        danger: true,
+        icon: <Trash2 className="w-3.5 h-3.5" />,
+        disabled: !canDelete,
+        disabledReason: 'Arşivleme yetkiniz bulunmuyor',
+        onSelect: () => {
+          setAssetToDelete(item);
+          setIsDeleteOpen(true);
+        },
+      },
+    ];
   };
 
   const activeFilters = useMemo<ActiveFilterChip[]>(() => {
@@ -561,6 +667,7 @@ export const AssetsView: React.FC = () => {
             <input
               type="text"
               id="asset-query"
+              data-search-input="true"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Varlık kodu, adı, seri no veya barkod..."
@@ -701,6 +808,23 @@ export const AssetsView: React.FC = () => {
               setPreviewOpen(true);
             }}
             onRowDoubleClick={(item) => navigate(`/assets/${item.id}`)}
+            onRowEdit={
+              canWrite
+                ? (item) => {
+                    setAssetToEdit(item);
+                    setIsFormOpen(true);
+                  }
+                : undefined
+            }
+            onRowDelete={
+              canDelete
+                ? (item) => {
+                    setAssetToDelete(item);
+                    setIsDeleteOpen(true);
+                  }
+                : undefined
+            }
+            getRowContextMenuItems={getAssetContextMenu}
           />
         }
         right={

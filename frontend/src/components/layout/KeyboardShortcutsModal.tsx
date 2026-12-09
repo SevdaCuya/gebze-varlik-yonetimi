@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../common/Modal';
-import { Keyboard, Search, Navigation, Command } from 'lucide-react';
+import { Keyboard, Search, Navigation, Command, Layers } from 'lucide-react';
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
@@ -18,17 +18,44 @@ const SHORTCUT_GROUPS: Array<{
   items: ShortcutRow[];
 }> = [
   {
-    title: 'Genel Kontroller',
+    title: 'Uygulama & Panel Kontrolleri',
     icon: <Command className="w-3.5 h-3.5 text-teal-600" />,
     items: [
       { keys: ['Ctrl', 'K'], description: 'Global komut paletini ve canlı aramayı aç' },
       { keys: ['Ctrl', 'B'], description: 'Sol gezinme menüsünü daralt / genişlet' },
+      { keys: ['Ctrl', '\\'], description: 'Sağ önizleme panelini (Ana/Detay) aç / kapat' },
+      { keys: ['Ctrl', 'N'], description: 'Yeni varlık tanımlama penceresini aç' },
+      { keys: ['F5'], description: 'Aktif verileri sayfa yenilemeden güncelle' },
       { keys: ['?'], description: 'Klavye kısayolları penceresini aç' },
-      { keys: ['Esc'], description: 'Açık pencereyi, çekmeceyi veya menüyü kapat' },
+      { keys: ['Esc'], description: 'Açık menü, diyalog veya bağlam menüsünü kapat' },
     ],
   },
   {
-    title: 'Hızlı Gezinme (G + Tuş)',
+    title: 'Çoklu Sekme Yönetimi',
+    icon: <Layers className="w-3.5 h-3.5 text-indigo-600" />,
+    items: [
+      { keys: ['Ctrl', '1..9'], description: 'Sıradaki açık sekmeye geç' },
+      { keys: ['Ctrl', 'Tab'], description: 'Sonraki / önceki sekmeye (Shift) geç' },
+      { keys: ['Ctrl', 'W'], description: 'Aktif sekmeyi kapat (kirli form korumalı)' },
+    ],
+  },
+  {
+    title: 'Tablo, Seçim & Form Akışı',
+    icon: <Search className="w-3.5 h-3.5 text-emerald-600" />,
+    items: [
+      { keys: ['/', 'Ctrl+F'], description: 'Liste arama alanına veya komut paletine odaklan' },
+      { keys: ['↑', '↓'], description: 'Tablo satırları arasında gezin ve önizle' },
+      { keys: ['Space'], description: 'Odaklı satırın çoklu seçimini değiştir' },
+      { keys: ['Ctrl / Shift', 'Tık'], description: 'Çoklu seçim ekle / aralık seç' },
+      { keys: ['Ctrl', 'A'], description: 'Odaklı tablodaki tüm satırları seç' },
+      { keys: ['Enter'], description: 'Seçili kaydın detayını aç' },
+      { keys: ['F2'], description: 'Seçili kaydı düzenle' },
+      { keys: ['Del'], description: 'Seçili kaydı arşivle / sil (onaylı)' },
+      { keys: ['Ctrl', 'S'], description: 'Açık formdaki değişiklikleri kaydet' },
+    ],
+  },
+  {
+    title: 'Hızlı Modül Gezinmesi (G + Tuş)',
     icon: <Navigation className="w-3.5 h-3.5 text-blue-600" />,
     items: [
       { keys: ['G', 'D'], description: 'Ana Ekran (Yönetici Panosu)' },
@@ -36,15 +63,6 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ['G', 'P'], description: 'Personel Yönetimi' },
       { keys: ['G', 'Z'], description: 'Zimmet İşlemleri' },
       { keys: ['G', 'R'], description: 'Raporlama ve Amortisman' },
-    ],
-  },
-  {
-    title: 'Formlar & Tablolar',
-    icon: <Search className="w-3.5 h-3.5 text-emerald-600" />,
-    items: [
-      { keys: ['Ctrl', 'S'], description: 'Açık formdaki değişiklikleri kaydet' },
-      { keys: ['↑', '↓'], description: 'Komut paleti sonuçları arasında gezin' },
-      { keys: ['Enter'], description: 'Seçili öğeyi aç veya formu gönder' },
     ],
   },
 ];
