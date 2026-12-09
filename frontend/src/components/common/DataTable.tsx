@@ -144,7 +144,9 @@ export function DataTable<TData>({
   toolbarRight,
   maxHeightClass = 'max-h-[calc(100vh-300px)]',
 }: DataTableProps<TData>) {
-  const [density, setDensity] = useState<TableDensity>(() => loadTableDensity(tableId));
+  const workspace = useContext(WorkspaceContext);
+  const [localDensity, setLocalDensity] = useState<TableDensity>(() => loadTableDensity(tableId));
+  const density = workspace?.density ?? localDensity;
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
     loadColumnVisibility(tableId)
   );
@@ -169,7 +171,6 @@ export function DataTable<TData>({
     items: ContextMenuItem[];
   }>({ isOpen: false, x: 0, y: 0, items: [] });
 
-  const workspace = useContext(WorkspaceContext);
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const lastAnchorIdxRef = useRef<number>(-1);
   const colsRef = useRef<HTMLDivElement>(null);
@@ -313,7 +314,11 @@ export function DataTable<TData>({
   }, [setTableStats]);
 
   const handleDensityChange = (next: TableDensity) => {
-    setDensity(next);
+    if (workspace) {
+      workspace.setDensity(next);
+    } else {
+      setLocalDensity(next);
+    }
     saveTableDensity(tableId, next);
     setIsDensityOpen(false);
   };
@@ -340,9 +345,13 @@ export function DataTable<TData>({
   };
 
   const handleClientCsvExport = (rowsToExport: TData[], filename: string) => {
+    workspace?.setBackgroundTask({ label: 'CSV dışa aktarılıyor…', progress: 85 });
     const plain = rowsToExport.map((r) => r as unknown as Record<string, unknown>);
     const csv = buildCsvFromRecords(plain);
-    if (!csv) return;
+    if (!csv) {
+      workspace?.setBackgroundTask(null);
+      return;
+    }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -350,6 +359,7 @@ export function DataTable<TData>({
     link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
+    window.setTimeout(() => workspace?.setBackgroundTask(null), 900);
   };
 
   const cellPad = DENSITY_CELL_PADDING[density];

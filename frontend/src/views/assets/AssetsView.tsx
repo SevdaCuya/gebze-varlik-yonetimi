@@ -44,7 +44,7 @@ export const AssetsView: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { canWrite, canDelete, user } = useAuth();
-  const { isPreviewOpen, setPreviewOpen, subscribeCommand } = useWorkspace();
+  const { isPreviewOpen, setPreviewOpen, subscribeCommand, setBackgroundTask } = useWorkspace();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
@@ -430,6 +430,7 @@ export const AssetsView: React.FC = () => {
   );
 
   const handleExportCsv = useCallback(() => {
+    setBackgroundTask({ label: 'Envanter CSV aktarılıyor…', progress: 80 });
     const exportUrl = assetService.getExportUrl({
       q: urlQ || undefined,
       departmentId: urlDept ? Number(urlDept) : undefined,
@@ -438,7 +439,8 @@ export const AssetsView: React.FC = () => {
       sort: urlSort || undefined,
     });
     window.open(exportUrl, '_blank');
-  }, [urlQ, urlDept, urlCat, urlStatus, urlSort]);
+    window.setTimeout(() => setBackgroundTask(null), 900);
+  }, [urlQ, urlDept, urlCat, urlStatus, urlSort, setBackgroundTask]);
 
   useEffect(() => {
     return subscribeCommand((cmd) => {

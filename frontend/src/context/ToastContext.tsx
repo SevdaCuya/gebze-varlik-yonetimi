@@ -49,7 +49,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"
+        className="fixed bottom-9 right-3 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-1.5rem)] sm:w-full pointer-events-none"
       >
         {toasts.map((toast) => {
           const styleMap: Record<
@@ -87,8 +87,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return (
             <div
               key={toast.id}
-              role="alert"
-              className={`pointer-events-auto relative overflow-hidden rounded-xl shadow-lg text-sm border transition-all duration-150 ${styles.container}`}
+              role={toast.type === 'error' ? 'alert' : 'status'}
+              className={`pointer-events-auto relative overflow-hidden rounded-lg shadow-lg text-xs border transition-all duration-150 ${styles.container}`}
             >
               <div className="flex items-center justify-between gap-3 p-3.5">
                 <div className="flex items-center gap-2.5 min-w-0">

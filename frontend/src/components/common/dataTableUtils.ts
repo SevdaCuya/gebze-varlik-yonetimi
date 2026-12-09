@@ -24,9 +24,9 @@ export const DENSITY_LABELS: Record<TableDensity, string> = {
 };
 
 export const DENSITY_CELL_PADDING: Record<TableDensity, string> = {
-  comfortable: 'px-3.5 py-3.5',
-  normal: 'px-3 py-2.5',
-  compact: 'px-2.5 py-1.5',
+  comfortable: 'px-3.5 py-2.5',
+  normal: 'px-3 py-1.5',
+  compact: 'px-2.5 py-1',
 };
 
 export function loadTableDensity(tableId: string): TableDensity {

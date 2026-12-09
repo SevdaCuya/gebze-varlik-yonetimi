@@ -118,6 +118,18 @@ body,
   overscroll-behavior: none;
 }
 
+html[data-density="compact"] {
+  --desktop-font-size: 12.5px;
+}
+
+html[data-density="normal"] {
+  --desktop-font-size: 13px;
+}
+
+html[data-density="comfortable"] {
+  --desktop-font-size: 14px;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: var(--bg-canvas);
@@ -126,6 +138,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (min-width: 1024px) {
+  body {
+    font-size: var(--desktop-font-size, 13px);
+  }
 }
 
 /* Masaüstü pencere kromu: sürükle-seç kazalarını önle, veri hücreleri seçilebilir kalsın */
