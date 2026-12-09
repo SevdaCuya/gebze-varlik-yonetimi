@@ -174,4 +174,27 @@ test.describe('v3 Masaüstü Pencere Kabuğu ve Etkileşim Doğrulaması', () =>
     expect(icon192.status()).toBe(200);
     expect(icon512.status()).toBe(200);
   });
+
+  test('7. Dashboard analitik kartlarında hover sırasında satırlar dikeyde kaymaz', async ({ page }) => {
+    const lifecycleRows = page.locator('[data-testid="lifecycle-dist-row"]');
+    await expect(lifecycleRows.nth(1)).toBeVisible({ timeout: 15_000 });
+    const before1 = await lifecycleRows.nth(0).boundingBox();
+    const before2 = await lifecycleRows.nth(1).boundingBox();
+    await lifecycleRows.nth(0).hover();
+    await page.waitForTimeout(100);
+    const after1 = await lifecycleRows.nth(0).boundingBox();
+    const after2 = await lifecycleRows.nth(1).boundingBox();
+
+    expect(Math.abs((after1?.y ?? 0) - (before1?.y ?? 0))).toBeLessThanOrEqual(0.5);
+    expect(Math.abs((after2?.y ?? 0) - (before2?.y ?? 0))).toBeLessThanOrEqual(0.5);
+
+    const trendRows = page.locator('[data-testid="trend-dist-row"]');
+    if ((await trendRows.count()) > 1) {
+      const tBefore = await trendRows.nth(1).boundingBox();
+      await trendRows.nth(0).hover();
+      await page.waitForTimeout(100);
+      const tAfter = await trendRows.nth(1).boundingBox();
+      expect(Math.abs((tAfter?.y ?? 0) - (tBefore?.y ?? 0))).toBeLessThanOrEqual(0.5);
+    }
+  });
 });

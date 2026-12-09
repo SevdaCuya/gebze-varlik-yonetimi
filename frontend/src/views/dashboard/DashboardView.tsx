@@ -505,25 +505,38 @@ export const DashboardView: React.FC = () => {
                   })}
                 </div>
 
-                {hoveredLifecycleIdx !== null && dashboard.lifecycleDistribution[hoveredLifecycleIdx] && (
-                  <div
-                    role="status"
-                    className="px-3 py-2 rounded-lg bg-elevated border border-slate-200 dark:border-slate-700 shadow-md text-xs flex items-center justify-between gap-3"
-                  >
-                    <StatusBadge status={dashboard.lifecycleDistribution[hoveredLifecycleIdx].status} />
-                    <div className="flex items-center gap-3 tabular-nums text-slate-700 dark:text-slate-200 font-medium">
-                      <span>{formatNumber(dashboard.lifecycleDistribution[hoveredLifecycleIdx].count)} adet</span>
-                      <span className="font-semibold text-slate-900 dark:text-white">
-                        {formatCurrency(dashboard.lifecycleDistribution[hoveredLifecycleIdx].totalValue)}
+                {/* Sabit Yükseklikli Özet Şeridi (hover sırasında satırların kaymasını engeller) */}
+                <div
+                  role="status"
+                  className="h-8 px-3 rounded-lg bg-elevated border border-slate-200 dark:border-slate-700/80 text-xs flex items-center justify-between gap-3"
+                >
+                  {hoveredLifecycleIdx !== null && dashboard.lifecycleDistribution[hoveredLifecycleIdx] ? (
+                    <>
+                      <StatusBadge status={dashboard.lifecycleDistribution[hoveredLifecycleIdx].status} />
+                      <div className="flex items-center gap-3 tabular-nums text-slate-700 dark:text-slate-200 font-medium">
+                        <span>{formatNumber(dashboard.lifecycleDistribution[hoveredLifecycleIdx].count)} adet</span>
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {formatCurrency(dashboard.lifecycleDistribution[hoveredLifecycleIdx].totalValue)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-slate-600 dark:text-slate-300 font-medium truncate">
+                        Toplam {formatNumber(dashboard.totalAssets)} varlık — süzmek için durum seçin
                       </span>
-                    </div>
-                  </div>
-                )}
+                      <span className="font-semibold text-slate-900 dark:text-white font-mono tabular-nums shrink-0">
+                        {formatCurrency(dashboard.totalEstimatedValue)}
+                      </span>
+                    </>
+                  )}
+                </div>
 
                 <div className="space-y-2 pt-0.5 divide-y divide-slate-100 dark:divide-slate-800/70">
                   {dashboard.lifecycleDistribution.map((item, idx) => {
                     const pct = dashboard.totalAssets > 0 ? Math.round((item.count / dashboard.totalAssets) * 100) : 0;
                     const st = (item.status || '').toUpperCase();
+                    const isLifecycleHovered = hoveredLifecycleIdx === idx;
                     const barColor = st.includes('KULLANIM')
                       ? 'bg-teal-600'
                       : st.includes('ZIMMET')
@@ -537,10 +550,15 @@ export const DashboardView: React.FC = () => {
                       <button
                         key={idx}
                         type="button"
+                        data-testid="lifecycle-dist-row"
                         onClick={() => navigate(`/assets?status=${encodeURIComponent(item.status)}`)}
                         onMouseEnter={() => setHoveredLifecycleIdx(idx)}
                         onMouseLeave={() => setHoveredLifecycleIdx(null)}
-                        className="w-full text-left p-2.5 rounded-lg hover:bg-subtle/80 transition-colors space-y-1.5"
+                        className={`w-full text-left p-2.5 rounded-lg transition-colors space-y-1.5 ${
+                          isLifecycleHovered
+                            ? 'bg-subtle/90 ring-1 ring-inset ring-teal-500/35'
+                            : 'hover:bg-subtle/80'
+                        }`}
                       >
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
@@ -584,10 +602,24 @@ export const DashboardView: React.FC = () => {
               />
             ) : (
               <>
-                {/* Hafif Yatay Izgara Eksen Özeti */}
-                <div className="flex items-center justify-between text-[10px] font-mono font-medium text-slate-600 dark:text-slate-300 border-b border-dashed border-slate-200 dark:border-slate-800 pb-1">
+                {/* Sabit Yükseklikli Yatay Eksen & Hover Birim Değer Özeti (0px dikey kayma) */}
+                <div className="h-6 flex items-center justify-between text-[10.5px] font-mono font-medium text-slate-600 dark:text-slate-300 border-b border-dashed border-slate-200 dark:border-slate-800 pb-1">
                   <span>YIL / DÖNEM</span>
-                  <span>%0 — %50 — %100 YATIRIM PAYI</span>
+                  {hoveredTrendIdx !== null && dashboard.acquisitionTrends[hoveredTrendIdx] ? (
+                    <span className="tabular-nums text-slate-800 dark:text-slate-100 font-semibold">
+                      {dashboard.acquisitionTrends[hoveredTrendIdx].year || 'Tanımsız'} Ort. Birim:{' '}
+                      {formatCurrency(
+                        dashboard.acquisitionTrends[hoveredTrendIdx].count > 0
+                          ? Math.round(
+                              dashboard.acquisitionTrends[hoveredTrendIdx].totalValue /
+                                dashboard.acquisitionTrends[hoveredTrendIdx].count
+                            )
+                          : 0
+                      )}
+                    </span>
+                  ) : (
+                    <span>%0 — %50 — %100 YATIRIM PAYI</span>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -598,6 +630,7 @@ export const DashboardView: React.FC = () => {
                     return (
                       <div
                         key={idx}
+                        data-testid="trend-dist-row"
                         tabIndex={0}
                         onMouseEnter={() => setHoveredTrendIdx(idx)}
                         onMouseLeave={() => setHoveredTrendIdx(null)}
@@ -619,7 +652,7 @@ export const DashboardView: React.FC = () => {
                             </span>
                           </div>
                           <div className="flex items-center gap-2 tabular-nums">
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">%{pct}</span>
+                            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">%{pct}</span>
                             <strong className="text-emerald-700 dark:text-emerald-400 font-mono">{formatCurrency(item.totalValue)}</strong>
                           </div>
                         </div>
@@ -629,14 +662,6 @@ export const DashboardView: React.FC = () => {
                             style={{ width: `${Math.max(6, pct)}%` }}
                           />
                         </div>
-                        {isHovered && (
-                          <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between pt-0.5 tabular-nums">
-                            <span>Ortalama Birim Değer:</span>
-                            <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                              {formatCurrency(item.count > 0 ? Math.round(item.totalValue / item.count) : 0)}
-                            </span>
-                          </div>
-                        )}
                       </div>
                     );
                   })}
