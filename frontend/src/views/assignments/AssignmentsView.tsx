@@ -1,22 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  useReactTable,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  getPaginationRowModel,
-  ColumnDef,
-  flexRender,
-  SortingState,
-} from '@tanstack/react-table';
+import { ColumnDef, SortingState } from '@tanstack/react-table';
 import { assignmentService } from '../../services/assignmentService';
 import { AssetAssignment } from '../../types/assignment';
 import { AssignmentFormModal } from './AssignmentFormModal';
 import { AssignmentReturnModal } from './AssignmentReturnModal';
 import { AssignmentSlipModal } from './AssignmentSlipModal';
 import { useAuth } from '../../hooks/useAuth';
-import { useToast } from '../../hooks/useToast';
+import { useToast } from '../../context/ToastContext';
+import { DataTable } from '../../components/common/DataTable';
+import { StatusBadge } from '../../components/common/Badge';
+import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import {
   FileCheck,
   Search,
@@ -61,13 +55,14 @@ export const AssignmentsView: React.FC = () => {
   const {
     data: assignmentsData,
     isLoading,
+    error,
     refetch,
     isRefetching,
   } = useQuery({
     queryKey: ['assignments'],
     queryFn: () => assignmentService.getAll({ size: 100 }),
   });
-  const assignments = assignmentsData?.items || [];
+  const assignments = useMemo(() => assignmentsData?.items || [], [assignmentsData]);
 
   // KPI Calculations
   const kpis = useMemo(() => {
@@ -145,21 +140,9 @@ export const AssignmentsView: React.FC = () => {
       {
         accessorKey: 'status',
         header: 'Durum',
-        cell: ({ row }) => {
-          const isAktif = row.original.status === 'AKTIF';
-          return (
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                isAktif
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border border-slate-200'
-              }`}
-            >
-              {isAktif ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <Clock className="w-3 h-3 text-slate-400" />}
-              {isAktif ? 'Aktif Zimmet' : 'İade Alındı'}
-            </span>
-          );
-        },
+        cell: ({ row }) => (
+          <StatusBadge status={row.original.status === 'AKTIF' ? 'ZIMMETLENDI' : 'KAYDEDILDI'} />
+        ),
       },
       {
         accessorKey: 'acceptanceStatus',
@@ -180,7 +163,7 @@ export const AssignmentsView: React.FC = () => {
                 )}
                 {row.original.digitalSignatureHash && (
                   <span
-                    className="text-[9px] text-slate-400 font-mono truncate max-w-[110px]"
+                    className="text-[9px] text-slate-600 dark:text-slate-400 font-mono truncate max-w-[110px]"
                     title={`Dijital İmza Hash: ${row.original.digitalSignatureHash}`}
                   >
                     #{row.original.digitalSignatureHash.substring(0, 10)}...
@@ -279,7 +262,7 @@ export const AssignmentsView: React.FC = () => {
                   İade Al
                 </button>
               ) : (
-                <span className="text-xs text-slate-400 italic">
+                <span className="text-xs text-slate-600 dark:text-slate-400 italic">
                   {item.returnedAt ? `İade: ${item.returnedAt}` : 'İşlem Yok'}
                 </span>
               )}
@@ -291,34 +274,62 @@ export const AssignmentsView: React.FC = () => {
     [canWrite, user, acceptMutation.isPending]
   );
 
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    state: {
-      sorting,
-    },
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: {
-      pagination: {
-        pageSize: 10,
-      },
-    },
-  });
+  const activeFilters = useMemo<ActiveFilterChip[]>(() => {
+    const chips: ActiveFilterChip[] = [];
+    if (globalFilter) {
+      chips.push({
+        key: 'q',
+        label: 'Arama',
+        value: globalFilter,
+        onRemove: () => setGlobalFilter(''),
+      });
+    }
+    if (statusFilter !== 'ALL') {
+      chips.push({
+        key: 'status',
+        label: 'Durum',
+        value: statusFilter === 'AKTIF' ? 'Aktif Zimmet' : 'İade Edilenler',
+        onRemove: () => setStatusFilter('ALL'),
+      });
+    }
+    return chips;
+  }, [globalFilter, statusFilter]);
+
+  const handleExportCsv = () => {
+    const csv = buildCsvFromRecords(
+      filteredData.map((a) => ({
+        belgeNo: a.documentNo,
+        varlikKodu: a.assetCode,
+        varlikAdi: a.assetName,
+        personel: a.assigneeName,
+        unvan: a.assigneeTitle || '',
+        mudurluk: a.unit || '',
+        konum: a.location || '',
+        durum: a.status,
+        teslimOnayi: a.acceptanceStatus || '',
+        tarih: a.assignedAt,
+      }))
+    );
+    if (!csv) return;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'gebze-zimmetler.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-[#111c33] px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <FileCheck className="w-6 h-6 text-blue-600" />
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+            <FileCheck className="w-5 h-5 text-teal-600" />
             Zimmet ve Taşınır Tahsis Yönetimi
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Belediye personeline tahsis edilen zimmet fişleri, kullanım mahalleri ve ambar iade süreçleri.
           </p>
         </div>
@@ -328,8 +339,9 @@ export const AssignmentsView: React.FC = () => {
             type="button"
             onClick={() => refetch()}
             disabled={isRefetching}
-            className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors"
+            className="p-2 text-slate-600 hover:text-teal-600 hover:bg-teal-50 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
             title="Yenile"
+            aria-label="Yenile"
           >
             <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
           </button>
@@ -339,7 +351,7 @@ export const AssignmentsView: React.FC = () => {
               type="button"
               data-action="new-assignment"
               onClick={() => setIsFormOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-all hover:shadow"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg shadow-xs transition-all"
             >
               <Plus className="w-4 h-4" />
               Yeni Zimmet Fişi Düzenle
@@ -349,23 +361,23 @@ export const AssignmentsView: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Zimmet Fişi</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{kpis.total}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-blue-600 shadow-2xs">
+          <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Toplam Zimmet Fişi</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{kpis.total}</div>
         </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-xs">
-          <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Aktif Zimmetli</div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1">{kpis.active}</div>
+        <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-500 shadow-2xs">
+          <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Aktif Zimmetli</div>
+          <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{kpis.active}</div>
         </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-400 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ambara İade Edilen</div>
-          <div className="text-2xl font-bold text-slate-700 mt-1">{kpis.returned}</div>
+        <div className="p-3.5 bg-white dark:bg-[#111c33] rounded-xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-slate-400 shadow-2xs">
+          <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Ambara İade Edilen</div>
+          <div className="text-2xl font-bold text-slate-700 dark:text-slate-300 mt-1 tabular-nums">{kpis.returned}</div>
         </div>
       </div>
 
       {/* Filters and Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#111c33] p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -374,17 +386,17 @@ export const AssignmentsView: React.FC = () => {
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Fiş no, demirbaş kodu, personel veya birim ara..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
+          <div className="flex items-center rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900 text-xs">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
               className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                statusFilter === 'ALL' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                statusFilter === 'ALL' ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Tümü
@@ -393,7 +405,7 @@ export const AssignmentsView: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('AKTIF')}
               className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                statusFilter === 'AKTIF' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                statusFilter === 'AKTIF' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Aktifler
@@ -402,7 +414,7 @@ export const AssignmentsView: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('IADE_EDILDI')}
               className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                statusFilter === 'IADE_EDILDI' ? 'bg-slate-700 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                statusFilter === 'IADE_EDILDI' ? 'bg-slate-700 text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               İade Edilenler
@@ -411,108 +423,35 @@ export const AssignmentsView: React.FC = () => {
         </div>
       </div>
 
-      {/* TanStack Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        {isLoading ? (
-          <div className="p-6 space-y-3" aria-busy="true" aria-label="Zimmet fişleri yükleniyor">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="grid grid-cols-6 gap-4 items-center py-2.5 border-b border-slate-100 animate-pulse">
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 rounded col-span-2" />
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-                <div className="h-4 bg-slate-100 rounded col-span-1" />
-              </div>
-            ))}
-          </div>
-        ) : filteredData.length === 0 ? (
-          <div className="p-12 text-center">
-            <FileCheck className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-800">Zimmet Kaydı Bulunamadı</h3>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
-              Filtrelere uygun zimmet kaydı bulunamadı. Arama metnini veya durum filtresini temizleyebilirsiniz.
-            </p>
-            {(globalFilter || statusFilter !== 'ALL') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setGlobalFilter('');
-                  setStatusFilter('ALL');
-                }}
-                className="mt-4 inline-flex items-center px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
-              >
-                Filtreleri Sıfırla
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-4 py-3">
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Pagination */}
-        {!isLoading && filteredData.length > 0 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs">
-            <span className="text-slate-500">
-              Toplam <strong>{filteredData.length}</strong> kayıttan{' '}
-              <strong>
-                {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1} -{' '}
-                {Math.min(
-                  (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
-                  filteredData.length
-                )}
-              </strong>{' '}
-              arası gösteriliyor
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-                className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
-              >
-                Önceki
-              </button>
-              <span className="font-semibold text-slate-700">
-                {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
-              </span>
-              <button
-                type="button"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-                className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
-              >
-                Sonraki
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Ortak DataTable */}
+      <DataTable<AssetAssignment>
+        tableId="assignments"
+        data={filteredData}
+        columns={columns}
+        isLoading={isLoading}
+        isFetching={isRefetching}
+        error={error as Error | null}
+        onRetry={() => refetch()}
+        emptyTitle="Zimmet Kaydı Bulunamadı"
+        emptyDescription="Filtrelere uygun zimmet kaydı bulunamadı. Arama metnini veya durum filtresini temizleyebilirsiniz."
+        sorting={sorting}
+        onSortingChange={setSorting}
+        pageSize={15}
+        getRowId={(r) => String(r.id)}
+        onExportCsv={handleExportCsv}
+        csvExportFileName="gebze-zimmetler.csv"
+        activeFilters={activeFilters}
+        onClearAllFilters={() => {
+          setGlobalFilter('');
+          setStatusFilter('ALL');
+        }}
+        currentFilterState={{ q: globalFilter, status: statusFilter }}
+        onApplySavedFilter={(f) => {
+          setGlobalFilter(f.q || '');
+          setStatusFilter((f.status as 'ALL' | 'AKTIF' | 'IADE_EDILDI') || 'ALL');
+        }}
+        onRowClick={(item) => setSelectedAssignmentForSlip(item)}
+      />
 
       {/* Modals */}
       <AssignmentFormModal

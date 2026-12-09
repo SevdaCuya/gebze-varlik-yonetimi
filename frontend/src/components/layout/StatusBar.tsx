@@ -85,7 +85,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           <span>{nowStr}</span>
         </div>
 
-        <span className="hidden xl:inline text-[10px] text-slate-500 font-mono">
+        <span className="hidden xl:inline text-[10px] text-slate-400 font-mono">
           GEBZE-EKYS
         </span>
       </div>

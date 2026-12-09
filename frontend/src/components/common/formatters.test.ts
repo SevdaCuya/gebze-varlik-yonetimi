@@ -1,8 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { formatCurrency, formatDate, formatDateTime } from './formatters';
+import { formatCurrency, formatDate, formatDateTime, formatNumber } from './formatters';
 import { normalizeFleetStatus } from '../../types/fleet';
 
 describe('formatters', () => {
+  it('formatNumber formats numbers using tr-TR grouping', () => {
+    expect(formatNumber(null)).toBe('0');
+    expect(formatNumber(16459)).toBe('16.459');
+  });
+
   it('formatCurrency handles null, zero and positive amounts in TRY', () => {
     expect(formatCurrency(null)).toBe('0,00 ₺');
     expect(formatCurrency(undefined)).toBe('0,00 ₺');

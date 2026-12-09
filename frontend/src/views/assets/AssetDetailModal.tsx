@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../../components/common/Modal';
 import { StatusBadge } from '../../components/common/Badge';
@@ -26,6 +27,7 @@ import {
   Clock,
   Cpu,
   DollarSign,
+  ExternalLink,
   FileCheck2,
   FileText,
   History,
@@ -60,6 +62,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
   onOpenLifecycle,
   onOpenEdit,
 }) => {
+  const navigate = useNavigate();
   const { canWrite } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -339,6 +342,16 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
 
               {/* Quick Print / Dossier Buttons */}
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate(`/assets/${asset.id}`);
+                  }}
+                  className="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 mr-1 text-slate-600" /> Tam Sayfa Detay
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsInwardTifOpen(true)}

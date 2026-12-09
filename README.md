@@ -1,6 +1,6 @@
-# Gebze Belediyesi Varlık Yönetimi (Başlangıç İskeleti)
+# T.C. Gebze Belediyesi — Kurumsal Varlık ve Taşınır Yönetimi (GEBZE-EKYS)
 
-Bu depo, **Gebze Belediyesi Varlık Yönetimi** uygulamasının stajyer geliştirici tarafından geliştirilmesi için hazırlanmış temiz, sade ve Git’e hazır **başlangıç iskeletidir**.
+Gebze Belediyesi birimlerinin taşınır, demirbaş, zimmet, bakım, amortisman, sayım ve kurumsal onay süreçlerini yönetmek için geliştirilmiş masaüstü-öncelikli (mobil uyumlu) kurumsal web uygulamasıdır.
 
 ---
 
@@ -15,7 +15,7 @@ Bu depo, **Gebze Belediyesi Varlık Yönetimi** uygulamasının stajyer gelişti
 | **ORM & Havuz** | Hibernate 7.4.13.Final & HikariCP 7.0.2 | Spring Data JPA (`OracleDialect`) |
 | **Şema Göçü (Migration)** | Flyway 12.4.0 (`flyway-database-oracle`) | `src/main/resources/db/migration` altında versiyonlu SQL göçleri |
 | **Derleme Aracı** | Maven Wrapper (`mvnw.cmd`) | Apache Maven 3.9.16 (global Maven kurulumu gerektirmez) |
-| **Arayüz (Frontend)** | React 18, TypeScript, Vite, Tailwind CSS | Modern SPA mimarisi, TanStack Query, TanStack Table, Lucide React |
+| **Arayüz (Frontend)** | React 18, TypeScript, Vite 6, Tailwind CSS | SPA mimarisi, TanStack Query/Table, açık/koyu tema, yerel paketli `@fontsource/inter`, Lucide React |
 
 ---
 
@@ -31,8 +31,11 @@ gebze-varlik-yonetimi/
 │   │   ├── services/             # Axios API servisleri (CSRF korumalı)
 │   │   ├── types/                # TypeScript tip tanımları
 │   │   └── views/                # 23 Kurumsal Menü Görünümü
-│   ├── e2e/                      # Playwright E2E testleri (R1-R5)
-│   └── vite.config.ts            # Vite yapılandırması (proxy & lazy chunks)
+│   ├── e2e/                      # Playwright E2E ve @axe-core/playwright WCAG 2.0 AA testleri
+│   └── vite.config.ts            # Vite yapılandırması (proxy, CSP uyumlu app-assets & lazy chunks)
+├── baslat.bat                    # Geliştirme modu tek tık başlatıcı
+├── baslat-paket.bat              # Paketlenmiş JAR tek tık başlatıcı (build parametreli)
+├── durdur.bat                    # Uygulama ve konteyner durdurucu
 ├── scripts/
 │   ├── build-frontend.ps1        # React ön yüz derleme ve Spring Boot static dağıtım betiği
 │   ├── test_menu_endpoints.js    # 23 menü uç nokta doğrulama testi
@@ -47,11 +50,11 @@ gebze-varlik-yonetimi/
 ├── src/main/
 │   ├── java/tr/gov/gebze/varlik/ # Spring Boot 4.1.2 Backend Çekirdeği
 │   └── resources/
-│       ├── db/migration/         # Flyway versiyonlu SQL göçleri (V1..V15)
+│       ├── db/migration/         # Flyway versiyonlu SQL göçleri (V1..V33)
 │       ├── static/               # Vite production build statik dağıtım dizini
 │       ├── application.yml       # Temel uygulama ve veritabanı ayarları
 │       └── application-prod.yml  # Üretim profili güvenlik ayarları
-├── docs/                         # Mimari, plan ve analiz dokümanları
+├── docs/                         # Tasarım sistemi, ekran görüntüleri ve analiz dokümanları
 ├── pom.xml                       # Maven bağımlılıkları
 └── README.md
 ```
@@ -121,6 +124,10 @@ powershell -ExecutionPolicy Bypass -File scripts\build-frontend.ps1
 | `HSTS_ENABLED` | `false` (prod'da `true`) | HSTS başlığı aktifliği |
 
 ### 4. Uygulamayı Çalıştırma
+- **Tek Pencere Hızlı Başlatıcılar (Windows):**
+  - `baslat-paket.bat` (`baslat-paket.bat build` ile JAR'ı yeniden derler): Docker + Oracle 23ai + paketli JAR'ı başlatır.
+  - `baslat.bat`: Geliştirme ortamını ayağa kaldırır.
+  - `durdur.bat`: Çalışan servisleri durdurur.
 - **Geliştirme / Yerel Test Modu (`dev` profili):**
   ```powershell
   $env:DB_PASSWORD="GebzeVarlik2026"
@@ -134,7 +141,25 @@ powershell -ExecutionPolicy Bypass -File scripts\build-frontend.ps1
   ```
 
 ### 5. Testleri Çalıştırma
-- **Playwright E2E Test Paketi (Port 8080 - 51 Test):**
+- **Frontend Kalite ve Birim Testleri:**
+  ```powershell
+  cd frontend
+  npm run lint
+  npx tsc --noEmit
+  npm test -- --run
+  ```
+- **Erişilebilirlik Testi (`@axe-core/playwright` — WCAG 2.0 AA):**
+  ```powershell
+  cd frontend
+  npx playwright test e2e/a11y-axe.spec.ts
+  ```
+- **Backend Birim ve Entegrasyon Testleri:**
+  ```powershell
+  .\mvnw.cmd test
+  # Veritabanı olmadan saf birim testler:
+  .\mvnw.cmd test "-Dtest=KvkkMaskerTest,AuditComplianceTest"
+  ```
+- **Playwright E2E Test Paketi (Port 8080):**
   ```powershell
   cd frontend
   npx playwright test
@@ -160,6 +185,7 @@ Uygulama varsayılan olarak `8080` portunda ayağa kalkar:
 ---
 
 ## İlgili Dokümanlar
+- [Tasarım Sistemi ve Tema Tokenları](docs/tasarim-sistemi.md)
 - [İşletim, Güvenlik Sertleştirme ve Dağıtım Kılavuzu](docs/operations.md)
 - [Frontend React Geçiş Planı](docs/plan-frontend.md)
 - [Başlangıç Mimarisi ve Teknik Kararlar](docs/architecture.md)

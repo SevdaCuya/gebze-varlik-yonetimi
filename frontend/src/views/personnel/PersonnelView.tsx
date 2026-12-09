@@ -1,19 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ColumnDef } from '@tanstack/react-table';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   Search,
   Phone,
   Mail,
   Package,
-  ChevronLeft,
-  ChevronRight,
   UserPlus,
   Pencil,
   Trash2,
   AlertTriangle,
   FileSpreadsheet,
-  Users,
   FileCheck,
 } from 'lucide-react';
 import { personnelService } from '../../services/personnelService';
@@ -21,9 +19,10 @@ import { hierarchyService } from '../../services/hierarchyService';
 import { assignmentService } from '../../services/assignmentService';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
-import { Card } from '../../components/common/Card';
 import { Modal } from '../../components/common/Modal';
 import { StatusBadge } from '../../components/common/Badge';
+import { DataTable } from '../../components/common/DataTable';
+import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { Personnel } from '../../types/personnel';
 import { Department } from '../../types/hierarchy';
 import { PageResponse } from '../../types/api';
@@ -91,7 +90,7 @@ export const PersonnelView: React.FC = () => {
   });
 
   // 2. Personel listesi query
-  const { data: pageData, isLoading } = useQuery<PageResponse<Personnel>>({
+  const { data: pageData, isLoading, isFetching, error, refetch } = useQuery<PageResponse<Personnel>>({
     queryKey: ['personnel', urlDept, urlPage, urlSize, debouncedQ, urlSort],
     queryFn: () =>
       personnelService.getAll({
@@ -104,9 +103,215 @@ export const PersonnelView: React.FC = () => {
     placeholderData: keepPreviousData,
   });
 
-  const personnelList = pageData?.items || [];
+  const personnelList = useMemo(() => pageData?.items || [], [pageData]);
   const total = pageData?.total || 0;
   const totalPages = pageData?.totalPages || 0;
+
+  const activeFilters = useMemo<ActiveFilterChip[]>(() => {
+    const chips: ActiveFilterChip[] = [];
+    if (urlQ) {
+      chips.push({
+        key: 'q',
+        label: 'Arama',
+        value: urlQ,
+        onRemove: () => {
+          setSearchInput('');
+          setDebouncedQ('');
+          updateParams({ q: undefined, page: 0 });
+        },
+      });
+    }
+    if (urlDept) {
+      const deptName = departments.find((d) => String(d.id) === urlDept)?.name || `#${urlDept}`;
+      chips.push({
+        key: 'dept',
+        label: 'Müdürlük',
+        value: deptName,
+        onRemove: () => updateParams({ dept: undefined, page: 0 }),
+      });
+    }
+    return chips;
+  }, [urlQ, urlDept, departments]);
+
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setDebouncedQ('');
+    updateParams({ q: undefined, dept: undefined, page: 0 });
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildCsvFromRecords(
+      personnelList.map((p) => ({
+        sicilNo: p.registrationNumber,
+        adSoyad: p.fullName,
+        unvan: p.title || '',
+        mudurluk: p.departmentName || '',
+        altBirim: p.subUnitName || '',
+        oda: p.roomNumber || '',
+        telefon: p.phone || '',
+        eposta: p.email || '',
+        durum: p.isActive ? 'Aktif' : 'Pasif',
+      })),
+      [
+        { key: 'sicilNo', header: 'Sicil No' },
+        { key: 'adSoyad', header: 'Ad Soyad' },
+        { key: 'unvan', header: 'Unvan' },
+        { key: 'mudurluk', header: 'Müdürlük' },
+        { key: 'altBirim', header: 'Alt Birim' },
+        { key: 'oda', header: 'Oda' },
+        { key: 'telefon', header: 'Telefon' },
+        { key: 'eposta', header: 'E-posta' },
+        { key: 'durum', header: 'Durum' },
+      ]
+    );
+    if (!csv) return;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'gebze-personel-listesi.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const columns = useMemo<ColumnDef<Personnel, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'registrationNumber',
+        header: 'Sicil No',
+        cell: ({ row }) => (
+          <span className="font-mono text-xs font-bold text-gebze-navy bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded whitespace-nowrap">
+            {row.original.registrationNumber}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'fullName',
+        header: 'Ad Soyad / Görevi',
+        cell: ({ row }) => (
+          <div>
+            <div className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+              {row.original.fullName}
+            </div>
+            <div className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+              {row.original.title || 'Personel'}
+            </div>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'departmentName',
+        header: 'Müdürlük & Birim',
+        cell: ({ row }) => (
+          <div className="text-xs">
+            <div className="font-medium text-slate-800 dark:text-slate-200">
+              {row.original.departmentName || '-'}
+            </div>
+            {row.original.subUnitName && (
+              <div className="text-slate-500 text-[11px]">{row.original.subUnitName}</div>
+            )}
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'roomNumber',
+        header: 'Oda / Lokasyon',
+        cell: ({ row }) => (
+          <div className="text-xs text-slate-600 dark:text-slate-300">
+            {row.original.roomNumber ? (
+              <span>
+                Oda {row.original.roomNumber} {row.original.roomName ? `(${row.original.roomName})` : ''}
+              </span>
+            ) : (
+              <span className="text-slate-600 dark:text-slate-400 italic">Oda Tanımsız</span>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: 'contact',
+        header: 'İletişim',
+        cell: ({ row }) => (
+          <div className="space-y-0.5 text-[11px]">
+            {row.original.phone && (
+              <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                <Phone className="w-3 h-3 text-slate-400" />
+                {row.original.phone}
+              </div>
+            )}
+            {row.original.email && (
+              <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                <Mail className="w-3 h-3 text-slate-400" />
+                {row.original.email}
+              </div>
+            )}
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'isActive',
+        header: 'Durum',
+        cell: ({ row }) => (
+          <StatusBadge status={row.original.isActive ? 'Aktif' : 'Pasif'} />
+        ),
+      },
+      {
+        id: 'actions',
+        header: () => <div className="text-center">İşlemler</div>,
+        cell: ({ row }) => {
+          const p = row.original;
+          return (
+            <div className="flex items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedPersonnel(p)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap"
+                title="Zimmetli Varlıkları Gör"
+              >
+                <Package className="w-3.5 h-3.5" />
+                Zimmetleri Gör
+              </button>
+              <button
+                type="button"
+                onClick={() => setClearancePersonnel(p)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap"
+                title="İlişik Kesme Belgesi (A4 Çıktı)"
+              >
+                <FileCheck className="w-3.5 h-3.5" />
+                İlişik Kesme
+              </button>
+              {canManage && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPersonnelToEdit(p);
+                      setIsFormOpen(true);
+                    }}
+                    className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                    title="Personeli Düzenle"
+                    aria-label="Personeli Düzenle"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPersonnelToDelete(p)}
+                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    title="Personeli Sil (Pasife Al)"
+                    aria-label="Personeli Sil"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        },
+      },
+    ],
+    [canManage]
+  );
 
   // 3. Seçili personelin zimmet kayıtları (personnelId filtresi ile)
   const { data: assignmentsData } = useQuery({
@@ -133,14 +338,14 @@ export const PersonnelView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#111c33] px-4 py-3 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
             Personel Yönetimi
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Gebze Belediyesi çalışanları, birim dağılımları ve zimmet takip listesi
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Gebze Belediyesi çalışanları, birim dağılımları ve zimmet takip listesi ({total} kişi)
           </p>
         </div>
 
@@ -154,7 +359,7 @@ export const PersonnelView: React.FC = () => {
                   setPersonnelToEdit(null);
                   setIsFormOpen(true);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 shadow-xs transition-colors shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 Yeni Personel Ekle
@@ -164,18 +369,19 @@ export const PersonnelView: React.FC = () => {
                 type="button"
                 id="btn-open-personnel-import"
                 onClick={() => setIsImportOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-sm transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 shadow-xs transition-colors shrink-0"
               >
-                <FileSpreadsheet className="w-4 h-4" />
+                <FileSpreadsheet className="w-4 h-4 text-teal-400" />
                 Toplu İçe Aktar (Excel)
               </button>
             </>
           )}
 
           <select
+            aria-label="Müdürlük filtresi"
             value={urlDept}
             onChange={(e) => updateParams({ dept: e.target.value || undefined, page: 0 })}
-            className="text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
+            className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
           >
             <option value="">Tüm Müdürlükler ({departments.length})</option>
             {departments.map((d) => (
@@ -193,220 +399,54 @@ export const PersonnelView: React.FC = () => {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Ad, unvan, sicil no ara..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30"
               />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Personel Tablosu */}
-      <Card
-        title={`Belediye Personeli (${total})`}
-        subtitle="Zimmetli demirbaşları listelemek veya incelemek için personeli seçin"
-      >
-        <div className="overflow-x-auto max-h-[calc(100vh-270px)] overflow-y-auto rounded-xl border border-slate-200">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
-              <tr>
-                <th className="py-3 px-4">Sicil No</th>
-                <th className="py-3 px-4">Ad Soyad / Görevi</th>
-                <th className="py-3 px-4">Müdürlük & Birim</th>
-                <th className="py-3 px-4">Oda / Lokasyon</th>
-                <th className="py-3 px-4">İletişim</th>
-                <th className="py-3 px-3 text-center">Durum</th>
-                <th className="py-3 px-4 text-center">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700 text-xs">
-              {isLoading && personnelList.length === 0 ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={i} className="animate-pulse">
-                    <td className="py-3 px-4"><div className="h-4 bg-slate-100 rounded w-16" /></td>
-                    <td className="py-3 px-4"><div className="h-4 bg-slate-100 rounded w-36" /></td>
-                    <td className="py-3 px-4"><div className="h-4 bg-slate-100 rounded w-40" /></td>
-                    <td className="py-3 px-4"><div className="h-4 bg-slate-100 rounded w-28" /></td>
-                    <td className="py-3 px-4"><div className="h-4 bg-slate-100 rounded w-32" /></td>
-                    <td className="py-3 px-3"><div className="h-4 bg-slate-100 rounded w-12 mx-auto" /></td>
-                    <td className="py-3 px-4"><div className="h-4 bg-slate-100 rounded w-24 mx-auto" /></td>
-                  </tr>
-                ))
-              ) : personnelList.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center">
-                    <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                    <h3 className="text-base font-bold text-slate-800">Personel Kaydı Bulunamadı</h3>
-                    <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
-                      Arama kriterlerinize uygun personel bulunamadı.
-                    </p>
-                    {(searchInput || urlDept) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchInput('');
-                          updateParams({ q: undefined, departmentId: undefined, page: 0 });
-                        }}
-                        className="mt-4 inline-flex items-center px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
-                      >
-                        Filtreleri Sıfırla
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                personnelList.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-gebze-navy">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded">{p.registrationNumber}</span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="font-bold text-slate-900 text-sm">{p.fullName}</span>
-                      <p className="text-slate-500 text-[11px] mt-0.5">{p.title || 'Personel'}</p>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="font-medium text-slate-800">{p.departmentName || '-'}</span>
-                      {p.subUnitName && (
-                        <p className="text-slate-500 text-[11px]">{p.subUnitName}</p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {p.roomNumber ? (
-                        <span>Oda {p.roomNumber} {p.roomName ? `(${p.roomName})` : ''}</span>
-                      ) : (
-                        <span className="text-slate-400 italic">Oda Tanımsız</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="space-y-0.5 text-[11px]">
-                        {p.phone && (
-                          <div className="flex items-center gap-1 text-slate-600">
-                            <Phone className="w-3 h-3 text-slate-400" />
-                            {p.phone}
-                          </div>
-                        )}
-                        {p.email && (
-                          <div className="flex items-center gap-1 text-slate-600">
-                            <Mail className="w-3 h-3 text-slate-400" />
-                            {p.email}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {p.isActive ? 'Aktif' : 'Pasif'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPersonnel(p)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-gebze-navy hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded transition-colors"
-                          title="Zimmetli Varlıkları Gör"
-                        >
-                          <Package className="w-3.5 h-3.5" />
-                          Zimmetleri Gör
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setClearancePersonnel(p)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded transition-colors"
-                          title="İlişik Kesme Belgesi (A4 Çıktı)"
-                        >
-                          <FileCheck className="w-3.5 h-3.5" />
-                          İlişik Kesme
-                        </button>
-                        {canManage && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPersonnelToEdit(p);
-                                setIsFormOpen(true);
-                              }}
-                              className="p-1 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
-                              title="Personeli Düzenle"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPersonnelToDelete(p)}
-                              className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                              title="Personeli Sil (Pasife Al)"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {/* Ortak DataTable */}
+      <DataTable<Personnel>
+        tableId="personnel"
+        data={personnelList}
+        columns={columns}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        error={error as Error | null}
+        onRetry={() => refetch()}
+        emptyTitle="Personel Kaydı Bulunamadı"
+        emptyDescription="Arama kriterlerinize uygun personel bulunamadı."
+        manualPagination
+        pageIndex={urlPage}
+        pageSize={urlSize}
+        totalCount={total}
+        totalPages={totalPages}
+        pageSizeOptions={[10, 20, 50, 100]}
+        onPageChange={(nextPage) => updateParams({ page: nextPage })}
+        onPageSizeChange={(nextSize) => updateParams({ size: nextSize, page: 0 })}
+        getRowId={(r) => String(r.id)}
+        onExportCsv={handleExportCsv}
+        csvExportFileName="gebze-personel.csv"
+        activeFilters={activeFilters}
+        onClearAllFilters={handleResetFilters}
+        currentFilterState={{ q: urlQ, dept: urlDept }}
+        onApplySavedFilter={(f) => {
+          setSearchInput(f.q || '');
+          setDebouncedQ(f.q || '');
+          updateParams({ q: f.q || undefined, dept: f.dept || undefined, page: 0 });
+        }}
+        onRowClick={(p) => setSelectedPersonnel(p)}
+      />
 
-        {/* Pagination Bar */}
-        {total > 0 && (
-          <div className="p-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-slate-50/50 rounded-b-xl mt-2">
-            <div className="flex items-center gap-2">
-              <span>Sayfa başına:</span>
-              <select
-                value={urlSize}
-                onChange={(e) => updateParams({ size: Number(e.target.value), page: 0 })}
-                className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:ring-1 focus:ring-gebze-navy"
-              >
-                {[10, 20, 50, 100].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-              <span className="text-slate-400">|</span>
-              <span>
-                Toplam <strong>{total}</strong> personelden{' '}
-                <strong>{urlPage * urlSize + 1}</strong> -{' '}
-                <strong>{Math.min((urlPage + 1) * urlSize, total)}</strong> arası gösteriliyor
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => updateParams({ page: Math.max(0, urlPage - 1) })}
-                disabled={urlPage === 0}
-                className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                title="Önceki Sayfa"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="px-2 font-medium">
-                Sayfa {urlPage + 1} / {Math.max(1, totalPages)}
-              </span>
-              <button
-                type="button"
-                onClick={() => updateParams({ page: urlPage + 1 })}
-                disabled={urlPage >= totalPages - 1}
-                className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                title="Sonraki Sayfa"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </Card>
-
-      {/* Personele Zimmetli Varlıklar Modalı */}
+      {/* Personele Zimmetli Varlıklar Çekmecesi */}
       <Modal
         isOpen={selectedPersonnel != null}
         onClose={() => setSelectedPersonnel(null)}
         title={selectedPersonnel ? `${selectedPersonnel.fullName}` : 'Personel Zimmetleri'}
         subtitle={selectedPersonnel ? `Sicil: ${selectedPersonnel.registrationNumber} • ${selectedPersonnel.departmentName || ''}` : ''}
         maxWidth="2xl"
+        variant="drawer"
       >
         {selectedPersonnel && (
           <div className="space-y-4">
@@ -431,7 +471,11 @@ export const PersonnelView: React.FC = () => {
               <h4 className="text-sm font-bold text-slate-900 mb-2">
                 Personele Zimmetli Varlıklar ({assignedList.length})
               </h4>
-              <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
+              <div
+                tabIndex={0}
+                aria-label="Personele zimmetli varlıklar tablosu"
+                className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-slate-600 font-semibold uppercase sticky top-0 border-b border-slate-200">
                     <tr>

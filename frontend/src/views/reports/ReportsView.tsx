@@ -347,7 +347,7 @@ export const ReportsView: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 transition-all shadow-xs"
             title="Excel uyumlu UTF-8 CSV İndir"
           >
             <Download className="w-4 h-4" />
@@ -447,6 +447,7 @@ export const ReportsView: React.FC = () => {
           <div className="flex items-center gap-2">
             <Building className="w-4 h-4 text-slate-400" />
             <select
+              aria-label="Müdürlük filtresi"
               value={selectedDeptId}
               onChange={(e) => setSelectedDeptId(e.target.value)}
               className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-gebze-navy/20"
@@ -493,7 +494,11 @@ export const ReportsView: React.FC = () => {
             title={`Amortisman ve Net Defter Değeri Raporu (${filteredDep.length} Varlık)`}
             subtitle="TMS-16 ve Taşınır Mal Yönetmeliği amortisman hesaplama tablosu"
           >
-            <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto print:max-h-none scrollbar-thin">
+            <div
+              tabIndex={0}
+              aria-label="Amortisman ve net defter değeri tablosu"
+              className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto print:max-h-none scrollbar-thin focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
               <table className="w-full text-left text-sm print:text-xs">
                 <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
                   <tr>
@@ -595,7 +600,11 @@ export const ReportsView: React.FC = () => {
             title={`Taşınır Sayım ve Döküm Cetveli (Form 13) - ${filteredForm13.length} Kalem`}
             subtitle="Taşınır Mal Yönetmeliği hesap kodları ve fiziki envanter dökümü"
           >
-            <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto print:max-h-none scrollbar-thin">
+            <div
+              tabIndex={0}
+              aria-label="Taşınır sayım ve döküm cetveli tablosu"
+              className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto print:max-h-none scrollbar-thin focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
               <table className="w-full text-left text-sm print:text-[10px]">
                 <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
                   <tr>
@@ -702,7 +711,11 @@ export const ReportsView: React.FC = () => {
             title={`Hurda, Terkin ve Zayiat Cetveli (${filteredDisposal.length} Varlık)`}
             subtitle="Ekonomik ömrünü tamamlamış (HEK), çalınmış veya kayıptan terkin edilen varlıklar"
           >
-            <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto print:max-h-none scrollbar-thin">
+            <div
+              tabIndex={0}
+              aria-label="Hurda, terkin ve zayiat cetveli tablosu"
+              className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto print:max-h-none scrollbar-thin focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
               <table className="w-full text-left text-sm print:text-xs">
                 <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
                   <tr>
@@ -812,7 +825,11 @@ export const ReportsView: React.FC = () => {
             title={`İyileştirme Gerektiren Demirbaşlar (${qualityReport?.issues?.length || 0})`}
             subtitle="Sayıştay denetimi öncesi tamamlanması gereken sicil ve künye eksiklikleri listesi"
           >
-            <div className="overflow-x-auto max-h-[calc(100vh-360px)] overflow-y-auto scrollbar-thin">
+            <div
+              tabIndex={0}
+              aria-label="Veri kalitesi iyileştirme tablosu"
+              className="overflow-x-auto max-h-[calc(100vh-360px)] overflow-y-auto scrollbar-thin focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0">
                   <tr>
@@ -880,6 +897,7 @@ export const ReportsView: React.FC = () => {
                 <span className="text-xs font-bold text-slate-700">Kayıtlı Şablon / Görünüm:</span>
               </div>
               <select
+                aria-label="Kayıtlı rapor şablonu"
                 value={selectedSavedViewId}
                 onChange={(e) => handleSelectSavedView(e.target.value)}
                 className="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
@@ -1004,6 +1022,7 @@ export const ReportsView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Building className="w-4 h-4 text-slate-400" />
                 <select
+                  aria-label="Özel rapor müdürlük filtresi"
                   value={customDeptId}
                   onChange={(e) => setCustomDeptId(e.target.value)}
                   className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
@@ -1018,6 +1037,7 @@ export const ReportsView: React.FC = () => {
               </div>
 
               <select
+                aria-label="Özel rapor durum filtresi"
                 value={customStatus}
                 onChange={(e) => setCustomStatus(e.target.value)}
                 className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
@@ -1062,7 +1082,11 @@ export const ReportsView: React.FC = () => {
             title={`Özel Rapor Sonuçları (${customReport?.rows?.length || 0} Kayıt)`}
             subtitle="Seçtiğiniz dinamik sütun ve filtre kriterlerine göre gerçek zamanlı üretilen rapor"
           >
-            <div className="overflow-x-auto max-h-[calc(100vh-380px)] overflow-y-auto scrollbar-thin">
+            <div
+              tabIndex={0}
+              aria-label="Özel rapor sonuçları tablosu"
+              className="overflow-x-auto max-h-[calc(100vh-380px)] overflow-y-auto scrollbar-thin focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-semibold uppercase border-b border-slate-200 sticky top-0 z-10">
                   <tr>
@@ -1196,7 +1220,7 @@ export const ReportsView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white shadow-xs"
                 >
                   Görünümü Kaydet
                 </button>

@@ -28,6 +28,7 @@ import {
   Plus,
   Moon,
   Sun,
+  Monitor,
   PanelLeft,
   LogOut,
   CornerDownLeft,
@@ -36,24 +37,30 @@ import {
   X,
   Cpu,
   MapPin,
+  UserCheck,
+  HelpCircle,
 } from 'lucide-react';
 import { PATHS } from '../../router/paths';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../context/ThemeContext';
 import { assetService } from '../../services/assetService';
+import { personnelService } from '../../services/personnelService';
 import type { Role } from '../../types/auth';
 import type { Asset } from '../../types/asset';
+import type { Personnel } from '../../types/personnel';
 
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
   onToggleSidebarCollapse: () => void;
   onToggleTheme: () => void;
+  onOpenShortcuts: () => void;
   isDark: boolean;
 }
 
 interface CommandItem {
   id: string;
-  group: 'Varlıklar (Canlı Arama)' | 'Hızlı İşlemler' | 'Modüller & Ekranlar';
+  group: 'Varlıklar (Canlı Arama)' | 'Personel (Canlı Arama)' | 'Hızlı İşlemler' | 'Modüller & Ekranlar';
   label: string;
   subLabel?: string;
   badge?: string;
@@ -77,15 +84,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onClose,
   onToggleSidebarCollapse,
   onToggleTheme,
+  onOpenShortcuts,
   isDark,
 }) => {
   const navigate = useNavigate();
   const { user, logout, canWrite } = useAuth();
+  const { theme, setTheme } = useTheme();
   const role = user?.role || 'VIEWER';
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [assetResults, setAssetResults] = useState<Asset[]>([]);
+  const [personnelResults, setPersonnelResults] = useState<Personnel[]>([]);
   const [isSearchingAssets, setIsSearchingAssets] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -94,16 +104,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       setQuery('');
       setSelectedIndex(0);
       setAssetResults([]);
+      setPersonnelResults([]);
       setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [isOpen]);
 
-  // Debounced live asset search when query >= 2 chars
+  // Debounced live asset & personnel search when query >= 2 chars (uses backend Turkish NLS search)
   useEffect(() => {
     if (!isOpen) return;
     const trimmed = query.trim();
     if (trimmed.length < 2) {
       setAssetResults([]);
+      setPersonnelResults([]);
       setIsSearchingAssets(false);
       return;
     }
@@ -112,12 +124,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     setIsSearchingAssets(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await assetService.getAll({ q: trimmed, size: 5 });
+        const [assetsRes, persRes] = await Promise.all([
+          assetService.getAll({ q: trimmed, size: 5 }).catch(() => ({ items: [] as Asset[] })),
+          personnelService.getAll({ q: trimmed, size: 5 }).catch(() => ({ items: [] as Personnel[] })),
+        ]);
         if (!cancelled) {
-          setAssetResults(res.items || []);
+          setAssetResults(assetsRes.items || []);
+          setPersonnelResults(persRes.items || []);
         }
       } catch {
-        if (!cancelled) setAssetResults([]);
+        if (!cancelled) {
+          setAssetResults([]);
+          setPersonnelResults([]);
+        }
       } finally {
         if (!cancelled) setIsSearchingAssets(false);
       }
@@ -170,10 +189,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Varlıklar (Canlı Arama)',
         label: `${a.code} — ${a.name}`,
         subLabel: `${a.category || 'Demirbaş'} • ${a.assignee || 'Depoda'} • ${a.departmentName || a.unit || ''}`,
-        badge: a.status,
+        badge: a.lifecycleStatus || a.status,
         icon: <Cpu className="w-4 h-4 text-indigo-600" />,
         action: () => {
-          navigate(`${PATHS.ASSETS}?q=${encodeURIComponent(a.code)}&openAssetId=${a.id}`);
+          navigate(`/assets/${a.id}`);
+          onClose();
+        },
+      });
+    });
+
+    // 1.5 Live matched personnel
+    personnelResults.forEach((p) => {
+      list.push({
+        id: `pers-${p.id}`,
+        group: 'Personel (Canlı Arama)',
+        label: p.fullName,
+        subLabel: `${p.title || 'Personel'} • ${p.departmentName || '-'}`,
+        badge: p.registrationNumber,
+        icon: <UserCheck className="w-4 h-4 text-teal-600" />,
+        action: () => {
+          navigate(`${PATHS.PERSONNEL}?q=${encodeURIComponent(p.fullName)}`);
           onClose();
         },
       });
@@ -197,6 +232,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             },
           ]
         : []),
+      {
+        id: 'act-shortcuts',
+        group: 'Hızlı İşlemler',
+        label: 'Klavye Kısayollarını Göster',
+        subLabel: 'Hızlı gezinme (G+D, G+A) ve komut tuşları listesi',
+        icon: <HelpCircle className="w-4 h-4 text-blue-600" />,
+        shortcut: '?',
+        keywords: 'klavye kısayol yardım tuş',
+        action: () => {
+          onClose();
+          onOpenShortcuts();
+        },
+      },
       {
         id: 'act-toggle-sidebar',
         group: 'Hızlı İşlemler',
@@ -222,6 +270,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           onClose();
         },
       },
+      ...(theme !== 'system'
+        ? [
+            {
+              id: 'act-system-theme',
+              group: 'Hızlı İşlemler' as const,
+              label: 'Tema: İşletim Sistemi Tercihini İzle',
+              subLabel: 'Açık/Koyu temayı sistem ayarına göre otomatik ayarla',
+              icon: <Monitor className="w-4 h-4 text-teal-600" />,
+              keywords: 'sistem tema otomatik dark light',
+              action: () => {
+                setTheme('system');
+                onClose();
+              },
+            },
+          ]
+        : []),
       {
         id: 'act-logout',
         group: 'Hızlı İşlemler',
@@ -265,7 +329,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       });
 
     return list;
-  }, [query, assetResults, modules, role, canWrite, isDark, user, navigate, onClose, onToggleSidebarCollapse, onToggleTheme, logout]);
+  }, [
+    query,
+    assetResults,
+    personnelResults,
+    modules,
+    role,
+    canWrite,
+    isDark,
+    theme,
+    user,
+    navigate,
+    onClose,
+    onToggleSidebarCollapse,
+    onToggleTheme,
+    onOpenShortcuts,
+    setTheme,
+    logout,
+  ]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -326,7 +407,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Modül ara, varlık kodu/seri no yaz veya komut çalıştır..."
+            placeholder="Modül ara, varlık kodu/seri no, personel adı veya komut yaz..."
             className="flex-1 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none border-none"
           />
           {isSearchingAssets && (
@@ -335,6 +416,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Komut paletini kapat"
             className="p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-4 h-4" />

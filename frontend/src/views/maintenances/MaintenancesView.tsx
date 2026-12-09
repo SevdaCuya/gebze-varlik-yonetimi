@@ -1,15 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  useReactTable,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  getPaginationRowModel,
-  ColumnDef,
-  flexRender,
-  SortingState,
-} from '@tanstack/react-table';
+import { ColumnDef, SortingState } from '@tanstack/react-table';
 import { maintenanceService } from '../../services/maintenanceService';
 import { urbanCbsService, SlaContractItem, PmScheduleItem } from '../../services/urbanCbsService';
 import { MaintenanceRecord } from '../../types/maintenance';
@@ -18,13 +9,15 @@ import { MaintenanceCompleteModal } from './MaintenanceCompleteModal';
 import { MaintenanceWorkOrderModal } from './MaintenanceWorkOrderModal';
 import { CreateApprovalModal } from '../approvals/CreateApprovalModal';
 import { useAuth } from '../../hooks/useAuth';
+import { DataTable } from '../../components/common/DataTable';
+import { StatusBadge } from '../../components/common/Badge';
+import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import {
   Wrench,
   Search,
   Plus,
   CheckCircle2,
-  Clock,
   RefreshCw,
   ArrowUpDown,
   ArrowUp,
@@ -62,6 +55,7 @@ export const MaintenancesView: React.FC = () => {
   const {
     data: recordsData,
     isLoading,
+    error,
     refetch,
     isRefetching,
   } = useQuery({
@@ -95,7 +89,7 @@ export const MaintenancesView: React.FC = () => {
     setWorkOrderId(id);
     setIsWorkOrderOpen(true);
   };
-  const records = recordsData?.items || [];
+  const records = useMemo(() => recordsData?.items || [], [recordsData]);
 
   // KPI calculations
   const kpis = useMemo(() => {
@@ -215,30 +209,9 @@ export const MaintenancesView: React.FC = () => {
       {
         accessorKey: 'status',
         header: 'Durum',
-        cell: ({ row }) => {
-          const s = row.original.status;
-          if (s === 'TAMAMLANDI') {
-            return (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="w-3 h-3" />
-                Tamamlandı
-              </span>
-            );
-          }
-          if (s === 'ACIK' || s === 'DEVAM_EDIYOR') {
-            return (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                <Clock className="w-3 h-3" />
-                Devam Ediyor
-              </span>
-            );
-          }
-          return (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-              {s}
-            </span>
-          );
-        },
+        cell: ({ row }) => (
+          <StatusBadge status={row.original.status} />
+        ),
       },
       {
         accessorKey: 'startedAt',
@@ -307,23 +280,45 @@ export const MaintenancesView: React.FC = () => {
     [canWrite]
   );
 
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    state: {
-      sorting,
-    },
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: {
-      pagination: {
-        pageSize: 10,
-      },
-    },
-  });
+  const activeFilters = useMemo<ActiveFilterChip[]>(() => {
+    const chips: ActiveFilterChip[] = [];
+    if (globalFilter) {
+      chips.push({ key: 'q', label: 'Arama', value: globalFilter, onRemove: () => setGlobalFilter('') });
+    }
+    if (statusFilter !== 'ALL') {
+      chips.push({
+        key: 'status',
+        label: 'Durum',
+        value: statusFilter === 'OPEN' ? 'Açık Bakımlar' : 'Tamamlananlar',
+        onRemove: () => setStatusFilter('ALL'),
+      });
+    }
+    return chips;
+  }, [globalFilter, statusFilter]);
+
+  const handleExportCsv = () => {
+    const csv = buildCsvFromRecords(
+      filteredData.map((m) => ({
+        isEmriNo: m.orderNo,
+        varlikKodu: m.assetCode,
+        varlikAdi: m.assetName,
+        tur: m.maintenanceType,
+        oncelik: m.priority,
+        servis: m.vendorOrTechnician || 'Dahili Ekip',
+        maliyet: m.cost ?? 0,
+        durum: m.status,
+        baslangic: m.startedAt,
+      }))
+    );
+    if (!csv) return;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'gebze-bakim-is-emirleri.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-6">
@@ -495,85 +490,35 @@ export const MaintenancesView: React.FC = () => {
             </div>
           </div>
 
-          {/* TanStack Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            {isLoading ? (
-              <div className="p-12 text-center text-slate-500">
-                <RefreshCw className="w-6 h-6 animate-spin mx-auto text-amber-600 mb-2" />
-                <span>Bakım iş emirleri yükleniyor...</span>
-              </div>
-            ) : filteredData.length === 0 ? (
-              <div className="p-12 text-center text-slate-500">
-                Filtrelere uygun bakım iş emri bulunamadı.
-              </div>
-            ) : (
-              <div className="overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto scrollbar-thin">
-                <table className="w-full text-left text-xs text-slate-600">
-                  <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10 shadow-2xs">
-                    {table.getHeaderGroups().map((headerGroup) => (
-                      <tr key={headerGroup.id}>
-                        {headerGroup.headers.map((header) => (
-                          <th key={header.id} className="px-4 py-3">
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                          </th>
-                        ))}
-                      </tr>
-                    ))}
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {table.getRowModel().rows.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                        {row.getVisibleCells().map((cell) => (
-                          <td key={cell.id} className="px-4 py-3">
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Pagination */}
-            {!isLoading && filteredData.length > 0 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs">
-                <span className="text-slate-500">
-                  Toplam <strong>{filteredData.length}</strong> kayıttan{' '}
-                  <strong>
-                    {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1} -{' '}
-                    {Math.min(
-                      (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
-                      filteredData.length
-                    )}
-                  </strong>{' '}
-                  arası gösteriliyor
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    Önceki
-                  </button>
-                  <span className="font-semibold text-slate-700">
-                    {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="px-2.5 py-1 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    Sonraki
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          {/* Ortak DataTable */}
+          <DataTable<MaintenanceRecord>
+            tableId="maintenances"
+            data={filteredData}
+            columns={columns}
+            isLoading={isLoading}
+            isFetching={isRefetching}
+            error={error as Error | null}
+            onRetry={() => refetch()}
+            emptyTitle="Bakım İş Emri Bulunamadı"
+            emptyDescription="Filtrelere uygun bakım iş emri bulunamadı."
+            sorting={sorting}
+            onSortingChange={setSorting}
+            pageSize={15}
+            getRowId={(r) => String(r.id)}
+            onExportCsv={handleExportCsv}
+            csvExportFileName="gebze-bakim-is-emirleri.csv"
+            activeFilters={activeFilters}
+            onClearAllFilters={() => {
+              setGlobalFilter('');
+              setStatusFilter('ALL');
+            }}
+            currentFilterState={{ q: globalFilter, status: statusFilter }}
+            onApplySavedFilter={(f) => {
+              setGlobalFilter(f.q || '');
+              setStatusFilter((f.status as 'ALL' | 'OPEN' | 'COMPLETED') || 'ALL');
+            }}
+            onRowClick={(m) => handleOpenWorkOrder(m.id)}
+          />
         </div>
       )}
 

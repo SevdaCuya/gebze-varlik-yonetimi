@@ -6,9 +6,11 @@ import { WorkspaceTabs, WorkspaceTab } from './WorkspaceTabs';
 import { StatusBar } from './StatusBar';
 import { BottomNav } from './BottomNav';
 import { CommandPalette } from './CommandPalette';
+import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
 import { activeModalPaths, subscribeModalPaths } from '../common/Modal';
+import { useTheme } from '../../context/ThemeContext';
 
 export const AppLayout: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -17,27 +19,14 @@ export const AppLayout: React.FC = () => {
     return localStorage.getItem('gebze_ekys_sidebar_collapsed') === 'true';
   });
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('gebze_ekys_theme') === 'dark';
-  });
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
+  const gChordRef = useRef<number>(0);
 
   const location = useLocation();
   const navigate = useNavigate();
   const currentOutlet = useOutlet();
   const [, setModalRevision] = useState(0);
-
-  // Sync theme to document root
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-      localStorage.setItem('gebze_ekys_theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      localStorage.setItem('gebze_ekys_theme', 'light');
-    }
-  }, [isDark]);
 
   // Persist sidebar collapsed state
   const toggleSidebarCollapse = useCallback(() => {
@@ -48,20 +37,54 @@ export const AppLayout: React.FC = () => {
     });
   }, []);
 
-  // Global keyboard shortcuts: Ctrl+K (Command Palette) & Ctrl+B (Toggle Sidebar)
+  // Global keyboard shortcuts: Ctrl+K, Ctrl+B, ? (Shortcuts), and G+<key> chord navigation
   useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandOpen((prev) => !prev);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         toggleSidebarCollapse();
+        return;
+      }
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      const now = Date.now();
+      const keyLower = e.key.toLowerCase();
+      if (keyLower === 'g') {
+        gChordRef.current = now;
+        return;
+      }
+
+      if (now - gChordRef.current < 900) {
+        gChordRef.current = 0;
+        if (keyLower === 'd') navigate(PATHS.DASHBOARD);
+        else if (keyLower === 'a') navigate(PATHS.ASSETS);
+        else if (keyLower === 'p') navigate(PATHS.PERSONNEL);
+        else if (keyLower === 'z') navigate(PATHS.ASSIGNMENTS);
+        else if (keyLower === 'r') navigate(PATHS.REPORTS);
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [toggleSidebarCollapse]);
+  }, [toggleSidebarCollapse, navigate]);
 
   const titleMap = useMemo<Record<string, string>>(
     () => ({
@@ -93,7 +116,27 @@ export const AppLayout: React.FC = () => {
     []
   );
 
-  const currentTitle = titleMap[location.pathname] || 'Gebze EKYS';
+  const isAssetDetailPath = /^\/assets\/\d+$/.test(location.pathname);
+  const currentTitle = isAssetDetailPath
+    ? 'Varlık Detay Kartı'
+    : titleMap[location.pathname] || 'Gebze EKYS';
+
+  const breadcrumbs = useMemo(() => {
+    if (location.pathname === PATHS.DASHBOARD) {
+      return [{ label: 'Ana Ekran', path: PATHS.DASHBOARD }];
+    }
+    if (isAssetDetailPath) {
+      return [
+        { label: 'Ana Ekran', path: PATHS.DASHBOARD },
+        { label: 'Varlık Envanteri', path: PATHS.ASSETS },
+        { label: 'Detay Kartı' },
+      ];
+    }
+    return [
+      { label: 'Ana Ekran', path: PATHS.DASHBOARD },
+      { label: currentTitle },
+    ];
+  }, [location.pathname, isAssetDetailPath, currentTitle]);
 
   // Multi-Tab Workspace State
   const [openTabs, setOpenTabs] = useState<WorkspaceTab[]>(() => [
@@ -101,7 +144,7 @@ export const AppLayout: React.FC = () => {
   ]);
 
   useEffect(() => {
-    const title = titleMap[location.pathname] || 'Gebze EKYS';
+    const title = currentTitle;
     setOpenTabs((prev) => {
       if (prev.some((t) => t.path === location.pathname)) {
         return prev;
@@ -109,7 +152,7 @@ export const AppLayout: React.FC = () => {
       const next = [...prev, { path: location.pathname, title }];
       return next.length > 10 ? next.slice(next.length - 10) : next;
     });
-  }, [location.pathname, titleMap]);
+  }, [location.pathname, currentTitle]);
 
   const handleCloseTab = (pathToClose: string) => {
     setOpenTabs((prev) => {
@@ -179,9 +222,11 @@ export const AppLayout: React.FC = () => {
           <TopBar
             onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
             onOpenCommandPalette={() => setIsCommandOpen(true)}
+            onOpenShortcuts={() => setIsShortcutsOpen(true)}
             isDark={isDark}
-            onToggleTheme={() => setIsDark((prev) => !prev)}
+            onToggleTheme={toggleTheme}
             title={currentTitle}
+            breadcrumbs={breadcrumbs}
           />
 
           {/* Sekme Çubuğu: Mobilde gizlenir, desktopta sekmeli çalışma sağlar */}
@@ -237,8 +282,15 @@ export const AppLayout: React.FC = () => {
         isOpen={isCommandOpen}
         onClose={() => setIsCommandOpen(false)}
         onToggleSidebarCollapse={toggleSidebarCollapse}
-        onToggleTheme={() => setIsDark((prev) => !prev)}
+        onToggleTheme={toggleTheme}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
         isDark={isDark}
+      />
+
+      {/* Klavye Kısayolları Yardım Penceresi (?) */}
+      <KeyboardShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
 
       {/* Zorunlu Şifre Değiştirme Modalı */}

@@ -196,7 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         className={`fixed inset-y-0 left-0 z-50 bg-navy-950 text-slate-300 border-r border-navy-800/90 flex flex-col transition-all duration-200 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
           isOpen ? 'translate-x-0 w-[280px] max-w-[85vw] shadow-2xl' : '-translate-x-full'
-        } ${collapsed ? 'lg:w-[58px]' : 'lg:w-[232px]'}`}
+        } ${collapsed ? 'lg:w-[60px]' : 'lg:w-[232px]'}`}
       >
         {/* Uygulama Marka Başlığı (TopBar ile hizalı + safe area) */}
         <div
@@ -244,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             return (
               <div key={group.label} className="space-y-0.5">
                 {!collapsed ? (
-                  <div className="px-2.5 pb-1 text-[10px] font-bold text-slate-500 tracking-wider uppercase select-none">
+                  <div className="px-2.5 pb-1 text-[10px] font-bold text-slate-400 tracking-wider uppercase select-none">
                     {group.label}
                   </div>
                 ) : (

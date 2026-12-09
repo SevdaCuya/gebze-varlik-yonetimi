@@ -25,7 +25,11 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
 
   return (
     <div className="h-[34px] bg-slate-100/95 dark:bg-[#0d1526] border-b border-slate-200/90 dark:border-slate-800 flex items-center justify-between px-2 shrink-0 select-none overflow-hidden">
-      <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar h-full pt-1">
+      <div
+        role="tablist"
+        aria-label="Açık çalışma sekmeleri"
+        className="flex items-center gap-0.5 overflow-x-auto no-scrollbar h-full pt-1"
+      >
         {tabs.map((tab) => {
           const isActive = tab.path === activePath;
           return (
