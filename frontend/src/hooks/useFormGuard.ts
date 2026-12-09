@@ -1,5 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 
+const dirtyPathCounts = new Map<string, number>();
+const dirtyListeners = new Set<() => void>();
+
+function notifyDirtyListeners() {
+  dirtyListeners.forEach((cb) => cb());
+}
+
+export function hasDirtyFormOnPath(path: string): boolean {
+  return (dirtyPathCounts.get(path) || 0) > 0;
+}
+
+export function subscribeDirtyPaths(listener: () => void): () => void {
+  dirtyListeners.add(listener);
+  return () => {
+    dirtyListeners.delete(listener);
+  };
+}
+
 export interface UseFormGuardOptions {
   open: boolean;
   isDirty: boolean;
@@ -46,9 +64,16 @@ export function useFormGuard({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onSave, isSubmitting]);
 
-  // Sayfadan ayrılırken kaydedilmemiş değişiklik uyarısı
+  // Sayfadan ayrılırken kaydedilmemiş değişiklik uyarısı & aktif sekme kirli kaydı
   useEffect(() => {
     if (!open || !isDirty) return;
+
+    const currentPath =
+      typeof window !== 'undefined' ? window.location.pathname : '';
+    if (currentPath) {
+      dirtyPathCounts.set(currentPath, (dirtyPathCounts.get(currentPath) || 0) + 1);
+      notifyDirtyListeners();
+    }
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -56,7 +81,15 @@ export function useFormGuard({
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      if (currentPath) {
+        const nextCount = (dirtyPathCounts.get(currentPath) || 1) - 1;
+        if (nextCount <= 0) dirtyPathCounts.delete(currentPath);
+        else dirtyPathCounts.set(currentPath, nextCount);
+        notifyDirtyListeners();
+      }
+    };
   }, [open, isDirty]);
 
   const requestClose = useCallback(() => {

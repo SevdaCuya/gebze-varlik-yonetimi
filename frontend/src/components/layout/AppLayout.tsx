@@ -8,13 +8,20 @@ import { BottomNav } from './BottomNav';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
 import { activeModalPaths, subscribeModalPaths } from '../common/Modal';
+import { hasDirtyFormOnPath, subscribeDirtyPaths } from '../../hooks/useFormGuard';
+import { canRoleAccessPath, NON_PERSISTENT_PATHS } from '../../router/routeAccess';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 
 const CommandPalette = lazy(() =>
   import('./CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
 const KeyboardShortcutsModal = lazy(() =>
   import('./KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal }))
+);
+const ConfirmDialog = lazy(() =>
+  import('../common/ConfirmDialog').then((m) => ({ default: m.ConfirmDialog }))
 );
 
 export const AppLayout: React.FC = () => {
@@ -26,12 +33,18 @@ export const AppLayout: React.FC = () => {
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
+  const { user } = useAuth();
+  const { tabTitleOverrides, getTabState, setTabState } = useWorkspace();
   const gChordRef = useRef<number>(0);
+  const mainRef = useRef<HTMLElement>(null);
+  const prevPathRef = useRef<string>('');
 
   const location = useLocation();
   const navigate = useNavigate();
   const currentOutlet = useOutlet();
   const [, setModalRevision] = useState(0);
+  const [, setDirtyRevision] = useState(0);
+  const [pendingCloseTabPaths, setPendingCloseTabPaths] = useState<string[] | null>(null);
 
   // Persist sidebar collapsed state
   const toggleSidebarCollapse = useCallback(() => {
@@ -122,9 +135,11 @@ export const AppLayout: React.FC = () => {
   );
 
   const isAssetDetailPath = /^\/assets\/\d+$/.test(location.pathname);
-  const currentTitle = isAssetDetailPath
-    ? 'Varlık Detay Kartı'
-    : titleMap[location.pathname] || 'Gebze EKYS';
+  const currentTitle =
+    tabTitleOverrides[location.pathname] ||
+    (isAssetDetailPath
+      ? `Varlık #${location.pathname.split('/').pop()}`
+      : titleMap[location.pathname] || 'Gebze EKYS');
 
   const breadcrumbs = useMemo(() => {
     if (location.pathname === PATHS.DASHBOARD) {
@@ -134,46 +149,211 @@ export const AppLayout: React.FC = () => {
       return [
         { label: 'Ana Ekran', path: PATHS.DASHBOARD },
         { label: 'Varlık Envanteri', path: PATHS.ASSETS },
-        { label: 'Detay Kartı' },
+        { label: tabTitleOverrides[location.pathname] || 'Detay Kartı' },
       ];
     }
     return [
       { label: 'Ana Ekran', path: PATHS.DASHBOARD },
       { label: currentTitle },
     ];
-  }, [location.pathname, isAssetDetailPath, currentTitle]);
+  }, [location.pathname, isAssetDetailPath, currentTitle, tabTitleOverrides]);
 
-  // Multi-Tab Workspace State
-  const [openTabs, setOpenTabs] = useState<WorkspaceTab[]>(() => [
-    { path: location.pathname, title: titleMap[location.pathname] || 'Ana Ekran' },
-  ]);
+  const userKey = user?.username || 'anon';
+  const tabsStorageKey = `gebze_ekys_tabs_v3_${userKey}`;
+
+  // Multi-Tab Workspace State (kullanıcıya özel localStorage kalıcılığı + rol süzgeci)
+  const [openTabs, setOpenTabs] = useState<WorkspaceTab[]>(() => {
+    const fallbackTitle = tabTitleOverrides[location.pathname] || titleMap[location.pathname] || 'Ana Ekran';
+    const initialTab: WorkspaceTab = {
+      path: location.pathname,
+      search: location.search,
+      title: fallbackTitle,
+    };
+    if (typeof window === 'undefined' || !user?.username) {
+      return [initialTab];
+    }
+    try {
+      const raw = localStorage.getItem(`gebze_ekys_tabs_v3_${user.username}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as WorkspaceTab[];
+        if (Array.isArray(parsed)) {
+          const filtered = parsed.filter((t) => canRoleAccessPath(t.path, user.role));
+          if (!filtered.some((t) => t.path === location.pathname) && !NON_PERSISTENT_PATHS.has(location.pathname)) {
+            filtered.push(initialTab);
+          }
+          if (filtered.length > 0) return filtered.slice(-12);
+        }
+      }
+    } catch {
+      // Bozuk JSON yoksayılır
+    }
+    return [initialTab];
+  });
+
+  // Kullanıcı değiştiğinde kişisel oturum sekmelerini yükle
+  useEffect(() => {
+    if (!user?.username || typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(`gebze_ekys_tabs_v3_${user.username}`);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as WorkspaceTab[];
+      if (!Array.isArray(parsed)) return;
+      const filtered = parsed.filter((t) => canRoleAccessPath(t.path, user.role));
+      if (!filtered.some((t) => t.path === location.pathname) && !NON_PERSISTENT_PATHS.has(location.pathname)) {
+        filtered.push({ path: location.pathname, search: location.search, title: currentTitle });
+      }
+      if (filtered.length > 0) {
+        setOpenTabs(filtered.slice(-12));
+      }
+    } catch {
+      // Yoksay
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.username, user?.role]);
+
+  // Sekme değişikliklerini localStorage'a yaz (yalnızca oturum açmış kullanıcıya özel)
+  useEffect(() => {
+    if (!user?.username || typeof window === 'undefined') return;
+    try {
+      const sanitized = openTabs
+        .filter((t) => !NON_PERSISTENT_PATHS.has(t.path))
+        .map(({ path, search, title }) => ({ path, search, title }));
+      localStorage.setItem(tabsStorageKey, JSON.stringify(sanitized));
+    } catch {
+      // Yoksay
+    }
+  }, [openTabs, tabsStorageKey, user?.username]);
+
+  // Aktif rota, arama parametreleri veya dinamik başlık değiştiğinde sekmeyi ekle/güncelle
+  useEffect(() => {
+    setOpenTabs((prev) => {
+      const idx = prev.findIndex((t) => t.path === location.pathname);
+      if (idx >= 0) {
+        const existing = prev[idx];
+        const nextTitle = tabTitleOverrides[location.pathname] || existing.title || currentTitle;
+        if (existing.search === location.search && existing.title === nextTitle) {
+          return prev;
+        }
+        const next = [...prev];
+        next[idx] = { ...existing, search: location.search, title: nextTitle };
+        return next;
+      }
+      const next = [
+        ...prev,
+        { path: location.pathname, search: location.search, title: currentTitle },
+      ];
+      return next.length > 12 ? next.slice(next.length - 12) : next;
+    });
+  }, [location.pathname, location.search, currentTitle, tabTitleOverrides]);
+
+  // Sekme kaydırma konumunu kaydet & yeni sekmeye dönünce geri yükle
+  useEffect(() => {
+    const prevPath = prevPathRef.current;
+    if (prevPath && prevPath !== location.pathname && mainRef.current) {
+      setTabState(prevPath, { scrollTop: mainRef.current.scrollTop });
+    }
+    prevPathRef.current = location.pathname;
+    const saved = getTabState(location.pathname);
+    if (mainRef.current) {
+      const targetScroll = saved?.scrollTop || 0;
+      window.requestAnimationFrame(() => {
+        if (mainRef.current) mainRef.current.scrollTop = targetScroll;
+      });
+    }
+  }, [location.pathname, getTabState, setTabState]);
 
   useEffect(() => {
-    const title = currentTitle;
-    setOpenTabs((prev) => {
-      if (prev.some((t) => t.path === location.pathname)) {
-        return prev;
+    return subscribeDirtyPaths(() => setDirtyRevision((r) => r + 1));
+  }, []);
+
+  const executeClosePaths = useCallback(
+    (pathsToClose: string[]) => {
+      const closeSet = new Set(pathsToClose);
+      setOpenTabs((prev) => {
+        const remaining = prev.filter((t) => !closeSet.has(t.path));
+        if (remaining.length === 0) {
+          const fallback: WorkspaceTab = {
+            path: PATHS.DASHBOARD,
+            title: titleMap[PATHS.DASHBOARD] || 'Ana Ekran',
+          };
+          if (location.pathname !== PATHS.DASHBOARD) {
+            navigate(PATHS.DASHBOARD);
+          }
+          return [fallback];
+        }
+        if (closeSet.has(location.pathname)) {
+          const closedIdx = prev.findIndex((t) => t.path === location.pathname);
+          const nextTarget =
+            remaining[Math.min(Math.max(0, closedIdx - 1), remaining.length - 1)] || remaining[0];
+          if (nextTarget) {
+            navigate(`${nextTarget.path}${nextTarget.search || ''}`);
+          }
+        }
+        return remaining;
+      });
+    },
+    [location.pathname, navigate, titleMap]
+  );
+
+  const requestClosePaths = useCallback(
+    (pathsToClose: string[]) => {
+      const hasDirty = pathsToClose.some((p) => hasDirtyFormOnPath(p));
+      if (hasDirty) {
+        setPendingCloseTabPaths(pathsToClose);
+        return;
       }
-      const next = [...prev, { path: location.pathname, title }];
-      return next.length > 10 ? next.slice(next.length - 10) : next;
-    });
-  }, [location.pathname, currentTitle]);
+      executeClosePaths(pathsToClose);
+    },
+    [executeClosePaths]
+  );
 
   const handleCloseTab = (pathToClose: string) => {
+    if (openTabs.length <= 1) return;
+    requestClosePaths([pathToClose]);
+  };
+
+  const handleCloseOtherTabs = () => {
+    const others = openTabs.filter((t) => t.path !== location.pathname).map((t) => t.path);
+    if (others.length > 0) requestClosePaths(others);
+  };
+
+  const handleCloseRightTabs = (fromPath: string) => {
+    const idx = openTabs.findIndex((t) => t.path === fromPath);
+    if (idx < 0 || idx >= openTabs.length - 1) return;
+    const rightPaths = openTabs.slice(idx + 1).map((t) => t.path);
+    requestClosePaths(rightPaths);
+  };
+
+  const handleCloseAllTabs = () => {
+    const dirtyPaths = openTabs.filter((t) => hasDirtyFormOnPath(t.path)).map((t) => t.path);
+    if (dirtyPaths.length > 0) {
+      setPendingCloseTabPaths(openTabs.map((t) => t.path));
+      return;
+    }
+    const dashTab: WorkspaceTab = {
+      path: PATHS.DASHBOARD,
+      title: titleMap[PATHS.DASHBOARD] || 'Ana Ekran',
+    };
+    setOpenTabs([dashTab]);
+    if (location.pathname !== PATHS.DASHBOARD) navigate(PATHS.DASHBOARD);
+  };
+
+  const handleReorderTabs = (fromIndex: number, toIndex: number) => {
     setOpenTabs((prev) => {
-      if (prev.length <= 1) return prev;
-      const idx = prev.findIndex((t) => t.path === pathToClose);
-      const next = prev.filter((t) => t.path !== pathToClose);
-      if (pathToClose === location.pathname) {
-        const fallback = next[Math.max(0, idx - 1)] || next[0];
-        if (fallback) navigate(fallback.path);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex >= prev.length || toIndex >= prev.length) {
+        return prev;
       }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
       return next;
     });
   };
 
-  const handleCloseOtherTabs = () => {
-    setOpenTabs([{ path: location.pathname, title: currentTitle }]);
+  const handleSelectTab = (targetPath: string) => {
+    const target = openTabs.find((t) => t.path === targetPath);
+    const search = target?.search || '';
+    navigate(`${targetPath}${search}`);
   };
 
   // Desktop Keep-Alive Page Cache (preserves open modals across tab switches)
@@ -240,18 +420,26 @@ export const AppLayout: React.FC = () => {
           {/* Sekme Çubuğu: Mobilde gizlenir, desktopta sekmeli çalışma sağlar */}
           <div className="hidden md:block shrink-0 print:hidden">
             <WorkspaceTabs
-              tabs={openTabs}
+              tabs={openTabs.map((t) => ({
+                ...t,
+                title: tabTitleOverrides[t.path] || t.title,
+                dirty: hasDirtyFormOnPath(t.path),
+              }))}
               activePath={location.pathname}
               breadcrumbs={breadcrumbs}
               onNavigateBreadcrumb={(path) => navigate(path)}
-              onSelect={(path) => navigate(path)}
+              onSelect={handleSelectTab}
               onClose={handleCloseTab}
               onCloseOthers={handleCloseOtherTabs}
+              onCloseRight={handleCloseRightTabs}
+              onCloseAll={handleCloseAllTabs}
+              onReorder={handleReorderTabs}
             />
           </div>
 
           {/* Bağımsız Kaydırılabilir Uygulama Çalışma Alanı (tam genişlik, max-w yok) */}
           <main
+            ref={mainRef}
             id="main-content"
             tabIndex={-1}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-2.5 pb-16 md:pb-3 focus:outline-none"
@@ -315,6 +503,26 @@ export const AppLayout: React.FC = () => {
 
       {/* Zorunlu Şifre Değiştirme Modalı */}
       <ChangePasswordModal />
+
+      {/* Kirli Sekme Kapatma Onayı */}
+      {pendingCloseTabPaths && (
+        <Suspense fallback={null}>
+          <ConfirmDialog
+            isOpen={Boolean(pendingCloseTabPaths)}
+            onClose={() => setPendingCloseTabPaths(null)}
+            onConfirm={() => {
+              const target = pendingCloseTabPaths;
+              setPendingCloseTabPaths(null);
+              executeClosePaths(target);
+            }}
+            variant="warning"
+            title="Kaydedilmemiş Değişiklikler"
+            description="Kapatmak istediğiniz sekmede kaydedilmemiş form değişiklikleri bulunuyor. Sekmeyi kapatırsanız değişiklikler kaybolacaktır."
+            confirmLabel="Değişiklikleri Yoksay ve Kapat"
+            cancelLabel="Sekmede Kal"
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

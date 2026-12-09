@@ -1,5 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ import { assetService } from '../../services/assetService';
 import { documentService } from '../../services/documentService';
 import { enterpriseService } from '../../services/enterpriseService';
 import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { StatusBadge } from '../../components/common/Badge';
 import { QRCodeSvg } from '../../components/common/QRCodeSvg';
 import { AuditDiffViewer } from '../../components/common/AuditDiffViewer';
@@ -38,8 +39,10 @@ type DetailTab = 'general' | 'assignments' | 'movements' | 'maintenances' | 'doc
 export const AssetDetailView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { canWrite } = useAuth();
+  const { setTabTitle } = useWorkspace();
 
   const numericId = Number(id);
   const isValidId = Number.isInteger(numericId) && numericId > 0;
@@ -80,6 +83,12 @@ export const AssetDetailView: React.FC = () => {
   });
 
   const asset = detail?.asset;
+
+  useEffect(() => {
+    if (asset?.code) {
+      setTabTitle(location.pathname, `${asset.code} — ${asset.name}`);
+    }
+  }, [asset?.code, asset?.name, location.pathname, setTabTitle]);
   const activeComponents = detail?.components || dossier?.components || [];
   const assignments = dossier?.assignments || [];
   const maintenances = dossier?.maintenances || [];
