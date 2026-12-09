@@ -246,64 +246,66 @@ export const DashboardView: React.FC = () => {
   const agingCount = dashboard.agingAssetsCount || dashboard.inactiveCount || 0;
 
   return (
-    <div className="space-y-5">
-      {/* Üst Karşılama Şeridi (Hero Ribbon) */}
-      <div className="bg-surface rounded-xl border border-slate-200 dark:border-slate-800 px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Calendar className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" aria-hidden="true" />
-              <span className="capitalize">{todayFormatted}</span>
-            </span>
-            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">•</span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60 text-[11px] font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-500" aria-hidden="true" />
-              Gerçek Zamanlı Özet
-            </span>
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-50 tracking-[-0.02em]">
+    <div className="space-y-3.5">
+      {/* Kompakt Masaüstü "Bugün" Özet ve Komut Şeridi */}
+      <div className="desktop-chrome bg-surface rounded-lg border border-slate-200 dark:border-slate-800 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="min-w-0 flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[17px] font-semibold text-slate-900 dark:text-slate-50 tracking-[-0.02em]">
             Yönetici Gösterge Paneli
           </h1>
 
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            Hoş geldiniz, <span className="font-semibold text-slate-900 dark:text-white">{user?.fullName || 'Kurumsal Yönetici'}</span>
-            {' — '}
-            <span className="tabular-nums">
-              <strong className={criticalAlertsTotal > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}>
-                {formatNumber(criticalAlertsTotal)} kritik uyarı
-              </strong>
-              {', '}
-              <strong className="text-slate-900 dark:text-slate-100">
-                {formatNumber(dashboard.pendingApprovalsCount || 0)} bekleyen onay
-              </strong>
-            </span>
-          </p>
+          <span className="text-slate-300 dark:text-slate-700 hidden sm:inline" aria-hidden="true">|</span>
+
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+            <Calendar className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+            <span className="capitalize">{todayFormatted}</span>
+          </span>
+
+          <span className="inline-flex items-center gap-2 text-xs tabular-nums">
+            <button
+              type="button"
+              onClick={scrollToAlerts}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold transition-colors ${
+                criticalAlertsTotal > 0
+                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/70'
+                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/70'
+              }`}
+            >
+              {formatNumber(criticalAlertsTotal)} kritik uyarı
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/approvals')}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-subtle border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors"
+            >
+              {formatNumber(dashboard.pendingApprovalsCount || 0)} bekleyen onay
+            </button>
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => navigate('/assets')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold transition-colors"
           >
-            <Package className="w-4 h-4 text-teal-400" />
+            <Package className="w-3.5 h-3.5 text-teal-400" />
             Demirbaş Envanteri
           </button>
           <button
             type="button"
             onClick={() => navigate('/assignments')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
           >
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-3.5 h-3.5" />
             Zimmet İşlemleri
           </button>
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors"
           >
-            <Coins className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <Coins className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             Amortisman Raporu
           </button>
         </div>

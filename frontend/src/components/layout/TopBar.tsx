@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -16,7 +16,6 @@ import {
   ExternalLink,
   Search,
   Plus,
-  ChevronRight,
   ChevronDown,
   HelpCircle,
   Shield,
@@ -24,6 +23,11 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme, type ThemePreference } from '../../context/ThemeContext';
 import { PATHS } from '../../router/paths';
+import { DesktopMenuBar } from './DesktopMenuBar';
+
+const AboutModal = lazy(() =>
+  import('./AboutModal').then((m) => ({ default: m.AboutModal }))
+);
 
 export interface BreadcrumbItem {
   label: string;
@@ -32,12 +36,12 @@ export interface BreadcrumbItem {
 
 interface TopBarProps {
   onToggleSidebar: () => void;
+  onToggleSidebarCollapse: () => void;
   onOpenCommandPalette: () => void;
   onOpenShortcuts: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   title: string;
-  breadcrumbs?: BreadcrumbItem[];
 }
 
 interface NotificationItem {
@@ -69,12 +73,12 @@ const ROLE_LABELS: Record<string, string> = {
 
 export const TopBar: React.FC<TopBarProps> = ({
   onToggleSidebar,
+  onToggleSidebarCollapse,
   onOpenCommandPalette,
   onOpenShortcuts,
   isDark,
   onToggleTheme,
   title,
-  breadcrumbs,
 }) => {
   const { user, logout, canWrite } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -82,6 +86,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -135,9 +140,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     .slice(0, 2)
     .toUpperCase();
 
-  const trail: BreadcrumbItem[] =
-    breadcrumbs && breadcrumbs.length > 0 ? breadcrumbs : [{ label: title }];
-
   const themeOptions: Array<{ id: ThemePreference; label: string; icon: React.ReactNode }> = [
     { id: 'light', label: 'Açık', icon: <Sun className="w-3.5 h-3.5" /> },
     { id: 'dark', label: 'Koyu', icon: <Moon className="w-3.5 h-3.5" /> },
@@ -145,66 +147,60 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="bg-surface border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] transition-colors duration-150">
-      {/* Sol: Mobil Menü & Dinamik Breadcrumb */}
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+    <header className="desktop-titlebar bg-surface border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none pt-[env(safe-area-inset-top,0px)] h-[calc(42px+env(safe-area-inset-top,0px))] transition-colors duration-150">
+      {/* Sol: Kurumsal Marka, Mobil Menü & Masaüstü Menü Çubuğu */}
+      <div className="flex items-center gap-1.5 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 -ml-1 text-slate-700 dark:text-slate-200 hover:text-teal-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg lg:hidden transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95 touch-manipulation"
+          className="p-1.5 -ml-1 text-slate-700 dark:text-slate-200 hover:text-teal-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md lg:hidden transition-colors min-w-[36px] min-h-[36px] flex items-center justify-center active:scale-95 touch-manipulation"
           aria-label="Menüyü aç/kapat"
           title="Menüyü Aç"
         >
-          <Menu className="w-5 h-5 text-slate-800 dark:text-slate-100" />
+          <Menu className="w-4 h-4 text-slate-800 dark:text-slate-100" />
         </button>
 
-        <nav aria-label="Sayfa Yolu" className="flex items-center gap-1.5 min-w-0 text-xs sm:text-sm">
-          {trail.map((crumb, idx) => {
-            const isLast = idx === trail.length - 1;
-            return (
-              <React.Fragment key={`${crumb.label}-${idx}`}>
-                {idx > 0 && (
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" aria-hidden="true" />
-                )}
-                {crumb.path && !isLast ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate(crumb.path!)}
-                    className="hidden sm:inline-flex items-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors truncate"
-                  >
-                    {crumb.label}
-                  </button>
-                ) : (
-                  <span
-                    className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 tracking-tight truncate"
-                    aria-current={isLast ? 'page' : undefined}
-                  >
-                    {crumb.label}
-                  </span>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </nav>
+        <button
+          type="button"
+          onClick={() => navigate(PATHS.DASHBOARD)}
+          className="flex items-center gap-2 px-1 py-0.5 rounded hover:bg-subtle transition-colors shrink-0"
+          title="GEBZE-EKYS Ana Ekran"
+        >
+          <span className="w-6 h-6 rounded-md bg-brand-900 dark:bg-teal-700 text-white font-bold text-[10px] tracking-tight flex items-center justify-center shrink-0">
+            GB
+          </span>
+          <span className="text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100 hidden sm:inline">
+            GEBZE-EKYS
+          </span>
+        </button>
+
+        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate lg:hidden">
+          {title}
+        </span>
+
+        <DesktopMenuBar
+          onOpenCommandPalette={onOpenCommandPalette}
+          onToggleSidebarCollapse={onToggleSidebarCollapse}
+          onToggleTheme={onToggleTheme}
+          onOpenShortcuts={onOpenShortcuts}
+          onOpenAbout={() => setIsAboutOpen(true)}
+        />
       </div>
 
       {/* Orta: Global Komut Paleti & Hızlı Arama Çubuğu (Ctrl+K) */}
       <button
         type="button"
         onClick={onOpenCommandPalette}
-        className="hidden md:flex items-center justify-between gap-3 w-full max-w-sm lg:max-w-md px-3.5 py-1.5 rounded-full bg-subtle hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 transition-colors cursor-text"
+        className="hidden md:flex items-center justify-between gap-2 w-full max-w-[260px] lg:max-w-xs xl:max-w-sm px-2.5 py-1 rounded-md bg-subtle hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700/80 text-[11.5px] text-slate-600 dark:text-slate-300 transition-colors cursor-text"
         title="Global Komut Paleti, Canlı Varlık ve Personel Arama (Ctrl+K)"
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className="flex items-center gap-1.5 truncate">
           <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
           <span className="truncate">Ara… varlık, personel veya modül</span>
         </span>
         <span className="flex items-center gap-0.5 shrink-0">
-          <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-medium bg-surface text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded">
-            Ctrl
-          </kbd>
-          <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-medium bg-surface text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded">
-            K
+          <kbd className="px-1 py-0 text-[9.5px] font-mono font-medium bg-surface text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded">
+            Ctrl+K
           </kbd>
         </span>
       </button>
@@ -473,6 +469,16 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         </div>
       </div>
+
+      {isAboutOpen && (
+        <Suspense fallback={null}>
+          <AboutModal
+            isOpen={isAboutOpen}
+            onClose={() => setIsAboutOpen(false)}
+            onOpenShortcuts={onOpenShortcuts}
+          />
+        </Suspense>
+      )}
     </header>
   );
 };

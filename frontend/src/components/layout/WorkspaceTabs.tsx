@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, Layers } from 'lucide-react';
+import { X, Layers, ChevronRight } from 'lucide-react';
+import type { BreadcrumbItem } from './TopBar';
 
 export interface WorkspaceTab {
   path: string;
@@ -9,6 +10,8 @@ export interface WorkspaceTab {
 interface WorkspaceTabsProps {
   tabs: WorkspaceTab[];
   activePath: string;
+  breadcrumbs?: BreadcrumbItem[];
+  onNavigateBreadcrumb?: (path: string) => void;
   onSelect: (path: string) => void;
   onClose: (path: string) => void;
   onCloseOthers: () => void;
@@ -17,6 +20,8 @@ interface WorkspaceTabsProps {
 export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
   tabs,
   activePath,
+  breadcrumbs,
+  onNavigateBreadcrumb,
   onSelect,
   onClose,
   onCloseOthers,
@@ -24,7 +29,7 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
   if (tabs.length === 0) return null;
 
   return (
-    <div className="h-[34px] bg-subtle border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 sm:px-5 shrink-0 select-none overflow-hidden z-20">
+    <div className="h-[34px] bg-subtle border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 sm:px-4 shrink-0 select-none overflow-hidden z-20">
       <div
         role="tablist"
         aria-label="Açık çalışma sekmeleri"
@@ -81,17 +86,51 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
         })}
       </div>
 
-      {tabs.length > 2 && (
-        <button
-          type="button"
-          onClick={onCloseOthers}
-          title="Aktif sekme dışındaki tüm sekmeleri kapat"
-          className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded shrink-0 ml-2 transition-colors"
-        >
-          <Layers className="w-3 h-3" />
-          Diğerlerini Kapat
-        </button>
-      )}
+      <div className="flex items-center gap-2 shrink-0 ml-2">
+        {breadcrumbs && breadcrumbs.length > 1 && (
+          <nav
+            aria-label="Sayfa Yolu"
+            className="hidden xl:flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 pr-2 border-r border-slate-200 dark:border-slate-700"
+          >
+            {breadcrumbs.map((crumb, idx) => {
+              const isLast = idx === breadcrumbs.length - 1;
+              return (
+                <React.Fragment key={`${crumb.label}-${idx}`}>
+                  {idx > 0 && <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />}
+                  {crumb.path && !isLast && onNavigateBreadcrumb ? (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateBreadcrumb(crumb.path!)}
+                      className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors truncate max-w-[110px]"
+                    >
+                      {crumb.label}
+                    </button>
+                  ) : (
+                    <span
+                      className={isLast ? 'font-medium text-slate-700 dark:text-slate-200 truncate max-w-[140px]' : ''}
+                      aria-current={isLast ? 'page' : undefined}
+                    >
+                      {crumb.label}
+                    </span>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </nav>
+        )}
+
+        {tabs.length > 2 && (
+          <button
+            type="button"
+            onClick={onCloseOthers}
+            title="Aktif sekme dışındaki tüm sekmeleri kapat"
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded shrink-0 transition-colors"
+          >
+            <Layers className="w-3 h-3" />
+            Diğerlerini Kapat
+          </button>
+        )}
+      </div>
     </div>
   );
 };

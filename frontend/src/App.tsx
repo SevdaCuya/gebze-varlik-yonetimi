@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { WorkspaceProvider } from './context/WorkspaceContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 const queryClient = new QueryClient({
@@ -26,7 +27,9 @@ export const App: React.FC = () => {
           <LanguageProvider>
             <ToastProvider>
               <AuthProvider>
-                <RouterProvider router={router} />
+                <WorkspaceProvider>
+                  <RouterProvider router={router} />
+                </WorkspaceProvider>
               </AuthProvider>
             </ToastProvider>
           </LanguageProvider>

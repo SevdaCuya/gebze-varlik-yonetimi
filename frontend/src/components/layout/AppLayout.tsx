@@ -218,12 +218,12 @@ export const AppLayout: React.FC = () => {
       <div className="shrink-0 print:hidden">
         <TopBar
           onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+          onToggleSidebarCollapse={toggleSidebarCollapse}
           onOpenCommandPalette={() => setIsCommandOpen(true)}
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
           isDark={isDark}
           onToggleTheme={toggleTheme}
           title={currentTitle}
-          breadcrumbs={breadcrumbs}
         />
       </div>
 
@@ -242,6 +242,8 @@ export const AppLayout: React.FC = () => {
             <WorkspaceTabs
               tabs={openTabs}
               activePath={location.pathname}
+              breadcrumbs={breadcrumbs}
+              onNavigateBreadcrumb={(path) => navigate(path)}
               onSelect={(path) => navigate(path)}
               onClose={handleCloseTab}
               onCloseOthers={handleCloseOtherTabs}
