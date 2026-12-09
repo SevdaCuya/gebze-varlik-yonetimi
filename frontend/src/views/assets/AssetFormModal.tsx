@@ -413,7 +413,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
               />
             </FormField>
 
-            <FormField label="Resmi Taşınır (TİF) Hesap Kodu" htmlFor="asset-form-tif">
+            <FormField label="Resmi Taşınır (TİF) Hesap Kodu" htmlFor="asset-form-tif" required>
               <AsyncSearchSelect
                 id="asset-form-tif"
                 placeholder="Taşınır kodu ara (Örn: 255.02, Dizüstü, Yazıcı)..."

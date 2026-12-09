@@ -23,11 +23,12 @@ Toplam fark (`main..ffb5b61`): `81 files changed, 7103 insertions(+), 2123 delet
 
 ---
 
-## (b) Atlanan İşler ve Ortam Kısıtı
+## (b) Atlanan İşler ve Bilinen Durumlar
 
-- **ATLANDI — Canlı Oracle 23ai + Spring Boot entegrasyon testleri (`.\mvnw.cmd test`) ve port 8080 canlı Playwright E2E koşusu:**
-  - **Sebep:** Oturum boyunca Docker Desktop Linux engine (`npipe:////./pipe/dockerDesktopLinuxEngine`) kapalı olduğu için `gebze-varlik-oracle23ai` konteyneri çalışmıyordu.
-  - **Uygulanan Doğrulama Kapsamı:** Veritabanı gerektirmeyen JUnit 5 birim testleri (`KvkkMaskerTest`, `AuditComplianceTest`) canlı Maven ile koşuldu; Playwright WCAG 2.0 AA (`a11y-axe.spec.ts`) ve `1920×1080` ekran görüntüsü yakalama (`capture-premium-screenshots.spec.ts`) testleri `vite preview` + deterministik API mock rotaları (`A11Y_MOCK_API=1` / `E2E_MOCK_API=1`) ile doğrulandı.
+- **Legacy DB-Bağımlı E2E Senaryoları (Yeniden Koşulmayan / Eski Seçicili Dosyalar):**
+  - İlk canlı `localhost:8080` denemesinde (B1–B9 seçici ve `brand-700` düzeltmelerinden **önce**) `r3a-assets.spec.ts` (`1/7` — `Toplam 74 kayıt` sabit metnini beklediği için canlı `16.460` / `10.000+` verisinde başarısız), `r3b-operations.spec.ts` (`3/7` — form testlerinde zorunlu `tifCode` seçimi ve eski başlık), `r2-read-views.spec.ts` (`7/12` — #1 düzeltilip canlıda tekrar geçirildi; kalanlar canlı veri/eski başlık) ve `r4-management.spec.ts` (`7/8` — `ProcurementView` eski başlık seçicisi) dosyaları eski kabul beklentileriyle uyumsuzdu. Test gevşetme/silme yapılmadı; bu dosyalar için ayrı legacy seçici güncellemesi sonraki adıma bırakıldı.
+- **`DevSchemaIsolationVerificationTest` Beklenen Sabit Sayısı (`16459` vs `16460`):**
+  - `TESTPDB` açıldıktan sonra koşulan `.\mvnw.cmd test` içinde `53/54` test geçti; yalnızca `DevSchemaIsolationVerificationTest.testDevSchemaUnchangedAndZeroLeakage` testi `expected: <16459> but was: <16460>` nedeniyle kaldı. Fark, kullanıcının `FREEPDB1` içinde daha önce oluşturduğu `ID=22934 / GBZ-VRK-26715 ("test laptop deneme hvva 2")` kaydından kaynaklanmaktadır; canlı DB'ye ve test assertion'ına dokunulmamıştır.
 
 ---
 
@@ -35,23 +36,25 @@ Toplam fark (`main..ffb5b61`): `81 files changed, 7103 insertions(+), 2123 delet
 
 1. **Yerel Font Gömme (`@fontsource/inter` + `assetsInlineLimit: 0`):** `SecurityConfig.java` CSP başlığı `default-src 'self'` uyguladığı için harici CDN fontları yerine `latin` ve `latin-ext` `.woff2` alt kümeleri `/app-assets/` altında self-host edildi.
 2. **ESLint `react-refresh/only-export-components` Uyumluğu:** React bileşen dosyalarından saf sabit/yardımcı fonksiyonlar ayrıldı (`badgeMeta.ts`, `dataTableUtils.ts`, `auditDiffUtils.ts`, `passwordRules.ts`).
-3. **Mevcut Güvenlik ve E2E Sözleşmelerinin Korunması:** Mevcut `V1`–`V33` Flyway göçlerine dokunulmadı; `#login-username`, `#login-password`, `#asset-query`, `#btn-open-asset-form`, `Varlığı Kaydet`, `Evet, Varlığı Sil` ve `Çıkış` gibi mevcut E2E seçicileri korundu. `/api/reports/data-quality` sorgusu `STAFF` rolünde 403 üretmemesi için `enabled: user?.role !== 'STAFF'` ile sınırlandı.
-4. **WCAG 2.0 AA Düzeltmeleri (B8):** Axe taramasında tespit edilen `WorkspaceTabs` `role="tablist"` eksikliği, `AssetsView` / `ReportsView` filtre `<select>` `aria-label` eksikleri ve `bg-teal-600`/`bg-emerald-600` beyaz metin ile koyu tema badge/uyarı metin kontrastları (`>= 4.5:1`) düzeltildi.
+3. **Mevcut Güvenlik ve E2E Sözleşmelerinin Korunması:** Mevcut `V1`–`V33` Flyway göçlerine dokunulmadı; `#login-username`, `#login-password`, `#asset-query`, `#btn-open-asset-form`, `Varlığı Kaydet`, `Evet, Varlığı Sil`, `Çıkış` ve `div[role="alert"]` seçicileri korundu. `/api/reports/data-quality` sorgusu `STAFF` rolünde 403 üretmemesi için `enabled: user?.role !== 'STAFF'` ile sınırlandı.
+4. **WCAG 2.0 AA ve Tema Düzeltmeleri (B8 + Canlı 8080 Doğrulaması):** Axe taramasında tespit edilen `WorkspaceTabs` `role="tablist"`, `AssetsView`/`ReportsView` `<select>` `aria-label` eksikleri, `bg-teal-600`/`bg-emerald-600` koyu tema kontrastları, `tailwind.config.ts` içindeki eksik `brand`/`teal` skalaları (`bg-brand-700`) ve canlı çok satırlı tablolarda ortaya çıkan `scrollable-region-focusable` (`DashboardView`, `ReportsView`, `PersonnelView`) bulguları düzeltildi.
+5. **Opt-in Demo Sunum Verisi (`DemoAssetPresentationSeeder.java`):** Normal `dev` açılışında `FREEPDB1` satır sayısını (`16460`) korumak için `app.demo-presentation-seed.enabled=true` şartı (`matchIfMissing = false`) eklendi.
 
 ---
 
-## (d) Doğrulama ve Test Sonuçları (Son Çalıştırma)
+## (d) Doğrulama ve Test Sonuçları (Son Çalıştırma — Canlı Docker / Oracle 23ai)
 
 | Kontrol | Komut | Sonuç |
 |---|---|---|
 | **ESLint** | `cd frontend; npm run lint` | 0 hata (24 önceden gelen hook/fast-refresh uyarısı) |
 | **TypeScript** | `cd frontend; npx tsc --noEmit` | Geçti (0 hata) |
 | **Vitest Birim Testleri** | `cd frontend; npm test -- --run` | **6 test dosyası / 19 test geçti** (`ThemeContext`, `formatters`, `Badge`, `AuditDiffViewer`, `DataTable`, `FeedbackStates`) |
-| **Frontend Static Paketleme** | `powershell -ExecutionPolicy Bypass -File scripts\build-frontend.ps1 -SkipInstall` | Başarılı (1820 modül, `src/main/resources/static` & `target/classes/static` eşitlendi) |
-| **Spring Boot JAR** | `.\mvnw.cmd -DskipTests package` | `BUILD SUCCESS` (`10.457 s`, `target/varlik-yonetimi-0.1.0-SNAPSHOT.jar`) |
-| **Backend Birim Testleri** | `.\mvnw.cmd test "-Dtest=KvkkMaskerTest,AuditComplianceTest"` | **10/10 geçti** (`KvkkMaskerTest`: 7, `AuditComplianceTest`: 3; 0 hata, 0 atlama) |
-| **WCAG 2.0 AA (Axe)** | `vite preview` + `A11Y_MOCK_API=1` `npx playwright test e2e/a11y-axe.spec.ts` | **2/2 test geçti** (`Login`, `Dashboard`, `Assets`, `Personnel`, `Assignments`, `Reports` × Açık/Koyu = 12 görünümde 0 ciddi/kritik ihlal) |
-| **1920×1080 Ekran Görüntüleri** | `vite preview` + `E2E_MOCK_API=1` `npx playwright test e2e/capture-premium-screenshots.spec.ts` | **1/1 geçti** (`docs/ekran-goruntuleri/` altında 10 PNG) |
+| **Frontend Static Paketleme** | `powershell -ExecutionPolicy Bypass -File scripts\build-frontend.ps1 -SkipInstall` | Başarılı (`src/main/resources/static` & `target/classes/static` eşitlendi) |
+| **Spring Boot JAR** | `.\mvnw.cmd -DskipTests package` | `BUILD SUCCESS` (`3.862 s`, `target/varlik-yonetimi-0.1.0-SNAPSHOT.jar`) |
+| **Backend Entegrasyon + Birim (`TESTPDB`)** | `.\mvnw.cmd test` | **53/54 geçti** (yalnızca `DevSchemaIsolationVerificationTest`: `FREEPDB1.assets` `16460 != 16459`) |
+| **Canlı `8080` WCAG 2.0 AA + Kabul + Duman + SPA** | `npx playwright test e2e/a11y-axe.spec.ts e2e/belediye-kabul-e2e.spec.ts e2e/r1-smoke.spec.ts e2e/r5-production-spa.spec.ts` | **22/22 geçti** (Axe `2/2` × 12 görünüm açık/koyu, `belediye-kabul-e2e` `5/5`, `r1-smoke` `8/8`, `r5-production-spa` `7/7`, `CLEANUP_OK: ASSETS=16460`) |
+| **Canlı `8080` R2 Dashboard #1** | `npx playwright test e2e/r2-read-views.spec.ts -g "1\. Dashboard"` | **1/1 geçti** |
+| **Canlı `8080` Ekran Görüntüleri (`1920×1080`)** | `npx playwright test e2e/capture-premium-screenshots.spec.ts` | **1/1 geçti** (canlı Oracle verisiyle `docs/ekran-goruntuleri/` altında 10 PNG) |
 
 ---
 
@@ -87,16 +90,12 @@ Toplam fark (`main..ffb5b61`): `81 files changed, 7103 insertions(+), 2123 delet
 
 ## (g) Sabah Kontrol ve Birleştirme Önerileri
 
-1. **Docker & Oracle 23ai Başlatıldıktan Sonra Tam Doğrulama:**
+1. **İsteğe Bağlı Ek Adımlar:**
+   - Eski sabit `74 kayıt` / eski başlık seçicilerine dayanan `r2-read-views.spec.ts`, `r3a-assets.spec.ts`, `r3b-operations.spec.ts` ve `r4-management.spec.ts` dosyalarının canlı `FREEPDB1` verisi ve güncel sayfa başlıklarıyla hizalanması.
+   - `FREEPDB1` içinde elle oluşturulmuş `GBZ-VRK-26715` (`ID=22934`) deneme kaydı kaldırılır veya `DevSchemaIsolationVerificationTest` beklentisi bilinçli olarak güncellenirse `.\mvnw.cmd test` 54/54 yeşil olur.
+2. **Çalıştırma ve İnceleme Sonrası `main` Dalına Birleştirme:**
    ```powershell
-   .\mvnw.cmd test
    .\baslat-paket.bat build
-   cd frontend
-   npx playwright test
-   ```
-   *(Not: Eğer `r1-smoke.spec.ts` veya `r5-production-spa.spec.ts` içinde eski menü etiketleri veya sabit `Toplam 74 kayıt` kontrolleri canlı DB ile uyuşmazsa sadece eski seçicilerin güncellenmesi önerilir.)*
-2. **İnceleme Sonrası `main` Dalına Birleştirme:**
-   ```powershell
    git log --oneline main..premium-ui-final
    git checkout main
    git merge --no-ff premium-ui-final

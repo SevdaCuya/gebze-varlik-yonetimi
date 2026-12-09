@@ -91,10 +91,10 @@ test.describe('Faz R5: Üretim Dağıtımı ve SPA Doğrulama Testleri (Port 808
   test('4. 5 Rol Giriş ve Yetki Sınırları Doğrulaması', async ({ page }) => {
     const roles = [
       { user: 'admin', pass: ADMIN_PASSWORD, expectedNav: 'Kullanıcılar' },
-      { user: 'fen_isleri_mudur', pass: DEV_PASSWORD, expectedNav: 'Varlıklar' },
-      { user: 'saha_personel', pass: DEV_PASSWORD, expectedNav: 'QR Kod & Etiketler' },
-      { user: 'ic_denetci', pass: DEV_PASSWORD, expectedNav: 'Denetim & Onay' },
-      { user: 'kurum_izleyici', pass: DEV_PASSWORD, expectedNav: 'Raporlama & Analiz' },
+      { user: 'fen_isleri_mudur', pass: DEV_PASSWORD, expectedNav: 'Varlık Envanteri' },
+      { user: 'saha_personel', pass: DEV_PASSWORD, expectedNav: 'QR & Etiketler' },
+      { user: 'ic_denetci', pass: DEV_PASSWORD, expectedNav: 'Denetim Günlüğü' },
+      { user: 'kurum_izleyici', pass: DEV_PASSWORD, expectedNav: 'Raporlama' },
     ];
 
     for (const r of roles) {
@@ -105,7 +105,7 @@ test.describe('Faz R5: Üretim Dağıtımı ve SPA Doğrulama Testleri (Port 808
       await page.waitForURL('**/dashboard', { timeout: 10000 });
 
       // İlgili menü öğesi görünür olmalı
-      await expect(page.locator(`nav >> text=${r.expectedNav}`).first()).toBeVisible();
+      await expect(page.locator(`aside >> text=${r.expectedNav}`).first()).toBeVisible();
 
       // Çıkış yap
       await page.locator('button:has-text("Çıkış")').click();

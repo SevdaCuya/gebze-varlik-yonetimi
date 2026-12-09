@@ -59,16 +59,16 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
     await page.locator('button[type="submit"]').click();
 
     await page.waitForURL('**/dashboard');
-    await expect(page.locator('h2')).toContainText('Ana Ekran & Dashboard');
+    await expect(page.locator('h1')).toContainText('Yönetici Gösterge Paneli');
 
     // ADMIN rol rozetini doğrula
     await expect(page.locator('text=Sistem Yöneticisi').first()).toBeVisible();
     await expect(page.locator('text=ADMIN').first()).toBeVisible();
 
-    // Menü öğelerini doğrula: ADMIN için "Kullanıcılar" ve "Denetim & Onay" görünür olmalı
-    await expect(page.locator('nav >> text=Kullanıcılar')).toBeVisible();
-    await expect(page.locator('nav >> text=Denetim & Onay')).toBeVisible();
-    await expect(page.locator('nav >> text=Varlıklar')).toBeVisible();
+    // Menü öğelerini doğrula: ADMIN için "Kullanıcılar" ve "Denetim Günlüğü" görünür olmalı
+    await expect(page.locator('aside >> text=Kullanıcılar')).toBeVisible();
+    await expect(page.locator('aside >> text=Denetim Günlüğü')).toBeVisible();
+    await expect(page.locator('aside >> text=Varlık Envanteri')).toBeVisible();
 
     // Masaüstü dashboard ekran görüntüsü
     await page.screenshot({ path: path.join(screenshotsDir, '02-dashboard.png') });
@@ -89,13 +89,13 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
     await page.waitForURL('**/dashboard');
     await expect(page.locator('text=DEPT_MANAGER')).toBeVisible();
 
-    // DEPT_MANAGER için Kullanıcılar ve Denetim & Onay GİZLİ olmalıdır
-    await expect(page.locator('nav >> text=Kullanıcılar')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Denetim & Onay')).not.toBeVisible();
+    // DEPT_MANAGER için Kullanıcılar ve Denetim Günlüğü GİZLİ olmalıdır
+    await expect(page.locator('aside >> text=Kullanıcılar')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Denetim Günlüğü')).not.toBeVisible();
 
-    // Varlıklar ve Zimmet açık olmalı
-    await expect(page.locator('nav >> text=Varlıklar')).toBeVisible();
-    await expect(page.locator('nav >> text=Zimmet')).toBeVisible();
+    // Varlık Envanteri ve Zimmet açık olmalı
+    await expect(page.locator('aside >> text=Varlık Envanteri')).toBeVisible();
+    await expect(page.locator('aside >> text=Zimmet İşlemleri')).toBeVisible();
 
     await page.locator('button:has-text("Çıkış")').click();
     await page.waitForURL('**/login');
@@ -112,21 +112,21 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
     await expect(page.locator('text=STAFF')).toBeVisible();
 
     // STAFF için gizli olması gereken menülerin kontrolü
-    await expect(page.locator('nav >> text=Kurumsal & Fiziksel Ağaç')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Bakım & Onarım')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Depo & Stok')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Araç & Filo')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Satın Alma & Tedarik')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Sayım & Kontrol')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Raporlama & Analiz')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Denetim & Onay')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Kullanıcılar')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Kurumsal Ağaç')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Bakım & Onarım')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Depo & Stok')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Araç & Filo')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Satın Alma')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Sayım & Kontrol')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Raporlama')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Denetim Günlüğü')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Kullanıcılar')).not.toBeVisible();
 
     // İzinli menüler
-    await expect(page.locator('nav >> text=Ana Ekran')).toBeVisible();
-    await expect(page.locator('nav >> text=Personel Yönetimi')).toBeVisible();
-    await expect(page.locator('nav >> text=Varlıklar')).toBeVisible();
-    await expect(page.locator('nav >> text=Zimmet')).toBeVisible();
+    await expect(page.locator('aside >> text=Ana Ekran')).toBeVisible();
+    await expect(page.locator('aside >> text=Personel')).toBeVisible();
+    await expect(page.locator('aside >> text=Varlık Envanteri')).toBeVisible();
+    await expect(page.locator('aside >> text=Zimmet İşlemleri')).toBeVisible();
 
     // Doğrudan URL ile yasaklı rotaya erişim testi: /users
     await page.goto('/users');
@@ -151,8 +151,8 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
 
     await page.waitForURL('**/dashboard');
     await expect(page.locator('text=AUDITOR')).toBeVisible();
-    await expect(page.locator('nav >> text=Denetim & Onay')).toBeVisible();
-    await expect(page.locator('nav >> text=Kullanıcılar')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Denetim Günlüğü')).toBeVisible();
+    await expect(page.locator('aside >> text=Kullanıcılar')).not.toBeVisible();
     await page.locator('button:has-text("Çıkış")').click();
 
     // 5.2 VIEWER
@@ -163,8 +163,8 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
 
     await page.waitForURL('**/dashboard');
     await expect(page.locator('text=VIEWER')).toBeVisible();
-    await expect(page.locator('nav >> text=Kullanıcılar')).not.toBeVisible();
-    await expect(page.locator('nav >> text=Denetim & Onay')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Kullanıcılar')).not.toBeVisible();
+    await expect(page.locator('aside >> text=Denetim Günlüğü')).not.toBeVisible();
     await page.locator('button:has-text("Çıkış")').click();
   });
 
@@ -234,7 +234,7 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
       await expect(modal).not.toBeVisible();
 
       // Kullanıcı dashboard'da olmalı
-      await expect(page.locator('h2')).toContainText('Ana Ekran & Dashboard');
+      await expect(page.locator('h1')).toContainText('Yönetici Gösterge Paneli');
     } finally {
       runSql(`DELETE FROM system_users WHERE username = '${tempUser}';\nCOMMIT;\n`);
     }
@@ -263,8 +263,8 @@ test.describe('Faz R1 Frontend Altyapı ve Güvenlik Duman Testleri', () => {
     await page.screenshot({ path: path.join(screenshotsDir, '03-mobile-drawer.png') });
 
     // Bir menü öğesine tıklayınca çekmece otomatik kapanmalı
-    await page.locator('aside >> text=Personel Yönetimi').click();
+    await page.locator('aside').getByRole('link', { name: 'Personel', exact: true }).click();
     await expect(page.locator('aside')).toHaveClass(/-translate-x-full/);
-    await expect(page.locator('h2')).toContainText('Personel Yönetimi');
+    await expect(page.locator('h1')).toContainText('Personel Yönetimi');
   });
 });

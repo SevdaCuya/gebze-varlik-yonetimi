@@ -471,7 +471,11 @@ export const PersonnelView: React.FC = () => {
               <h4 className="text-sm font-bold text-slate-900 mb-2">
                 Personele Zimmetli Varlıklar ({assignedList.length})
               </h4>
-              <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
+              <div
+                tabIndex={0}
+                aria-label="Personele zimmetli varlıklar tablosu"
+                className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-slate-600 font-semibold uppercase sticky top-0 border-b border-slate-200">
                     <tr>

@@ -75,8 +75,18 @@ test.describe('1920x1080 Premium UI Ekran Görüntüleri', () => {
     await capture(page, '05-assets-light.png', 'light');
     await capture(page, '06-assets-dark.png', 'dark');
 
-    // 7-8: Full-Page Asset Detail (/assets/101 or first asset row detail)
-    await page.goto('/assets/101');
+    // 7-8: Full-Page Asset Detail (/assets/101 in mock, first real asset ID in live mode)
+    let detailAssetId = 101;
+    if (!USE_MOCK) {
+      const assetRes = await page.request.get('/api/assets?size=1');
+      if (assetRes.ok()) {
+        const assetData = (await assetRes.json()) as { items?: Array<{ id: number }> };
+        if (assetData.items && assetData.items.length > 0) {
+          detailAssetId = assetData.items[0].id;
+        }
+      }
+    }
+    await page.goto(`/assets/${detailAssetId}`);
     await expect(page.locator('h1')).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(300);
     await capture(page, '07-asset-detail-light.png', 'light');

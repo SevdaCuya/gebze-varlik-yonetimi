@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import tr.gov.gebze.varlik.lifecycle.AssetLifecycleStatus;
  */
 @Component
 @Profile("dev")
+@ConditionalOnProperty(name = "app.demo-presentation-seed.enabled", havingValue = "true", matchIfMissing = false)
 public class DemoAssetPresentationSeeder implements ApplicationRunner {
 
     private static final Logger logger = LoggerFactory.getLogger(DemoAssetPresentationSeeder.class);

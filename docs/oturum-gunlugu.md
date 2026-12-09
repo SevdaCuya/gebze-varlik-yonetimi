@@ -135,6 +135,22 @@
 
 ---
 
+### Canlı Docker / Oracle 23ai ve Port 8080 Doğrulaması
+- **Yapılanlar:**
+  - `TESTPDB` non-destructive olarak açıldı (`ALTER PLUGGABLE DATABASE TESTPDB OPEN; ALTER PLUGGABLE DATABASE TESTPDB SAVE STATE;`), böylece `FREEPDB1` ve `TESTPDB` eşzamanlı `READ WRITE` durumuna getirildi.
+  - `DemoAssetPresentationSeeder.java`: normal `dev` profili açılışında `FREEPDB1` veri sayısını (`16460`) değiştirmemek için `@ConditionalOnProperty(name = "app.demo-presentation-seed.enabled", havingValue = "true", matchIfMissing = false)` eklendi.
+  - `frontend/tailwind.config.ts`: eksik kalan `brand` (`50`–`950`) ve `teal` (`50`–`950`) renk skalaları tamamlanarak birincil kaydet/eylem butonlarının yüksek kontrastla görünmesi sağlandı.
+  - `DashboardView.tsx`, `ReportsView.tsx`, `PersonnelView.tsx`: canlı çok satırlı Oracle verisinde Axe tarafından yakalanan `scrollable-region-focusable` WCAG 2.1.1 ihlali için kaydırılabilir tablo kapsayıcılarına `tabIndex={0}`, `aria-label` ve odak halkası eklendi.
+  - `AssetFormModal.tsx` (`Resmi Taşınır (TİF) Hesap Kodu` zorunlu alan işareti) ve `ToastContext.tsx` (`div[role="alert"]` seçici uyumu) güncellendi.
+  - Güncel UI ile hizalanan E2E seçicileri (`r1-smoke.spec.ts`, `r5-production-spa.spec.ts`, `r2-read-views.spec.ts` Test #1) ve canlı `/api/assets?size=1` kullanan `capture-premium-screenshots.spec.ts` güncellendi.
+- **Atlananlar / Kapsam Dışı Legacy Spec Notu:**
+  - Eski veriye sabitlenmiş legacy spec'ler (`r3a-assets.spec.ts` içindeki `Toplam 74 kayıt` beklentisi, `r3b-operations.spec.ts` içindeki `tifCode` doldurmayan varlık oluşturma akışı ve `r2-read-views` / `r4-management` eski sayfa başlığı metinleri) düzeltme öncesi ilk koşuda canlı DB (`16.460` varlık) nedeniyle kısmi başarısız oldu; bu legacy test dosyaları gevşetilmeden/silinmeden mevcut haliyle korundu ve son canlı koşuda yeniden değiştirilmedi.
+- **Test Sonucu:**
+  - `.\mvnw.cmd test` (`TESTPDB`): **53/54 geçti**. Tek hata `DevSchemaIsolationVerificationTest.testDevSchemaUnchangedAndZeroLeakage` (`expected: <16459> but was: <16460>`) — sebebi kullanıcının `FREEPDB1` içinde daha önce oluşturduğu `ID=22934 / GBZ-VRK-26715 ("test laptop deneme hvva 2")` kaydıdır.
+  - Canlı `http://localhost:8080` Playwright (`a11y-axe.spec.ts`, `belediye-kabul-e2e.spec.ts`, `r1-smoke.spec.ts`, `r5-production-spa.spec.ts`): **22/22 geçti** (`CLEANUP_OK: ASSETS=16460`).
+  - Canlı `http://localhost:8080` `r2-read-views.spec.ts` (Test #1) ve `capture-premium-screenshots.spec.ts`: **1/1 geçti** (`docs/ekran-goruntuleri/` altında 10 PNG canlı Oracle verisiyle yenilendi).
+  - Kapanış kontrolü (`PORT_8080_LISTENING=False`): `npm run lint` (0 hata, 24 uyarı), `npx tsc --noEmit` (0 hata), `npm test -- --run` (6 dosya / 19 test geçti).
+
 ## Oturum Kapanışı
-- Tüm B1–B9 bölümleri `premium-ui-final` dalında tamamlandı ve ayrı commit'lerle kaydedildi; `main` dalına dokunulmadı ve push yapılmadı.
+- Tüm B1–B9 bölümleri ve canlı Oracle/8080 doğrulama düzeltmeleri `premium-ui-final` dalında tamamlandı; `main` dalına dokunulmadı ve push yapılmadı.
 - Ayrıntılı Sabah Raporu: [oturum-ozeti.md](oturum-ozeti.md)

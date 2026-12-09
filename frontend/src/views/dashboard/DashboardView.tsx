@@ -630,7 +630,11 @@ export const DashboardView: React.FC = () => {
           </div>
         }
       >
-        <div className="overflow-x-auto max-h-[380px] overflow-y-auto border border-slate-200/80 rounded-xl">
+        <div
+          tabIndex={0}
+          aria-label="Müdürlük bazlı özet tablosu"
+          className="overflow-x-auto max-h-[380px] overflow-y-auto border border-slate-200/80 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
               <tr>
@@ -715,7 +719,11 @@ export const DashboardView: React.FC = () => {
             </button>
           }
         >
-          <div className="overflow-x-auto max-h-[300px] overflow-y-auto border border-slate-200/80 rounded-xl">
+          <div
+            tabIndex={0}
+            aria-label="Hizmet binaları ve tesis dağılımı tablosu"
+            className="overflow-x-auto max-h-[300px] overflow-y-auto border border-slate-200/80 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
                 <tr>
@@ -744,7 +752,11 @@ export const DashboardView: React.FC = () => {
           title="En Çok Demirbaş Bulunan Odalar"
           subtitle="Oda detaylarını ve içindeki demirbaşları görmek için tıklayın"
         >
-          <div className="overflow-x-auto max-h-[300px] overflow-y-auto border border-slate-200/80 rounded-xl">
+          <div
+            tabIndex={0}
+            aria-label="En çok demirbaş bulunan odalar tablosu"
+            className="overflow-x-auto max-h-[300px] overflow-y-auto border border-slate-200/80 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
                 <tr>
@@ -833,7 +845,11 @@ export const DashboardView: React.FC = () => {
           </button>
         }
       >
-        <div className="overflow-x-auto max-h-[300px] overflow-y-auto border border-slate-200/80 rounded-xl">
+        <div
+          tabIndex={0}
+          aria-label="Son varlık hareketleri tablosu"
+          className="overflow-x-auto max-h-[300px] overflow-y-auto border border-slate-200/80 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200 sticky top-0 z-10">
               <tr>
@@ -923,7 +939,11 @@ export const DashboardView: React.FC = () => {
               <h4 className="text-sm font-bold text-slate-900 mb-2">
                 Bu Odada Bulunan Demirbaşlar ({roomAssets.length})
               </h4>
-              <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-lg">
+              <div
+                tabIndex={0}
+                aria-label="Odada bulunan demirbaşlar tablosu"
+                className="max-h-60 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-slate-600 font-semibold uppercase sticky top-0 border-b border-slate-200">
                     <tr>

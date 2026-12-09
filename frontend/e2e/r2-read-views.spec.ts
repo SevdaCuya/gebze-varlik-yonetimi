@@ -19,7 +19,7 @@ test.describe('Faz R2: 10 Temel Okuma Ekranı E2E Test Paketi', () => {
     // KPI kartlarının doğrulanması
     await expect(page.locator('text=Yönetici Gösterge Paneli')).toBeVisible();
     await expect(page.locator('text=Toplam Varlık').first()).toBeVisible();
-    await expect(page.locator('text=Aktif & Zimmetli').first()).toBeVisible();
+    await expect(page.locator('text=Zimmetli & Kullanımda').first()).toBeVisible();
     await expect(page.locator('text=Tahmini Envanter Değeri').first()).toBeVisible();
 
     // 30 Müdürlük tablosu ve arama kontrolü

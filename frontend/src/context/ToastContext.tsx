@@ -87,7 +87,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return (
             <div
               key={toast.id}
-              role={toast.type === 'error' ? 'alert' : 'status'}
+              role="alert"
               className={`pointer-events-auto relative overflow-hidden rounded-xl shadow-lg text-sm border backdrop-blur-xs transition-all duration-200 ${styles.container}`}
             >
               <div className="flex items-center justify-between gap-3 p-3.5">
