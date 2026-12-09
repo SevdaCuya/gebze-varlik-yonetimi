@@ -1,6 +1,6 @@
 import React from 'react';
-import { Inbox } from 'lucide-react';
 import { Button } from './Button';
+import { StateIllustration } from './StateIllustration';
 
 export interface EmptyStateProps {
   title: string;
@@ -24,13 +24,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 px-6 py-10 text-center flex flex-col items-center justify-center gap-3 ${className}`.trim()}
+      className={`rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-surface px-6 py-10 text-center flex flex-col items-center justify-center gap-3 ${className}`.trim()}
     >
-      <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
-        {icon || <Inbox className="w-6 h-6" aria-hidden="true" />}
+      <div className="w-12 h-12 rounded-xl bg-subtle border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        {icon || <StateIllustration variant="empty" className="w-6 h-6" />}
       </div>
       <div className="space-y-1 max-w-md">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
         {description && (
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{description}</p>
         )}

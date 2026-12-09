@@ -58,25 +58,25 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           > = {
             error: {
               container:
-                'bg-rose-50 dark:bg-rose-950/95 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-100',
+                'bg-surface border-slate-200 dark:border-slate-700 border-l-4 border-l-rose-500 text-slate-900 dark:text-slate-100',
               iconColor: 'text-rose-600 dark:text-rose-400',
               barColor: 'bg-rose-500 dark:bg-rose-400',
             },
             success: {
               container:
-                'bg-emerald-50 dark:bg-emerald-950/95 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-100',
+                'bg-surface border-slate-200 dark:border-slate-700 border-l-4 border-l-emerald-500 text-slate-900 dark:text-slate-100',
               iconColor: 'text-emerald-600 dark:text-emerald-400',
               barColor: 'bg-emerald-500 dark:bg-emerald-400',
             },
             warning: {
               container:
-                'bg-amber-50 dark:bg-amber-950/95 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100',
+                'bg-surface border-slate-200 dark:border-slate-700 border-l-4 border-l-amber-500 text-slate-900 dark:text-slate-100',
               iconColor: 'text-amber-600 dark:text-amber-400',
               barColor: 'bg-amber-500 dark:bg-amber-400',
             },
             info: {
               container:
-                'bg-teal-50 dark:bg-slate-900/95 border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-100',
+                'bg-surface border-slate-200 dark:border-slate-700 border-l-4 border-l-teal-500 text-slate-900 dark:text-slate-100',
               iconColor: 'text-teal-600 dark:text-teal-400',
               barColor: 'bg-teal-500 dark:bg-teal-400',
             },
@@ -88,7 +88,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <div
               key={toast.id}
               role="alert"
-              className={`pointer-events-auto relative overflow-hidden rounded-xl shadow-lg text-sm border backdrop-blur-xs transition-all duration-200 ${styles.container}`}
+              className={`pointer-events-auto relative overflow-hidden rounded-xl shadow-lg text-sm border transition-all duration-150 ${styles.container}`}
             >
               <div className="flex items-center justify-between gap-3 p-3.5">
                 <div className="flex items-center gap-2.5 min-w-0">

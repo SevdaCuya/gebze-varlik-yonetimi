@@ -230,7 +230,7 @@ export const AppLayout: React.FC = () => {
           />
 
           {/* Sekme Çubuğu: Mobilde gizlenir, desktopta sekmeli çalışma sağlar */}
-          <div className="hidden md:block shrink-0">
+          <div className="hidden md:block shrink-0 print:hidden">
             <WorkspaceTabs
               tabs={openTabs}
               activePath={location.pathname}
@@ -266,7 +266,7 @@ export const AppLayout: React.FC = () => {
       </div>
 
       {/* Alt Uygulama Durum Çubuğu (Desktop) */}
-      <div className="hidden md:block shrink-0">
+      <div className="hidden md:block shrink-0 print:hidden">
         <StatusBar
           openTabsCount={openTabs.length}
           onOpenCommandPalette={() => setIsCommandOpen(true)}
@@ -275,7 +275,9 @@ export const AppLayout: React.FC = () => {
       </div>
 
       {/* Mobil Uygulama Alt Navigasyon Barı (Mobil) */}
-      <BottomNav onOpenMenu={() => setIsMobileSidebarOpen(true)} />
+      <div className="print:hidden">
+        <BottomNav onOpenMenu={() => setIsMobileSidebarOpen(true)} />
+      </div>
 
       {/* Global Komut Paleti (Ctrl+K) */}
       <CommandPalette

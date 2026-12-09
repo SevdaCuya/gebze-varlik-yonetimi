@@ -1,7 +1,7 @@
 import React from 'react';
-import { AlertTriangle, HelpCircle, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from './Button';
+import { StateIllustration } from './StateIllustration';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -45,11 +45,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800'
         : 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800';
 
-  const IconComponent =
-    variant === 'danger' ? Trash2 : variant === 'warning' ? AlertTriangle : HelpCircle;
+  const illustrationVariant =
+    variant === 'danger'
+      ? 'confirm-danger'
+      : variant === 'warning'
+        ? 'confirm-warning'
+        : 'confirm-primary';
 
   const buttonVariant =
-    variant === 'danger' ? 'danger' : variant === 'warning' ? 'primary' : 'primary';
+    variant === 'danger' ? 'danger' : 'primary';
 
   return (
     <Modal
@@ -64,7 +68,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <div
             className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${iconWrapClass}`}
           >
-            <IconComponent className="w-5 h-5" aria-hidden="true" />
+            <StateIllustration variant={illustrationVariant} className="w-5 h-5" />
           </div>
           <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5 flex-1">
             {description}
