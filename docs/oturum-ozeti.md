@@ -1,11 +1,11 @@
-# GEBZE-EKYS — Sabah Raporu (`premium-ui-final`)
+# GEBZE-EKYS — Güncel Oturum Özeti (`desktop-shell-v3`)
 
-- **Dönem / Çalışma Dalı:** `premium-ui-final` (taban commit: `75e0033`, `main` dalına dokunulmadı / push yapılmadı)
-- **Hedef:** Kurumsal masaüstü öncelikli (`1366×768` → `2560×1440`) "Premium Masaüstü Web Uygulaması" final cilası (B1–B9)
+- **Aktif / Son Çalışma Dalı:** `desktop-shell-v3` (`premium-ui-v2` üzerinden; önceki turlar: `premium-ui-final` B1–B9 → `premium-ui-v2` C1–C8 → `desktop-shell-v3` D1–D8; `main` dalı `0272ba9` dokunulmadı / push yapılmadı)
+- **Güncel Hedef (v3):** Sabit pencere kabuğu (`100dvh`), tam genişlik menü çubuğu, kalıcı çoklu sekmeler, yeniden boyutlandırılabilir Ana/Detay bölünmüş paneller, sağ tık bağlam menüleri, canlı durum çubuğu ve kurulabilir masaüstü uygulama (`manifest.webmanifest`) deneyimi.
 
 ---
 
-## (a) Tamamlanan Bölümler ve Commit Listesi
+## (a) `premium-ui-final` (B1–B9) Özet Bölümleri ve Commit Listesi
 
 | Bölüm | Kapsam | Commit |
 |---|---|---|
@@ -149,4 +149,55 @@ Toplam fark (`main..ffb5b61`): `81 files changed, 7103 insertions(+), 2123 delet
 git log --oneline main..premium-ui-v2
 git checkout main
 git merge --no-ff premium-ui-v2
+```
+
+---
+
+## v3 — Gerçek Masaüstü Uygulaması Hissi Turu (D1–D8, `desktop-shell-v3`)
+
+### (a) Yapılanlar (Bölüm Bölüm)
+- **D1 (`bff495e`):** `100dvh` + `overflow: hidden` sabit pencere kabuğu, `max-w-[1600px]` kaldırılması, krom seçim/sürükleme koruması (`user-select: none`, veri alanları seçilebilir), `LoginView`/`ProtectedRoute` gövde kaymasının kaldırılması, `CommandPalette`/`KeyboardShortcutsModal` lazy ayrımı ve kompakt `PageHeader`.
+- **D2 (`559920c`):** `WorkspaceContext`, erişilebilir `DesktopMenuBar` (`role="menubar"`, 6 menü, `Alt+harf`, ok tuşları, `Esc`), lazy `AboutModal`, `42px` tam genişlik `TopBar`, sekme şeridi içi kompakt breadcrumb ve `DashboardView` tek satırlık "Bugün" özet çubuğu.
+- **D3 (`099669a`):** `routeAccess.ts` rol süzgeci, `useFormGuard.ts` kirli sekme koruması (`ConfirmDialog`), sürükle-bırak sekme sıralama, orta tık/taşma (`...`) menüsü, kullanıcıya özel `localStorage` sekme/arama/scroll geri yüklemesi ve `AssetDetailView` dinamik sekme başlığı.
+- **D4 (`1cc3a69`):** Bağımlılıksız `SplitPane.tsx` (fare + `role="separator"` klavye yeniden boyutlandırma, çift tık sıfırlama, 1366 dar ekran koruması) ve `AssetsView`, `PersonnelView`, `AssignmentsView`, `MaintenancesView` Ana/Detay önizleme panelleri.
+- **D5 (`5d5956a`):** `ContextMenu.tsx`, `DataTable` sağ tık bağlam menüleri, `Ctrl/Shift/Ctrl+A` çoklu seçim ve klavye gezinme (`Arrow`/`Space`/`Enter`/`F2`/`Del`/`Shift+F10`), global `/`, `Ctrl+F`, `F5`/`Ctrl+R`, `Ctrl+1..9`, `Ctrl+W`, `Ctrl+Tab`, `Ctrl+N`, güncellenmiş `KeyboardShortcutsModal` ve [tasarim-sistemi.md](tasarim-sistemi.md) v3 bölümü.
+- **D6 (`c8f812a`):** `StatusBar.tsx` canlı ağ/API sağlığı, `selectedCount` / `loaded / total`, arka plan ilerleme çubuğu (`backgroundTask`), son eşitleme, yoğunluk ve tema anahtarları; `ToastContext` durum çubuğu üstü hizalama (`bottom-9`) ve `13px` global masaüstü yoğunluk ölçeği.
+- **D7 (`da9ba6b`):** Global `placeholderData: keepPreviousData`, sorgu bazlı son eşitleme güncellemeleri, `src/utils/prefetch.ts` (`Sidebar` dinamik import + `AssetsView` satır hover ön getirme), `@media print` gizleme cilası.
+- **D8:** Yerel `manifest.webmanifest`, `icon-192.png` / `icon-512.png`, `window-controls-overlay` CSS uyumu, [README.md](../README.md) kurulum bölümü, `desktop-shell-v3.spec.ts` (6 E2E), `capture-v3-screenshots.spec.ts` (36 PNG + gövde kayması kilidi), canlı `localhost:8080` tam doğrulama ve [karsilastirma.md](ekran-goruntuleri/v3/karsilastirma.md).
+
+### (b) Atlananlar ve Nedenleri
+- Atlanan D1–D8 bölümü yok. Canlı Oracle 23ai (`FREEPDB1`) ve `localhost:8080` üzerinde tam E2E + Axe doğrulaması ve 3 çözünürlük ekran görüntüsü tamamlandı. Service worker bilinçli olarak eklenmedi (güvenlik ve önbellek kuralları gereği).
+
+### (c) Otonom Kararlar, Bağımlılık ve Paket Boyutu
+- **Yeni bağımlılık:** `0` adet eklendi; CSP `default-src 'self'` ve mevcut E2E seçici sözleşmesi tamamen korundu.
+- **Vite üretim paketi (`v2` `166.18 kB` bazına göre):** `index.js` `171.81 kB` (`+3.39%` — `%8` / `179.47 kB` sınırının altında), `index.css` `106.20 kB` (`102.46 kB` → `+3.65%`), `vendor` `209.16 kB` (`+0.0%`).
+
+### (d) Test Sayıları ve Sonuçları
+- **Frontend statik & birim (`frontend/`):** `npm run lint` (`0` hata, `24` mevcut uyarı), `npx tsc --noEmit` ve `tsc -b` (`0` hata), `npm test -- --run` (`6` dosya / `19` test geçti), `vite build` temiz.
+- **Backend paketleme:** `.\mvnw.cmd -DskipTests package` (`BUILD SUCCESS`).
+- **Canlı `localhost:8080` E2E + Axe:** **29/29 geçti** (`a11y-axe.spec.ts` 2/2, `belediye-kabul-e2e.spec.ts` 5/5, `desktop-shell-v3.spec.ts` 6/6, `r1-smoke.spec.ts` 8/8, `r5-production-spa.spec.ts` 7/7, `capture-v3-screenshots.spec.ts` 1/1; `CLEANUP_OK: ASSETS=16460 DEPTS=30 BLDS=12 ROOMS=56`).
+- **Bilinen istisnalar:** Legacy sabit veriye/eski seçiciye dayanan `r2-read-views`, `r3a-assets`, `r3b-operations`, `r4-management` E2E dosyaları ve `FREEPDB1` içinde önceden mevcut `GBZ-VRK-26715` kaydı nedeniyle `DevSchemaIsolationVerificationTest` (`16460 != 16459`).
+
+### (e) `desktop-shell-v3` Commit Listesi
+- `bff495e` — D1 sabit pencere kabuğu, body kaydırma kilidi ve krom koruması
+- `559920c` — D2 masaüstü başlık çubuğu, erişilebilir menü çubuğu ve Bugün özet şeridi
+- `099669a` — D3 kullanıcıya özel kalıcı sekmeler, sürükle-bırak ve kirli sekme koruması
+- `1cc3a69` — D4 yeniden boyutlandırılabilir Ana/Detay panelleri ve önizleme akışı
+- `5d5956a` — D5 sağ tık bağlam menüleri, çoklu seçim ve masaüstü klavye akışı
+- `c8f812a` — D6 canlı durum çubuğu, arka plan ilerleme göstergesi ve 13px yoğunluk
+- `da9ba6b` — D7 titremesiz keepPreviousData yükleme, hover prefetch ve baskı cilası
+- D8 kurulabilir masaüstü uygulaması, canlı 8080 doğrulama ve v3 raporu (bu oturumdaki kapanış commit'i)
+
+### (f) Ekran Görüntüleri ve Dokümantasyon
+- v3 Karşılaştırma Raporu: [karsilastirma.md](ekran-goruntuleri/v3/karsilastirma.md)
+- Çoklu Çözünürlük v3 Görüntüleri: `docs/ekran-goruntuleri/v3/1366x768/`, `docs/ekran-goruntuleri/v3/1920x1080/`, `docs/ekran-goruntuleri/v3/2560x1440/` (36 PNG)
+- Tasarım Sistemi Sözleşmesi: [tasarim-sistemi.md](tasarim-sistemi.md)
+- Oturum Günlüğü: [oturum-gunlugu.md](oturum-gunlugu.md)
+
+### (g) Bir sonraki adım önerisi
+```powershell
+.\baslat-paket.bat build
+git log --oneline main..desktop-shell-v3
+git checkout main
+git merge --no-ff desktop-shell-v3
 ```

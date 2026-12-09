@@ -158,6 +158,24 @@ aside,
   -webkit-user-select: none;
 }
 
+/* Kurulabilir Masaüstü Penceresi (Window Controls Overlay) uyumu */
+@media (display-mode: window-controls-overlay) {
+  .desktop-titlebar {
+    -webkit-app-region: drag;
+    padding-left: calc(env(titlebar-area-x, 0px) + 0.5rem);
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem);
+    min-height: env(titlebar-area-height, 42px);
+  }
+
+  .desktop-titlebar button,
+  .desktop-titlebar a,
+  .desktop-titlebar input,
+  .desktop-titlebar [role="menubar"],
+  .desktop-titlebar [role="menu"] {
+    -webkit-app-region: no-drag;
+  }
+}
+
 input,
 textarea,
 select,
@@ -679,6 +697,7 @@ html.dark textarea {
   footer,
   [role="separator"],
   [role="tablist"],
+  [data-workspace-tabs="true"],
   [role="menu"],
   .no-print,
   .print\:hidden {

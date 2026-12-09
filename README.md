@@ -182,6 +182,12 @@ Uygulama varsayılan olarak `8080` portunda ayağa kalkar:
 - **Başlangıç Arayüzü:** `http://localhost:8080/`
 - **Sağlık Kontrolü (Actuator Health):** `http://localhost:8080/actuator/health` (`{"status":"UP"}` yanıtı döner, ayrıntılar gizlenir)
 
+### 7. Tarayıcıdan Uygulama Olarak Yükle (Masaüstü Pencere Modu)
+GEBZE-EKYS, harici CDN veya service worker önbelleği eklemeden yerel `manifest.webmanifest` ve simgelerle Chromium/Edge masaüstü penceresi olarak kurulabilir:
+1. Edge veya Chrome ile `http://localhost:8080` adresini açın.
+2. Adres çubuğunun sağındaki **Uygulama Olarak Yükle** (veya **Ayarlar → Uygulamalar → Bu siteyi uygulama olarak yükle**) seçeneğine tıklayın.
+3. Kurulan pencere `standalone` / `window-controls-overlay` düzeniyle ayrı bir masaüstü uygulaması olarak açılır.
+
 ---
 
 ## İlgili Dokümanlar

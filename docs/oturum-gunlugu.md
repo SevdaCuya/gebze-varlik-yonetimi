@@ -193,3 +193,35 @@
   - `1366x768`, `1920x1080` ve `2560x1440` çözünürlüklerinde 12'şer adet olmak üzere toplam 36 v2 ekran görüntüsü ve [karsilastirma.md](ekran-goruntuleri/v2/karsilastirma.md) üretildi.
   - Bilinen istisnalar (kapsam dışı legacy): eski sabit `74 kayıt` / eski başlık seçicilerine dayalı `r2-read-views`, `r3a-assets`, `r3b-operations`, `r4-management` E2E dosyaları ve `FREEPDB1` içinde önceden var olan `GBZ-VRK-26715` kaydı nedeniyle `DevSchemaIsolationVerificationTest` (`16460 != 16459`).
 
+---
+
+## D1–D8 Gerçek Masaüstü Uygulaması Hissi Turu (`desktop-shell-v3`)
+
+`premium-ui-v2` üzerinden açılan `desktop-shell-v3` dalında D1–D8 bölümleri sırayla uygulanıp ayrı commit'ler olarak kaydedildi (`main` dalı `0272ba9` dokunulmadan bırakıldı, push yapılmadı).
+
+### Yapılan Bölümler ve Commit Listesi
+- **D1 (`bff495e`) — Sabit Pencere Kabuğu:** `index.css` üzerinde `html, body, #root` için `100dvh` ve `overflow: hidden; overscroll-behavior: none` kilidi kuruldu (`@media print` altında `height: auto; overflow: visible` korundu). `max-w-[1600px] mx-auto` ortalama kaldırılarak pencere tam genişlik dolduruldu; krom öğelerinde `user-select: none` ve görsellerde `-webkit-user-drag: none` aktifleşti, veri hücreleri ve form alanları seçilebilir bırakıldı. `CommandPalette` ve `KeyboardShortcutsModal` `React.lazy` ile ayrı parçalara taşındı (`index.js` `148.05 kB`).
+- **D2 (`559920c`) — Başlık Çubuğu & Menü Çubuğu:** `WorkspaceContext`, `DesktopMenuBar` (`role="menubar"`, 6 menü, ok tuşları / `Alt+<harf>` / `Esc`, sağda kısayol ipuçları), lazy `AboutModal`, `42px` tam genişlik `TopBar`, sekme şeridine taşınmış kompakt breadcrumb ve `DashboardView` Hero yerine tek satırlık "Bugün" özet şeridi eklendi (`index.js` `158.15 kB`).
+- **D3 (`099669a`) — Çoklu Sekmeli Çalışma Alanı:** `routeAccess.ts` ile rol tabanlı sekme temizliği, `useFormGuard.ts` ile kirli sekme kaydı (`ConfirmDialog`), `WorkspaceTabs.tsx` sürükle-bırak yeniden sıralama, orta tıkla kapatma, taşma (`...`) menüsü, kullanıcıya özel `localStorage` sekme/arama/kaydırma konumu geri yüklemesi ve `AssetDetailView` dinamik varlık sekme başlığı (`GBZ-... — ...`) eklendi (`index.js` `165.63 kB`).
+- **D4 (`1cc3a69`) — Ana/Detay Bölünmüş Paneller:** Bağımlılıksız `SplitPane.tsx` (fare sürükleme, `role="separator"` ok tuşları, çift tık sıfırlama, kullanıcıya özel `localStorage` genişlik kalıcılığı, 1366 ekranında varsayılan kapalı koruma) ve `AssetsView`, `PersonnelView`, `AssignmentsView`, `MaintenancesView` önizleme panelleri ile `DataTable` çift tık / aktif satır vurgusu eklendi (`index.js` `165.72 kB`).
+- **D5 (`5d5956a`) — Sağ Tık Bağlam Menüleri, Çoklu Seçim & Klavye Akışı:** `ContextMenu.tsx` (`role="menu"`), `DataTable.tsx` satır sağ tık bağlam menüsü + `Ctrl+Tık`/`Shift+Tık`/`Ctrl+A` çoklu seçimi + `ArrowUp`/`ArrowDown`/`Space`/`Enter`/`F2`/`Del`/`Shift+F10` gezinmesi, global `/` & `Ctrl+F`, `F5`/`Ctrl+R` sorgu tazeleme, `Ctrl+1..9`, `Ctrl+W`, `Ctrl+Tab`, `Ctrl+N` kısayolları eklendi; `KeyboardShortcutsModal.tsx` ve [tasarim-sistemi.md](tasarim-sistemi.md) v3 bölümü güncellendi (`index.js` `166.72 kB`).
+- **D6 (`c8f812a`) — Durum Çubuğu, Canlı Geri Bildirim & Yoğunluk:** `StatusBar.tsx` canlı çevrimiçi/API sağlığı, `selectedCount` ve `loaded / total kayıt` göstergesi, arka plan görevi (`backgroundTask`) ilerleme çubuğu, son eşitleme zamanı, yoğunluk ve tema anahtarlarıyla güncellendi. Toast konumu durum çubuğunun üstüne (`bottom-9`) çekildi, global `13px` masaüstü yoğunluk ölçeği (`html[data-density]`) eklendi (`index.js` `169.99 kB`).
+- **D7 (`da9ba6b`) — Tepkisellik, Geçişler & Yükleme:** `App.tsx` içine global `placeholderData: keepPreviousData` eklendi, `WorkspaceContext` sorgu önbelleği üzerinden son eşitlemeyi izledi, `src/utils/prefetch.ts` ile `Sidebar` (dinamik import) ve `AssetsView` satırları için `120ms` iptal edilebilir hover ön getirme bağlandı, `@media print` güncellendi (`index.js` `171.57 kB`).
+
+### D8 Kurulabilir Uygulama, Otonom Kararlar ve Canlı Doğrulama
+- **PWA & Kurulabilirlik:** `manifest.webmanifest` (`display: standalone`, `display_override: ["window-controls-overlay", "standalone"]`), yerel Playwright ile üretilmiş `icon-192.png` (8.033 B) & `icon-512.png` (23.501 B), `index.html` manifest bağlantısı, `@media (display-mode: window-controls-overlay)` CSS desteği ve [README.md](../README.md) kurulum yönergesi eklendi. Service worker eklenmedi.
+- **Otonom Kararlar:**
+  - Yeni npm paketi eklenmedi (`0`); bölünmüş panel, sekme sürükleme, bağlam menüsü ve PWA ikonları dış bağımlılık olmadan çözüldü.
+  - Kişisel oturum anahtarları (`gebze_ekys_tabs_v3_${username}`, `gebze_ekys_split_${username}_*`, `gebze_ekys_density_${username}`, `gebze_ekys_preview_open_${username}`) yalnızca `localStorage`'da UI düzenini tutacak şekilde sınırlandırıldı.
+  - Canlı Axe/E2E sırasında tespit edilen bulgular düzeltildi: `WorkspaceTabs` sekme kapatma butonu ile sekme düğmesi ayrıştırılarak `nested-interactive` ve `aria-required-children` giderildi (`nav` + `aria-current="page"`), breadcrumb kontrastı `text-slate-700 dark:text-slate-300` ile AA'ya çekildi, `ToastContext` başarı/hata rozetlerinde `div[role="alert"]` E2E sözleşmesi korundu.
+- **Paket Boyutu Karşılaştırması (`vite build`, `v2` `166.18 kB` Bazına Göre):**
+  - `index.js`: `171.81 kB` (`+3.39%` — `%8` / `179.47 kB` sınırının altında)
+  - `index.css`: `106.20 kB` (v2 `102.46 kB` → `+3.65%`)
+  - `vendor`: `209.16 kB` (`+0.0%`)
+- **Canlı `localhost:8080` + Oracle 23ai Doğrulaması:**
+  - `scripts\build-frontend.ps1 -SkipInstall` ve `.\mvnw.cmd -DskipTests package` temiz geçti (`BUILD SUCCESS`).
+  - Canlı `8080` üzerinde Playwright + Axe paketi **29/29 geçti** (`a11y-axe` 2/2, `belediye-kabul-e2e` 5/5, `desktop-shell-v3` 6/6, `r1-smoke` 8/8, `r5-production-spa` 7/7, `capture-v3-screenshots` 1/1; `CLEANUP_OK: ASSETS=16460 DEPTS=30 BLDS=12 ROOMS=56`).
+  - `1366x768`, `1920x1080` ve `2560x1440` çözünürlüklerinde 12'şer adet olmak üzere toplam 36 v3 ekran görüntüsü sıfır yatay taşma ve sıfır gövde kayması (`scrollHeight <= innerHeight + 1`) doğrulanarak [karsilastirma.md](ekran-goruntuleri/v3/karsilastirma.md) ile birlikte üretildi.
+  - Bilinen istisnalar (kapsam dışı legacy): eski sabit `74 kayıt` / eski başlık seçicilerine dayalı `r2-read-views`, `r3a-assets`, `r3b-operations`, `r4-management` E2E dosyaları ve `FREEPDB1` içinde önceden mevcut `GBZ-VRK-26715` kaydı nedeniyle `DevSchemaIsolationVerificationTest` (`16460 != 16459`).
+
+

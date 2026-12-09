@@ -63,9 +63,9 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
 
   return (
     <div className="h-[34px] bg-subtle border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-2.5 sm:px-3.5 shrink-0 select-none z-20">
-      <div
-        role="tablist"
+      <nav
         aria-label="Açık çalışma sekmeleri"
+        data-workspace-tabs="true"
         className="flex items-center gap-0.5 overflow-x-auto no-scrollbar h-full pt-1 min-w-0 flex-1"
       >
         {tabs.map((tab, index) => {
@@ -74,8 +74,6 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
           return (
             <div
               key={tab.path}
-              role="tab"
-              aria-selected={isActive}
               draggable={Boolean(onReorder)}
               onDragStart={(e) => {
                 setDragIdx(index);
@@ -102,34 +100,41 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
                 setDragIdx(null);
                 setOverIdx(null);
               }}
-              onClick={() => onSelect(tab.path)}
               onMouseDown={(e) => {
                 if (e.button === 1 && tabs.length > 1) {
                   e.preventDefault();
                   onClose(tab.path);
                 }
               }}
-              title={tab.title}
-              className={`group relative flex items-center gap-1.5 h-full px-2.5 text-[11.5px] rounded-t-md cursor-pointer transition-colors duration-100 max-w-[210px] border-t border-x shrink-0 ${
+              className={`group relative flex items-center gap-1 h-full pl-2.5 pr-1.5 text-[11.5px] rounded-t-md transition-colors duration-100 max-w-[220px] border-t border-x shrink-0 ${
                 isActive
                   ? 'bg-canvas text-slate-900 dark:text-slate-100 font-semibold border-slate-200 dark:border-slate-800 z-10'
-                  : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
+                  : 'bg-transparent text-slate-700 dark:text-slate-300 border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
               } ${isDropTarget ? 'border-l-2 border-l-teal-500' : ''}`}
             >
               {isActive && (
                 <span className="absolute top-0 left-0 right-0 h-[2px] bg-teal-600 rounded-t-md" />
               )}
-              <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                  tab.dirty
-                    ? 'bg-amber-500'
-                    : isActive
-                      ? 'bg-teal-500'
-                      : 'bg-slate-300 dark:bg-slate-600 group-hover:bg-slate-400'
-                }`}
-                title={tab.dirty ? 'Kaydedilmemiş değişiklik var' : undefined}
-              />
-              <span className="truncate">{tab.title}</span>
+              <button
+                type="button"
+                data-workspace-tab="true"
+                aria-current={isActive ? 'page' : undefined}
+                title={tab.title}
+                onClick={() => onSelect(tab.path)}
+                className="flex items-center gap-1.5 min-w-0 h-full text-left focus:outline-none focus-visible:underline"
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    tab.dirty
+                      ? 'bg-amber-500'
+                      : isActive
+                        ? 'bg-teal-500'
+                        : 'bg-slate-400 dark:bg-slate-500 group-hover:bg-slate-500'
+                  }`}
+                  title={tab.dirty ? 'Kaydedilmemiş değişiklik var' : undefined}
+                />
+                <span className="truncate max-w-[160px]">{tab.title}</span>
+              </button>
               {tabs.length > 1 && (
                 <button
                   type="button"
@@ -139,10 +144,10 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
                   }}
                   title="Sekmeyi Kapat"
                   aria-label={`${tab.title} sekmesini kapat`}
-                  className={`p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-opacity ${
+                  className={`p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-opacity shrink-0 ${
                     isActive
-                      ? 'text-slate-500 hover:text-rose-600 opacity-85 hover:opacity-100'
-                      : 'text-slate-400 opacity-0 group-hover:opacity-100 hover:text-rose-600'
+                      ? 'text-slate-600 hover:text-rose-600 opacity-85 hover:opacity-100'
+                      : 'text-slate-500 opacity-0 group-hover:opacity-100 hover:text-rose-600'
                   }`}
                 >
                   <X className="w-3 h-3" />
@@ -151,30 +156,30 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
             </div>
           );
         })}
-      </div>
+      </nav>
 
       <div className="flex items-center gap-1.5 shrink-0 ml-2">
         {breadcrumbs && breadcrumbs.length > 1 && (
           <nav
             aria-label="Sayfa Yolu"
-            className="hidden xl:flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 pr-2 border-r border-slate-200 dark:border-slate-700"
+            className="hidden xl:flex items-center gap-1 text-[11px] text-slate-700 dark:text-slate-300 pr-2 border-r border-slate-200 dark:border-slate-700"
           >
             {breadcrumbs.map((crumb, idx) => {
               const isLast = idx === breadcrumbs.length - 1;
               return (
                 <React.Fragment key={`${crumb.label}-${idx}`}>
-                  {idx > 0 && <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />}
+                  {idx > 0 && <ChevronRight className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />}
                   {crumb.path && !isLast && onNavigateBreadcrumb ? (
                     <button
                       type="button"
                       onClick={() => onNavigateBreadcrumb(crumb.path!)}
-                      className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors truncate max-w-[110px]"
+                      className="text-slate-700 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 transition-colors truncate max-w-[110px]"
                     >
                       {crumb.label}
                     </button>
                   ) : (
                     <span
-                      className={isLast ? 'font-medium text-slate-700 dark:text-slate-200 truncate max-w-[140px]' : ''}
+                      className={isLast ? 'font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[140px]' : ''}
                       aria-current={isLast ? 'page' : undefined}
                     >
                       {crumb.label}
