@@ -1,16 +1,21 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { WorkspaceTabs, WorkspaceTab } from './WorkspaceTabs';
 import { StatusBar } from './StatusBar';
 import { BottomNav } from './BottomNav';
-import { CommandPalette } from './CommandPalette';
-import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { ChangePasswordModal } from '../../views/auth/ChangePasswordModal';
 import { PATHS } from '../../router/paths';
 import { activeModalPaths, subscribeModalPaths } from '../common/Modal';
 import { useTheme } from '../../context/ThemeContext';
+
+const CommandPalette = lazy(() =>
+  import('./CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const KeyboardShortcutsModal = lazy(() =>
+  import('./KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal }))
+);
 
 export const AppLayout: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -209,6 +214,19 @@ export const AppLayout: React.FC = () => {
         Ana İçeriğe Atla
       </a>
 
+      {/* Sabit Uygulama Başlık Çubuğu (Tam Genişlik Masaüstü Pencere Çerçevesi) */}
+      <div className="shrink-0 print:hidden">
+        <TopBar
+          onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+          onOpenCommandPalette={() => setIsCommandOpen(true)}
+          onOpenShortcuts={() => setIsShortcutsOpen(true)}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          title={currentTitle}
+          breadcrumbs={breadcrumbs}
+        />
+      </div>
+
       {/* Ana Uygulama Gövdesi: Sol Rail + Sağ Çalışma Alanı */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         <Sidebar
@@ -219,16 +237,6 @@ export const AppLayout: React.FC = () => {
         />
 
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <TopBar
-            onToggleSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
-            onOpenCommandPalette={() => setIsCommandOpen(true)}
-            onOpenShortcuts={() => setIsShortcutsOpen(true)}
-            isDark={isDark}
-            onToggleTheme={toggleTheme}
-            title={currentTitle}
-            breadcrumbs={breadcrumbs}
-          />
-
           {/* Sekme Çubuğu: Mobilde gizlenir, desktopta sekmeli çalışma sağlar */}
           <div className="hidden md:block shrink-0 print:hidden">
             <WorkspaceTabs
@@ -240,13 +248,13 @@ export const AppLayout: React.FC = () => {
             />
           </div>
 
-          {/* Bağımsız Kaydırılabilir Uygulama Çalışma Alanı */}
+          {/* Bağımsız Kaydırılabilir Uygulama Çalışma Alanı (tam genişlik, max-w yok) */}
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 pb-24 md:pb-6 focus:outline-none"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-2.5 pb-16 md:pb-3 focus:outline-none"
           >
-            <div className="relative w-full max-w-[1600px] mx-auto">
+            <div className="relative w-full min-h-full">
               {Object.entries(pageCacheRef.current).map(([path, component]) => {
                 const isCurrent = path === location.pathname;
                 return (
@@ -280,20 +288,28 @@ export const AppLayout: React.FC = () => {
       </div>
 
       {/* Global Komut Paleti (Ctrl+K) */}
-      <CommandPalette
-        isOpen={isCommandOpen}
-        onClose={() => setIsCommandOpen(false)}
-        onToggleSidebarCollapse={toggleSidebarCollapse}
-        onToggleTheme={toggleTheme}
-        onOpenShortcuts={() => setIsShortcutsOpen(true)}
-        isDark={isDark}
-      />
+      {isCommandOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={isCommandOpen}
+            onClose={() => setIsCommandOpen(false)}
+            onToggleSidebarCollapse={toggleSidebarCollapse}
+            onToggleTheme={toggleTheme}
+            onOpenShortcuts={() => setIsShortcutsOpen(true)}
+            isDark={isDark}
+          />
+        </Suspense>
+      )}
 
       {/* Klavye Kısayolları Yardım Penceresi (?) */}
-      <KeyboardShortcutsModal
-        isOpen={isShortcutsOpen}
-        onClose={() => setIsShortcutsOpen(false)}
-      />
+      {isShortcutsOpen && (
+        <Suspense fallback={null}>
+          <KeyboardShortcutsModal
+            isOpen={isShortcutsOpen}
+            onClose={() => setIsShortcutsOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Zorunlu Şifre Değiştirme Modalı */}
       <ChangePasswordModal />

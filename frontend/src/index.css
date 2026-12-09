@@ -108,16 +108,58 @@ html.dark {
   --shadow-lg: 0 20px 40px -8px rgb(0 0 0 / 0.60);
 }
 
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  min-height: 100vh;
-  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Masaüstü pencere kromu: sürükle-seç kazalarını önle, veri hücreleri seçilebilir kalsın */
+header,
+footer,
+aside,
+[role="menubar"],
+[role="tablist"],
+[role="toolbar"],
+.desktop-chrome {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select,
+td,
+th,
+pre,
+code,
+[data-selectable="true"],
+.select-text {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+}
+
+a {
+  text-decoration: none;
 }
 
 /* Touch manipulation prevents 300ms double-tap delay on mobile */
@@ -606,6 +648,7 @@ html.dark textarea {
   main,
   #main-content {
     height: auto !important;
+    max-height: none !important;
     min-height: 0 !important;
     width: auto !important;
     overflow: visible !important;

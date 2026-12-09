@@ -61,7 +61,7 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-canvas text-slate-900 dark:text-slate-100">
+    <div className="h-[100dvh] overflow-y-auto overscroll-contain grid grid-cols-1 lg:grid-cols-12 bg-canvas text-slate-900 dark:text-slate-100">
       {/* Sol Kurumsal Marka Bölmesi */}
       <aside className="lg:col-span-6 xl:col-span-7 relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-slate-900 text-white px-6 py-10 sm:px-12 lg:px-14 lg:py-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800/80">
         {/* İnce Yerel SVG Geometrik Izgara Deseni */}

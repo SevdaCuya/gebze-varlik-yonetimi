@@ -221,11 +221,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         className={`fixed inset-y-0 left-0 z-50 bg-slate-950 text-slate-300 border-r border-slate-800/80 flex flex-col transition-all duration-150 ease-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
           isOpen ? 'translate-x-0 w-[280px] max-w-[85vw] shadow-lg' : '-translate-x-full'
-        } ${collapsed ? 'lg:w-[60px]' : 'lg:w-[236px]'}`}
+        } ${collapsed ? 'lg:w-[56px]' : 'lg:w-[224px]'}`}
       >
-        {/* Uygulama Marka Başlığı (TopBar ile hizalı + safe area) */}
+        {/* Uygulama Marka Başlığı (Yalnızca mobil çekmecede; desktopta üst başlık çubuğundadır) */}
         <div
-          className={`flex items-center border-b border-slate-800/80 bg-slate-950 shrink-0 pt-[env(safe-area-inset-top,0px)] min-h-[calc(3.25rem+env(safe-area-inset-top,0px))] ${
+          className={`lg:hidden flex items-center border-b border-slate-800/80 bg-slate-950 shrink-0 pt-[env(safe-area-inset-top,0px)] min-h-[calc(3rem+env(safe-area-inset-top,0px))] ${
             collapsed ? 'justify-center px-2' : 'justify-between px-3.5'
           }`}
         >
