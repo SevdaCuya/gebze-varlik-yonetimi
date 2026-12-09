@@ -160,6 +160,9 @@ export const PersonnelFormModal: React.FC<PersonnelFormModalProps> = ({
         maxWidth="lg"
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-1.5">
+            1. Kimlik ve Görev Bilgileri
+          </h4>
           {/* Ad & Soyad */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Adı" htmlFor="personnel-first-name" required error={fieldErrors.firstName}>
@@ -246,6 +249,10 @@ export const PersonnelFormModal: React.FC<PersonnelFormModalProps> = ({
             </FormField>
           </div>
 
+          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-1.5 pt-1">
+            2. Kurumsal Birim ve İletişim
+          </h4>
+
           {/* Müdürlük & Alt Birim */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Müdürlük" htmlFor="personnel-department-id">
@@ -329,16 +336,16 @@ export const PersonnelFormModal: React.FC<PersonnelFormModalProps> = ({
             </FormField>
           </div>
 
-          {/* Butonlar */}
-          <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <span className="hidden sm:inline text-[11px] text-slate-400">
-              Hızlı kaydet: <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded font-mono">Ctrl+S</kbd>
+          {/* Yapışkan Alt Eylem Çubuğu */}
+          <div className="sticky bottom-0 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 py-3.5 bg-surface/95 backdrop-blur-[2px] border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 z-10">
+            <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">
+              Hızlı kaydet: <kbd className="px-1.5 py-0.5 bg-subtle border border-slate-200 dark:border-slate-700 rounded font-mono">Ctrl+S</kbd>
             </span>
             <div className="flex justify-end gap-2 ml-auto">
               <button
                 type="button"
                 onClick={requestClose}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-surface border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-subtle transition-colors"
               >
                 Vazgeç
               </button>

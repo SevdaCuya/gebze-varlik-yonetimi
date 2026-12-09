@@ -370,7 +370,7 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Arka Plan Karartma (İnceleme modunda saydamlaşır ve tıklanabilirliği engellemez) */}
         <div
-          className={`fixed inset-0 bg-slate-950/45 backdrop-blur-[1px] transition-opacity duration-200 ${
+          className={`fixed inset-0 bg-slate-950/45 backdrop-blur-[2px] transition-opacity duration-150 ${
             isInspectMode ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
           }`}
           onClick={onClose}
@@ -391,14 +391,14 @@ export const Modal: React.FC<ModalProps> = ({
               ? undefined
               : {
                   transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
-                  transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
+                  transition: isDraggingRef.current ? 'none' : 'transform 0.14s ease-out',
                 }
           }
-          className={`relative w-full ${maxWidthClass} text-left bg-surface shadow-2xl border-slate-200/90 dark:border-slate-700/80 flex flex-col z-10 select-text overflow-hidden pointer-events-auto ${
+          className={`relative w-full ${maxWidthClass} text-left bg-surface shadow-lg border-slate-200 dark:border-slate-700/80 flex flex-col z-10 select-text overflow-hidden pointer-events-auto ${
             variant === 'drawer'
               ? 'h-full max-h-screen border-l animate-drawer-enter rounded-none'
-              : 'rounded-xl border max-h-[min(88vh,740px)] animate-modal-enter'
-          } ${isInspectMode ? 'ring-2 ring-teal-500/80 shadow-teal-900/30' : ''}`}
+              : 'rounded-2xl border max-h-[min(88vh,740px)] animate-modal-enter'
+          } ${isInspectMode ? 'ring-2 ring-teal-500/80' : ''}`}
         >
           {/* İnceleme Modu Bilgilendirme Şeridi */}
           {isInspectMode && (
@@ -424,7 +424,7 @@ export const Modal: React.FC<ModalProps> = ({
             onPointerDown={handleDragStart}
             onDoubleClick={handleResetPosition}
             title="Başlıktan tutarak pencereyi ekranda dilediğiniz yere sürükleyebilirsiniz (Çift tık: Merkeze sıfırla)"
-            className="px-5 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/90 flex items-center justify-between shrink-0 rounded-t-2xl cursor-grab active:cursor-grabbing select-none touch-none"
+            className="px-5 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-elevated flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
           >
             <div className="min-w-0 pr-3 flex items-center gap-2.5">
               <span
