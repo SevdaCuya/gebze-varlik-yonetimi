@@ -18,11 +18,13 @@ import { personnelService } from '../../services/personnelService';
 import { hierarchyService } from '../../services/hierarchyService';
 import { assignmentService } from '../../services/assignmentService';
 import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { useToast } from '../../context/ToastContext';
 import { Modal } from '../../components/common/Modal';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
 import { DataTable } from '../../components/common/DataTable';
+import { SplitPane } from '../../components/common/SplitPane';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { Personnel } from '../../types/personnel';
 import { Department } from '../../types/hierarchy';
@@ -33,6 +35,7 @@ import { PersonnelClearanceModal } from './PersonnelClearanceModal';
 
 export const PersonnelView: React.FC = () => {
   const { user } = useAuth();
+  const { isPreviewOpen, setPreviewOpen } = useWorkspace();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,6 +49,7 @@ export const PersonnelView: React.FC = () => {
   const [searchInput, setSearchInput] = useState(urlQ);
   const [debouncedQ, setDebouncedQ] = useState(urlQ);
   const [selectedPersonnel, setSelectedPersonnel] = useState<Personnel | null>(null);
+  const [previewPersonnel, setPreviewPersonnel] = useState<Personnel | null>(null);
 
   // Modallar
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -373,64 +377,166 @@ export const PersonnelView: React.FC = () => {
         }
       />
 
-      {/* Ortak DataTable (Arama ve Müdürlük Filtresi Araç Çubuğunda) */}
-      <DataTable<Personnel>
-        tableId="personnel"
-        data={personnelList}
-        columns={columns}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        error={error as Error | null}
-        onRetry={() => refetch()}
-        emptyTitle="Personel Kaydı Bulunamadı"
-        emptyDescription="Arama kriterlerinize uygun personel bulunamadı."
-        toolbarLeft={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Ad, unvan, sicil no ara..."
-                className="w-full h-8 pl-8 pr-3 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30"
-              />
-            </div>
-            <select
-              aria-label="Müdürlük filtresi"
-              value={urlDept}
-              onChange={(e) => updateParams({ dept: e.target.value || undefined, page: 0 })}
-              className="h-8 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
-            >
-              <option value="">Tüm Müdürlükler ({departments.length})</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* Ana / Detay Bölünmüş Panel */}
+      <SplitPane
+        paneId="personnel"
+        isRightOpen={isPreviewOpen}
+        onCloseRight={() => setPreviewOpen(false)}
+        rightTitle={previewPersonnel ? previewPersonnel.fullName : 'Personel Önizleme'}
+        left={
+          <DataTable<Personnel>
+            tableId="personnel"
+            data={personnelList}
+            columns={columns}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            error={error as Error | null}
+            onRetry={() => refetch()}
+            emptyTitle="Personel Kaydı Bulunamadı"
+            emptyDescription="Arama kriterlerinize uygun personel bulunamadı."
+            toolbarLeft={
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Ad, unvan, sicil no ara..."
+                    className="w-full h-8 pl-8 pr-3 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                  />
+                </div>
+                <select
+                  aria-label="Müdürlük filtresi"
+                  value={urlDept}
+                  onChange={(e) => updateParams({ dept: e.target.value || undefined, page: 0 })}
+                  className="h-8 text-xs bg-surface border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                >
+                  <option value="">Tüm Müdürlükler ({departments.length})</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            }
+            manualPagination
+            pageIndex={urlPage}
+            pageSize={urlSize}
+            totalCount={total}
+            totalPages={totalPages}
+            pageSizeOptions={[10, 20, 50, 100]}
+            onPageChange={(nextPage) => updateParams({ page: nextPage })}
+            onPageSizeChange={(nextSize) => updateParams({ size: nextSize, page: 0 })}
+            getRowId={(r) => String(r.id)}
+            onExportCsv={handleExportCsv}
+            csvExportFileName="gebze-personel.csv"
+            activeFilters={activeFilters}
+            onClearAllFilters={handleResetFilters}
+            currentFilterState={{ q: urlQ, dept: urlDept }}
+            onApplySavedFilter={(f) => {
+              setSearchInput(f.q || '');
+              setDebouncedQ(f.q || '');
+              updateParams({ q: f.q || undefined, dept: f.dept || undefined, page: 0 });
+            }}
+            activeRowId={previewPersonnel ? String(previewPersonnel.id) : null}
+            onRowClick={(p) => {
+              setPreviewPersonnel(p);
+              setPreviewOpen(true);
+            }}
+            onRowDoubleClick={(p) => setSelectedPersonnel(p)}
+          />
         }
-        manualPagination
-        pageIndex={urlPage}
-        pageSize={urlSize}
-        totalCount={total}
-        totalPages={totalPages}
-        pageSizeOptions={[10, 20, 50, 100]}
-        onPageChange={(nextPage) => updateParams({ page: nextPage })}
-        onPageSizeChange={(nextSize) => updateParams({ size: nextSize, page: 0 })}
-        getRowId={(r) => String(r.id)}
-        onExportCsv={handleExportCsv}
-        csvExportFileName="gebze-personel.csv"
-        activeFilters={activeFilters}
-        onClearAllFilters={handleResetFilters}
-        currentFilterState={{ q: urlQ, dept: urlDept }}
-        onApplySavedFilter={(f) => {
-          setSearchInput(f.q || '');
-          setDebouncedQ(f.q || '');
-          updateParams({ q: f.q || undefined, dept: f.dept || undefined, page: 0 });
-        }}
-        onRowClick={(p) => setSelectedPersonnel(p)}
+        right={
+          (() => {
+            const active = previewPersonnel || personnelList[0] || null;
+            if (!active) {
+              return (
+                <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Önizlemek için listeden bir personel satırı seçin.
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-3 text-xs">
+                <div className="space-y-1 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-subtle border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                      Sicil: {active.registrationNumber}
+                    </span>
+                    <StatusBadge status={active.isActive ? 'Aktif' : 'Pasif'} />
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    {active.fullName}
+                  </h3>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {active.title || 'Belediye Personeli'}
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-2 text-[11.5px]">
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Müdürlük / Birim</dt>
+                    <dd className="font-medium text-slate-800 dark:text-slate-200">
+                      {active.departmentName || '-'}
+                      {active.subUnitName ? ` / ${active.subUnitName}` : ''}
+                    </dd>
+                  </div>
+                  {active.roomNumber && (
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">Oda</dt>
+                      <dd className="font-medium text-slate-800 dark:text-slate-200">
+                        {active.roomNumber} {active.roomName ? `(${active.roomName})` : ''}
+                      </dd>
+                    </div>
+                  )}
+                  {active.phone && (
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">Telefon</dt>
+                      <dd className="font-mono text-slate-700 dark:text-slate-300">{active.phone}</dd>
+                    </div>
+                  )}
+                  {active.email && (
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">E-posta</dt>
+                      <dd className="text-slate-700 dark:text-slate-300 truncate">{active.email}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPersonnel(active)}
+                    className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold transition-colors"
+                  >
+                    Zimmetli Varlıklar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClearancePersonnel(active)}
+                    className="px-2.5 py-1.5 rounded-md bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    İlişik Kesme
+                  </button>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPersonnelToEdit(active);
+                        setIsFormOpen(true);
+                      }}
+                      className="px-2.5 py-1.5 rounded-md bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition-colors"
+                    >
+                      Düzenle
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()
+        }
       />
 
       {/* Personele Zimmetli Varlıklar Çekmecesi */}

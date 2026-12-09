@@ -7,10 +7,12 @@ import { AssignmentFormModal } from './AssignmentFormModal';
 import { AssignmentReturnModal } from './AssignmentReturnModal';
 import { AssignmentSlipModal } from './AssignmentSlipModal';
 import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { useToast } from '../../context/ToastContext';
 import { DataTable } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
+import { SplitPane } from '../../components/common/SplitPane';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import {
   FileCheck,
@@ -30,17 +32,19 @@ import {
 
 export const AssignmentsView: React.FC = () => {
   const { user, canWrite } = useAuth();
+  const { isPreviewOpen, setPreviewOpen } = useWorkspace();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'AKTIF' | 'IADE_EDILDI'>('ALL');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'assignedAt', desc: true }]);
 
-  // Modals
+  // Modals & Preview
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [selectedAssignmentForReturn, setSelectedAssignmentForReturn] = useState<AssetAssignment | null>(null);
   const [selectedAssignmentForSlip, setSelectedAssignmentForSlip] = useState<AssetAssignment | null>(null);
+  const [previewAssignment, setPreviewAssignment] = useState<AssetAssignment | null>(null);
 
   const acceptMutation = useMutation({
     mutationFn: (id: number) => assignmentService.acceptAssignment(id),
@@ -418,34 +422,125 @@ export const AssignmentsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Ortak DataTable */}
-      <DataTable<AssetAssignment>
-        tableId="assignments"
-        data={filteredData}
-        columns={columns}
-        isLoading={isLoading}
-        isFetching={isRefetching}
-        error={error as Error | null}
-        onRetry={() => refetch()}
-        emptyTitle="Zimmet Kaydı Bulunamadı"
-        emptyDescription="Filtrelere uygun zimmet kaydı bulunamadı. Arama metnini veya durum filtresini temizleyebilirsiniz."
-        sorting={sorting}
-        onSortingChange={setSorting}
-        pageSize={15}
-        getRowId={(r) => String(r.id)}
-        onExportCsv={handleExportCsv}
-        csvExportFileName="gebze-zimmetler.csv"
-        activeFilters={activeFilters}
-        onClearAllFilters={() => {
-          setGlobalFilter('');
-          setStatusFilter('ALL');
-        }}
-        currentFilterState={{ q: globalFilter, status: statusFilter }}
-        onApplySavedFilter={(f) => {
-          setGlobalFilter(f.q || '');
-          setStatusFilter((f.status as 'ALL' | 'AKTIF' | 'IADE_EDILDI') || 'ALL');
-        }}
-        onRowClick={(item) => setSelectedAssignmentForSlip(item)}
+      {/* Ana / Detay Bölünmüş Çalışma Paneli */}
+      <SplitPane
+        paneId="assignments"
+        isRightOpen={isPreviewOpen}
+        onCloseRight={() => setPreviewOpen(false)}
+        rightTitle={previewAssignment ? `Fiş ${previewAssignment.documentNo}` : 'Zimmet Önizleme'}
+        left={
+          <DataTable<AssetAssignment>
+            tableId="assignments"
+            data={filteredData}
+            columns={columns}
+            isLoading={isLoading}
+            isFetching={isRefetching}
+            error={error as Error | null}
+            onRetry={() => refetch()}
+            emptyTitle="Zimmet Kaydı Bulunamadı"
+            emptyDescription="Filtrelere uygun zimmet kaydı bulunamadı. Arama metnini veya durum filtresini temizleyebilirsiniz."
+            sorting={sorting}
+            onSortingChange={setSorting}
+            pageSize={15}
+            getRowId={(r) => String(r.id)}
+            onExportCsv={handleExportCsv}
+            csvExportFileName="gebze-zimmetler.csv"
+            activeFilters={activeFilters}
+            onClearAllFilters={() => {
+              setGlobalFilter('');
+              setStatusFilter('ALL');
+            }}
+            currentFilterState={{ q: globalFilter, status: statusFilter }}
+            onApplySavedFilter={(f) => {
+              setGlobalFilter(f.q || '');
+              setStatusFilter((f.status as 'ALL' | 'AKTIF' | 'IADE_EDILDI') || 'ALL');
+            }}
+            activeRowId={previewAssignment ? String(previewAssignment.id) : null}
+            onRowClick={(item) => {
+              setPreviewAssignment(item);
+              setPreviewOpen(true);
+            }}
+            onRowDoubleClick={(item) => setSelectedAssignmentForSlip(item)}
+          />
+        }
+        right={
+          (() => {
+            const active = previewAssignment || filteredData[0] || null;
+            if (!active) {
+              return (
+                <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Önizlemek için listeden bir zimmet fişi seçin.
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-3 text-xs">
+                <div className="space-y-1 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-subtle border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                      {active.documentNo}
+                    </span>
+                    <StatusBadge status={active.status === 'AKTIF' ? 'ZIMMETLENDI' : 'KAYDEDILDI'} />
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    {active.assetName}
+                  </h3>
+                  <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    {active.assetCode}
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-2 text-[11.5px]">
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Zimmetli Personel</dt>
+                    <dd className="font-medium text-slate-800 dark:text-slate-200">
+                      {active.assigneeName}
+                      {active.assigneeTitle ? ` (${active.assigneeTitle})` : ''}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Müdürlük & Konum</dt>
+                    <dd className="font-medium text-slate-800 dark:text-slate-200">
+                      {active.unit || '-'} • {active.location || '-'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Zimmet Tarihi</dt>
+                    <dd className="font-mono text-slate-700 dark:text-slate-300">{active.assignedAt}</dd>
+                  </div>
+                  {active.note && (
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">Notlar</dt>
+                      <dd className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{active.note}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAssignmentForSlip(active)}
+                    className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-md bg-brand-900 hover:bg-brand-800 text-white font-semibold transition-colors"
+                  >
+                    Tutanak Fişi (A4)
+                  </button>
+                  {canWrite && active.status === 'AKTIF' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAssignmentForReturn(active);
+                        setIsReturnOpen(true);
+                      }}
+                      className="px-2.5 py-1.5 rounded-md bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-800 dark:text-amber-200 font-medium border border-amber-200/80 dark:border-amber-800 transition-colors"
+                    >
+                      Ambara İade Al
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()
+        }
       />
 
       {/* Modals */}

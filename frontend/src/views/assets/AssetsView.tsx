@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { assetService } from '../../services/assetService';
@@ -8,9 +8,11 @@ import { Asset, LIFECYCLE_STATUS_LABELS } from '../../types/asset';
 import { StatusBadge } from '../../components/common/Badge';
 import { DataTable } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
+import { SplitPane } from '../../components/common/SplitPane';
 import type { ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { AssetDetailModal } from './AssetDetailModal';
 import { AssetFormModal } from './AssetFormModal';
 import { AssetTransferModal } from './AssetTransferModal';
@@ -34,9 +36,12 @@ import {
 } from 'lucide-react';
 
 export const AssetsView: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { canWrite, canDelete, user } = useAuth();
+  const { isPreviewOpen, setPreviewOpen } = useWorkspace();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
 
   // URL state
   const urlPage = Math.max(0, parseInt(searchParams.get('page') || '0', 10));
@@ -651,43 +656,169 @@ export const AssetsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Ortak DataTable */}
-      <DataTable<Asset>
-        tableId="assets"
-        data={assets}
-        columns={columns}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        error={error as Error | null}
-        onRetry={() => refetch()}
-        emptyTitle="Varlık Kaydı Bulunamadı"
-        emptyDescription="Arama kriterlerine uygun demirbaş kaydı bulunamadı. Filtreleri temizleyebilir veya yeni varlık kaydı ekleyebilirsiniz."
-        manualPagination
-        manualSorting
-        pageIndex={urlPage}
-        pageSize={urlSize}
-        totalCount={total}
-        totalPages={totalPages}
-        pageSizeOptions={[15, 25, 50, 100]}
-        onPageChange={(nextPage) => updateParams({ page: nextPage })}
-        onPageSizeChange={(nextSize) => updateParams({ size: nextSize, page: 0 })}
-        sorting={sorting}
-        onSortingChange={handleSortChange}
-        getRowId={(r) => String(r.id)}
-        csvExportFileName="gebze-varlik-envanteri.csv"
-        activeFilters={activeFilters}
-        onClearAllFilters={handleResetFilters}
-        currentFilterState={{
-          q: urlQ,
-          dept: urlDept,
-          cat: urlCat,
-          status: urlStatus,
-        }}
-        onApplySavedFilter={handleApplySavedFilter}
-        onRowClick={(item) => {
-          setSelectedAssetIdForDetail(item.id);
-          setIsDetailOpen(true);
-        }}
+      {/* Ana / Detay Bölünmüş Çalışma Paneli */}
+      <SplitPane
+        paneId="assets"
+        isRightOpen={isPreviewOpen}
+        onCloseRight={() => setPreviewOpen(false)}
+        rightTitle={previewAsset ? `${previewAsset.code} Önizleme` : 'Varlık Önizleme'}
+        left={
+          <DataTable<Asset>
+            tableId="assets"
+            data={assets}
+            columns={columns}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            error={error as Error | null}
+            onRetry={() => refetch()}
+            emptyTitle="Varlık Kaydı Bulunamadı"
+            emptyDescription="Arama kriterlerine uygun demirbaş kaydı bulunamadı. Filtreleri temizleyebilir veya yeni varlık kaydı ekleyebilirsiniz."
+            manualPagination
+            manualSorting
+            pageIndex={urlPage}
+            pageSize={urlSize}
+            totalCount={total}
+            totalPages={totalPages}
+            pageSizeOptions={[15, 25, 50, 100]}
+            onPageChange={(nextPage) => updateParams({ page: nextPage })}
+            onPageSizeChange={(nextSize) => updateParams({ size: nextSize, page: 0 })}
+            sorting={sorting}
+            onSortingChange={handleSortChange}
+            getRowId={(r) => String(r.id)}
+            csvExportFileName="gebze-varlik-envanteri.csv"
+            activeFilters={activeFilters}
+            onClearAllFilters={handleResetFilters}
+            currentFilterState={{
+              q: urlQ,
+              dept: urlDept,
+              cat: urlCat,
+              status: urlStatus,
+            }}
+            onApplySavedFilter={handleApplySavedFilter}
+            activeRowId={previewAsset ? String(previewAsset.id) : null}
+            onRowClick={(item) => {
+              setPreviewAsset(item);
+              setPreviewOpen(true);
+            }}
+            onRowDoubleClick={(item) => navigate(`/assets/${item.id}`)}
+          />
+        }
+        right={
+          (() => {
+            const active = previewAsset || assets[0] || null;
+            if (!active) {
+              return (
+                <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Önizlemek için listeden bir varlık satırı seçin.
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-3 text-xs">
+                <div className="space-y-1.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-subtle text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                      {active.code}
+                    </span>
+                    <StatusBadge status={active.lifecycleStatus || active.status} />
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50 leading-snug">
+                    {active.name}
+                  </h3>
+                  {(active.categoryName || active.category) && (
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {active.categoryName || active.category}
+                      {active.brandModel ? ` • ${active.brandModel}` : ''}
+                    </div>
+                  )}
+                </div>
+
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11.5px]">
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Sorumlu / Zimmet</dt>
+                    <dd className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                      {active.assignee || 'Ambar (Atanmamış)'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Müdürlük</dt>
+                    <dd className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                      {active.departmentName || active.unit || '-'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Konum</dt>
+                    <dd className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                      {active.location || active.roomName || '-'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500 dark:text-slate-400">Edinme Değeri</dt>
+                    <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                      {formatCurrency(active.estimatedValue)}
+                    </dd>
+                  </div>
+                  {active.serialNumber && (
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">Seri No</dt>
+                      <dd className="font-mono text-slate-700 dark:text-slate-300 truncate">{active.serialNumber}</dd>
+                    </div>
+                  )}
+                  {active.barcode && (
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">Barkod</dt>
+                      <dd className="font-mono text-slate-700 dark:text-slate-300 truncate">{active.barcode}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/assets/${active.id}`)}
+                    className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-md bg-brand-900 hover:bg-brand-800 text-white font-semibold transition-colors text-center"
+                  >
+                    Yeni Sekmede Aç
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAssetIdForDetail(active.id);
+                      setIsDetailOpen(true);
+                    }}
+                    className="px-2.5 py-1.5 rounded-md bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    Detay Kartı
+                  </button>
+                  {canWrite && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAssetToEdit(active);
+                          setIsFormOpen(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-md bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition-colors"
+                      >
+                        Düzenle
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAssetToTransfer(active);
+                          setIsTransferOpen(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-md bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-200 font-medium border border-teal-200/70 dark:border-teal-800 transition-colors"
+                      >
+                        Transfer
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })()
+        }
       />
 
       {/* 1. Asset Detail Modal */}

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ColumnDef, SortingState } from '@tanstack/react-table';
 import { maintenanceService } from '../../services/maintenanceService';
@@ -9,9 +10,11 @@ import { MaintenanceCompleteModal } from './MaintenanceCompleteModal';
 import { MaintenanceWorkOrderModal } from './MaintenanceWorkOrderModal';
 import { CreateApprovalModal } from '../approvals/CreateApprovalModal';
 import { useAuth } from '../../hooks/useAuth';
+import { useWorkspace } from '../../hooks/useWorkspace';
 import { DataTable } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/Badge';
+import { SplitPane } from '../../components/common/SplitPane';
 import { buildCsvFromRecords, type ActiveFilterChip } from '../../components/common/dataTableUtils';
 import { formatCurrency } from '../../components/common/formatters';
 import {
@@ -36,15 +39,18 @@ type MaintTab = 'workOrders' | 'costSummary' | 'periodicSchedules' | 'slaContrac
 
 export const MaintenancesView: React.FC = () => {
   const { canWrite } = useAuth();
+  const { isPreviewOpen, setPreviewOpen } = useWorkspace();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<MaintTab>('workOrders');
   const [globalFilter, setGlobalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED'>('ALL');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'startedAt', desc: true }]);
 
-  // Modals
+  // Modals & Preview
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [selectedRecordForComplete, setSelectedRecordForComplete] = useState<MaintenanceRecord | null>(null);
+  const [previewRecord, setPreviewRecord] = useState<MaintenanceRecord | null>(null);
   const [workOrderId, setWorkOrderId] = useState<number | null>(null);
   const [isWorkOrderOpen, setIsWorkOrderOpen] = useState(false);
 
@@ -486,34 +492,139 @@ export const MaintenancesView: React.FC = () => {
             </div>
           </div>
 
-          {/* Ortak DataTable */}
-          <DataTable<MaintenanceRecord>
-            tableId="maintenances"
-            data={filteredData}
-            columns={columns}
-            isLoading={isLoading}
-            isFetching={isRefetching}
-            error={error as Error | null}
-            onRetry={() => refetch()}
-            emptyTitle="Bakım İş Emri Bulunamadı"
-            emptyDescription="Filtrelere uygun bakım iş emri bulunamadı."
-            sorting={sorting}
-            onSortingChange={setSorting}
-            pageSize={15}
-            getRowId={(r) => String(r.id)}
-            onExportCsv={handleExportCsv}
-            csvExportFileName="gebze-bakim-is-emirleri.csv"
-            activeFilters={activeFilters}
-            onClearAllFilters={() => {
-              setGlobalFilter('');
-              setStatusFilter('ALL');
-            }}
-            currentFilterState={{ q: globalFilter, status: statusFilter }}
-            onApplySavedFilter={(f) => {
-              setGlobalFilter(f.q || '');
-              setStatusFilter((f.status as 'ALL' | 'OPEN' | 'COMPLETED') || 'ALL');
-            }}
-            onRowClick={(m) => handleOpenWorkOrder(m.id)}
+          {/* Ana / Detay Bölünmüş Çalışma Paneli */}
+          <SplitPane
+            paneId="maintenances"
+            isRightOpen={isPreviewOpen}
+            onCloseRight={() => setPreviewOpen(false)}
+            rightTitle={previewRecord ? `İş Emri ${previewRecord.orderNo}` : 'Bakım Önizleme'}
+            left={
+              <DataTable<MaintenanceRecord>
+                tableId="maintenances"
+                data={filteredData}
+                columns={columns}
+                isLoading={isLoading}
+                isFetching={isRefetching}
+                error={error as Error | null}
+                onRetry={() => refetch()}
+                emptyTitle="Bakım İş Emri Bulunamadı"
+                emptyDescription="Filtrelere uygun bakım iş emri bulunamadı."
+                sorting={sorting}
+                onSortingChange={setSorting}
+                pageSize={15}
+                getRowId={(r) => String(r.id)}
+                onExportCsv={handleExportCsv}
+                csvExportFileName="gebze-bakim-is-emirleri.csv"
+                activeFilters={activeFilters}
+                onClearAllFilters={() => {
+                  setGlobalFilter('');
+                  setStatusFilter('ALL');
+                }}
+                currentFilterState={{ q: globalFilter, status: statusFilter }}
+                onApplySavedFilter={(f) => {
+                  setGlobalFilter(f.q || '');
+                  setStatusFilter((f.status as 'ALL' | 'OPEN' | 'COMPLETED') || 'ALL');
+                }}
+                activeRowId={previewRecord ? String(previewRecord.id) : null}
+                onRowClick={(m) => {
+                  setPreviewRecord(m);
+                  setPreviewOpen(true);
+                }}
+                onRowDoubleClick={(m) => handleOpenWorkOrder(m.id)}
+              />
+            }
+            right={
+              (() => {
+                const active = previewRecord || filteredData[0] || null;
+                if (!active) {
+                  return (
+                    <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                      Önizlemek için listeden bir bakım kaydı seçin.
+                    </div>
+                  );
+                }
+                const isDone = active.status === 'TAMAMLANDI';
+                return (
+                  <div className="space-y-3 text-xs">
+                    <div className="space-y-1 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-subtle border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                          {active.orderNo}
+                        </span>
+                        <StatusBadge status={active.status} />
+                      </div>
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {active.assetName}
+                      </h3>
+                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        {active.assetCode} • {active.maintenanceType}
+                      </div>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-2 text-[11.5px]">
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Öncelik</dt>
+                        <dd className="font-semibold text-slate-800 dark:text-slate-200">{active.priority}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Maliyet</dt>
+                        <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                          {active.cost != null ? formatCurrency(active.cost) : '₺0,00'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Servis / Ekip</dt>
+                        <dd className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                          {active.vendorOrTechnician || 'Dahili Ekip'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Başlangıç</dt>
+                        <dd className="font-mono text-slate-700 dark:text-slate-300">{active.startedAt}</dd>
+                      </div>
+                    </dl>
+
+                    {active.issueDescription && (
+                      <div className="text-[11.5px]">
+                        <div className="text-slate-500 dark:text-slate-400">Arıza / İş Açıklaması</div>
+                        <p className="text-slate-700 dark:text-slate-300 mt-0.5 whitespace-pre-wrap">
+                          {active.issueDescription}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenWorkOrder(active.id)}
+                        className="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-md bg-brand-900 hover:bg-brand-800 text-white font-semibold transition-colors"
+                      >
+                        İş Emri Fişi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/assets/${active.assetId}`)}
+                        className="px-2.5 py-1.5 rounded-md bg-subtle hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium border border-slate-200 dark:border-slate-700 transition-colors"
+                      >
+                        Varlık Kartı
+                      </button>
+                      {canWrite && !isDone && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedRecordForComplete(active);
+                            setIsCompleteOpen(true);
+                          }}
+                          className="px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors"
+                        >
+                          Tamamla
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()
+            }
           />
         </div>
       )}

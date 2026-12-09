@@ -83,6 +83,8 @@ export interface DataTableProps<TData> {
   onExportCsv?: () => void;
   csvExportFileName?: string;
   onRowClick?: (row: TData) => void;
+  onRowDoubleClick?: (row: TData) => void;
+  activeRowId?: string | null;
 
   // Filter chips & saved filters
   activeFilters?: ActiveFilterChip[];
@@ -124,6 +126,8 @@ export function DataTable<TData>({
   onExportCsv,
   csvExportFileName = 'disa-aktarim.csv',
   onRowClick,
+  onRowDoubleClick,
+  activeRowId,
   activeFilters = [],
   onClearAllFilters,
   currentFilterState,
@@ -695,20 +699,31 @@ export function DataTable<TData>({
               </thead>
 
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-[13px]">
-                {renderedRows.map((row) => (
+                {renderedRows.map((row) => {
+                  const isActiveRow = activeRowId != null && row.id === activeRowId;
+                  return (
                   <tr
                     key={row.id}
+                    data-active-row={isActiveRow ? 'true' : undefined}
                     onClick={(e) => {
                       if (!onRowClick) return;
                       const target = e.target as HTMLElement;
                       if (target.closest('button, a, input, select, textarea, label')) return;
                       onRowClick(row.original);
                     }}
+                    onDoubleClick={(e) => {
+                      if (!onRowDoubleClick) return;
+                      const target = e.target as HTMLElement;
+                      if (target.closest('button, a, input, select, textarea, label')) return;
+                      onRowDoubleClick(row.original);
+                    }}
                     className={`transition-colors duration-100 ${
                       row.getIsSelected()
-                        ? 'bg-teal-50/60 dark:bg-teal-950/35'
-                        : 'hover:bg-subtle/70'
-                    } ${onRowClick ? 'cursor-pointer' : ''}`}
+                        ? 'bg-teal-50/70 dark:bg-teal-950/40'
+                        : isActiveRow
+                          ? 'bg-teal-50/40 dark:bg-teal-950/25 ring-1 ring-inset ring-teal-500/35'
+                          : 'hover:bg-subtle/70'
+                    } ${onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''}`}
                   >
                     {row.getVisibleCells().map((cell) => {
                       const colMeta = cell.column.columnDef.meta as
@@ -733,7 +748,8 @@ export function DataTable<TData>({
                       );
                     })}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

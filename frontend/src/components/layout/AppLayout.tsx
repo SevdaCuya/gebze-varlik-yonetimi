@@ -34,7 +34,7 @@ export const AppLayout: React.FC = () => {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
   const { user } = useAuth();
-  const { tabTitleOverrides, getTabState, setTabState } = useWorkspace();
+  const { tabTitleOverrides, getTabState, setTabState, togglePreview } = useWorkspace();
   const gChordRef = useRef<number>(0);
   const mainRef = useRef<HTMLElement>(null);
   const prevPathRef = useRef<string>('');
@@ -74,6 +74,11 @@ export const AppLayout: React.FC = () => {
         toggleSidebarCollapse();
         return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+        e.preventDefault();
+        togglePreview();
+        return;
+      }
       if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
@@ -102,7 +107,7 @@ export const AppLayout: React.FC = () => {
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [toggleSidebarCollapse, navigate]);
+  }, [toggleSidebarCollapse, togglePreview, navigate]);
 
   const titleMap = useMemo<Record<string, string>>(
     () => ({
